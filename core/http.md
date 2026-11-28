@@ -1612,10 +1612,10 @@ On responses, unless otherwise stated, all top-level scalar attributes of the
 Resource SHOULD appear as HTTP headers where the header name is the name of the
 attribute prefixed with `xRegistry-`. See the
 [HTTP Header Names](#http-header-names) section for more details.
-Note, the optionality of this requirement
-is not to allow for servers to decide whether or not to do so, rather it is to
-allow for [No-Code Servers](#no-code-servers) that might not be
-able to control the HTTP response headers.
+The optionality of this requirement is not to allow for servers to decide
+whether or not to do so, rather it is to allow for
+[No-Code Servers](#no-code-servers) that might not be able to control the
+HTTP response headers.
 
 When a `binary` attribute is serialized as an HTTP header, its value MUST be
 Base64 encoded.
