@@ -190,6 +190,7 @@ The following describes the attributes of the Registry model:
   specification-defined/modified attributes.
 - REQUIRED at specification-defined locations, otherwise OPTIONAL for
   extensions Objects.
+- Each entry in the map MUST be a non-null attribute definition.
 
 ### `attributes.<STRING>`
 - Type: String.
@@ -507,12 +508,14 @@ The following describes the attributes of the Registry model:
   its presence at the beginning of `<STRING>` is reserved for future use.
 - `ifvalues` `siblingattributes` MAY include additional `ifvalues`
   definitions.
+- Each entry in the map MUST be a non-null `ifvalues` definition.
 
 ### `groups`
 - Type: Map where the key MUST be the plural name (`groups.plural`) of the
   Group type (`<GROUPS>`) being defined.
 - REQUIRED if there are any Group types defined for the Registry.
 - A set of zero or more Group types supported by the Registry.
+- Each entry in the map MUST be a non-null Group definition.
 
 ### `groups.<STRING>`
 - Type: String.
@@ -585,6 +588,8 @@ The following describes the attributes of the Registry model:
 
 The `constraints` map defines a set of rules that can be used to govern
 the attribute values in Resource instances within instances of this Group type.
+
+Each entry in the map MUST be a non-null constraint definition.
 
 These restrictions are designed to only allow subsetting of the constraints
 specified by the Resource type model. They MUST NOT be used to extend the
@@ -721,8 +726,9 @@ Note that this feature has similar results to setting the Resource attribute's
   of the Resource type (`<RESOURCES>`) being defined.
 - REQUIRED if there are any Resource types defined for the Group type.
 - A set of zero or more Resource types defined for the Group type.
+- Each entry in the map MUST be a non-null Resource definition.
 
-### `groups.<STRING>`.resources.<STRING>`
+### `groups.<STRING>.resources.<STRING>`
 - Type: String.
 - REQUIRED.
 - The name of the Resource being defined. See
