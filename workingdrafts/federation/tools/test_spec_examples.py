@@ -42,11 +42,10 @@ def test_published_mqtt_example_selects_and_returns_exact_version_bytes():
     assert bytes.fromhex(reply["correlationdata"]) == correlation
     for packet in (request, reply):
         assert 1 <= packet["messageexpiryinterval"] <= 4294967295
-        assert packet["qos"] == 1 and packet["retain"] == 0
         assert packet["contenttype"] == "application/json" and packet["payloadformatindicator"] == 1
-        assert packet["userproperties"].count(["mrpc-version", "mrpc/1.0"]) == 1
-    assert request["userproperties"] == [["mrpc-version", "mrpc/1.0"]]
-    assert reply["userproperties"] == [["mrpc-version", "mrpc/1.0"], ["mrpc-status", "200"]]
+        assert packet["userproperties"].count(["__protVer", "1.0"]) == 1
+    assert request["userproperties"] == [["__protVer", "1.0"]]
+    assert reply["userproperties"] == [["__protVer", "1.0"], ["__stat", "200"]]
 
     target = validate_xid(request["topic"][len(base + "/read"):])
     assert request["payload"] == {"view": "document"}

@@ -3,7 +3,7 @@
 <!-- words: base64 bytestring contenttype filetype nodeid -->
 <!-- words: federationdeployment xid xids -->
 <!-- words: createresource failover inspectstage inspecttarget matchversions -->
-<!-- words: mrpc namespace reserialization workflow -->
+<!-- words: namespace reserialization workflow -->
 <!-- words: py sequencediagram standalone weburl xregurl -->
 
 This guide explains the design behind the
@@ -848,22 +848,19 @@ closes, so that sequence can't provide the atomic deployment write.
 
 #### MQTT
 
-The [MQTT profile](../../bindings/mqtt.md#downstream-deployment) uses one
-packet for each request or reply. A large document takes several
-`append` requests. Each packet limit accounts for the Base64 encoding
-and the packet properties as well as the raw bytes. Delivery can repeat,
-and an acknowledgment doesn't confirm a write. The receiver checks the
-stage offset, expiration, and commit preconditions without relying on
-packets arriving in order or on time.
+The [MQTT profile](../../bindings/mqtt.md#downstream-deployment) carries
+control messages as JSON and `append` data as Base64. The control size
+limit counts the encoded JSON; the chunk limit counts decoded document
+bytes. The receiver checks the stage offset, expiration, and commit
+preconditions. An acknowledgment doesn't confirm a write.
 
 MQTT doesn't tell a subscriber which authenticated principal published a
-message. The receiver relies on a trusted broker that gives one sender
-exclusive permission to publish to the configured request topic. It maps
-that exact topic to the grant and replies only on the configured reply
-topic. A new grant generation uses fresh topics so a queued request
-can't select a replacement grant. Correlation Data identifies the
-exchange, not the identity or permission of the sender. Deployment
-doesn't change the `mrpc/1.0` binding for native operations.
+message. The receiver relies on the deployment to restrict access to
+the configured topics. It maps the request topic to the grant and
+replies only on the configured reply topic. A new grant generation
+uses fresh topics so a queued request can't select a replacement grant.
+Correlation Data identifies the exchange, not the identity or permission
+of the sender. The profile does not change the native Registry API.
 
 ### A pinned Publication as a source
 

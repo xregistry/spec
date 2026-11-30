@@ -82,68 +82,11 @@ def test_navigation_rejects_nonread_or_ambiguous_path_and_query(route):
         navigation_request(BROKER + "/" + route, [BASE])
 
 
-def envelope_properties(pairs, *, reply=False):
-    """Normalize the aliases listed in the draft before checking direction."""
-    aliases = dict(re.findall(r"^\| `(mrpc-[^`]+)` \| `(__[^`]+)` \|", DRAFT, re.M))
-    names = {alias: name for name, alias in aliases.items()}
-    seen = set()
-    logical = {}
-    for spelling, value in pairs:
-        name = names.get(spelling, spelling)
-        if name not in aliases:
-            continue
-        if spelling in seen:
-            raise ValueError("Repeated spelling")
-        seen.add(spelling)
-        if name == "mrpc-version":
-            expected = "1.0" if spelling == "__protVer" else "mrpc/1.0"
-            if value != expected:
-                raise ValueError("Invalid version")
-            value = "mrpc/1.0"
-        if name in logical and value != logical[name]:
-            raise ValueError("Conflicting aliases")
-        logical[name] = value
-    if "mrpc-version" not in logical:
-        raise ValueError("Missing version")
-    if not reply:
-        if len(logical) != 1:
-            raise ValueError("Unexpected request property")
-        return logical
-    status = logical.get("mrpc-status")
-    error_status = {"400", "408", "415", "500", "503", "505"}
-    if status not in error_status | {"200", "204"}:
-        raise ValueError("Invalid reply status")
-    if status not in error_status and logical.keys() - {"mrpc-version", "mrpc-status"}:
-        raise ValueError("Unexpected diagnostic")
-    if "mrpc-application-error" in logical and (
-        status != "500" or logical["mrpc-application-error"] not in {"true", "false"}
-    ):
-        raise ValueError("Invalid application error")
-    return logical
-
-
-def test_alias_reply_matches_canonical_reply():
-    version = ["mrpc-version", "mrpc/1.0"]
-    status = ["mrpc-status", "200"]
-    alias_reply = [["__protVer", "1.0"], status, ["__stat", "200"]]
-    assert envelope_properties(alias_reply, reply=True) == envelope_properties([version, status], reply=True)
-    assert envelope_properties([version, ["__protVer", "1.0"]]) == envelope_properties([version])
-    assert envelope_properties([["__protVer", "1.0"], ["__stat", "500"], ["__apErr", "true"]], reply=True) == {
-        "mrpc-version": "mrpc/1.0", "mrpc-status": "500", "mrpc-application-error": "true",
-    }
-
-
-@pytest.mark.parametrize(("extra", "reply"), [
-    ([["__protVer", "mrpc/1.0"]], False),
-    ([["mrpc-version", "mrpc/1.0"]], False),
-    ([["__stat", "200"]], False),
-    ([["mrpc-status", "200"], ["__stat", "500"]], True),
-    ([["__stat", "200"], ["__apErr", "false"]], True),
-    ([["__stat", "204"], ["__stMsg", "diagnostic"]], True),
-])
-def test_aliases_do_not_weaken_existing_envelope_constraints(extra, reply):
-    with pytest.raises(ValueError):
-        envelope_properties([["mrpc-version", "mrpc/1.0"], *extra], reply=reply)
+@pytest.fixture
+def root_read():
+    examples = DRAFT.split("\n## Read Examples\n", 1)[1].split("\n## ", 1)[0]
+    packets = (json.loads(body) for body in re.findall(r"^```json\n(.*?)\n```$", examples, re.M | re.S))
+    return next(packet for packet in packets if packet.get("topic") == "registries/supplier/read/")
 
 
 def request_arguments(payload, properties):
@@ -154,10 +97,8 @@ def request_arguments(payload, properties):
     return json.loads(payload.decode("utf-8")) if payload else {}
 
 
-def test_published_empty_root_read_matches_json_empty_object():
-    examples = DRAFT.split("\n## Read Examples\n", 1)[1].split("\n## ", 1)[0]
-    packets = (json.loads(body) for body in re.findall(r"^```json\n(.*?)\n```$", examples, re.M | re.S))
-    root = next(packet for packet in packets if packet.get("topic") == "registries/supplier/read/")
+def test_published_empty_root_read_matches_json_empty_object(root_read):
+    root = root_read
     assert root["payload"] == ""
     properties = {
         name: root[name] for name in ("contenttype", "payloadformatindicator") if name in root
@@ -165,7 +106,7 @@ def test_published_empty_root_read_matches_json_empty_object():
     assert request_arguments(root["payload"].encode("utf-8"), properties) == request_arguments(
         b"{}", {"contenttype": "application/json", "payloadformatindicator": 1},
     ) == {}
-    assert envelope_properties(root["userproperties"]) == {"mrpc-version": "mrpc/1.0"}
+    assert root["userproperties"] == [["__protVer", "1.0"]]
 
 
 @pytest.mark.parametrize("properties", [

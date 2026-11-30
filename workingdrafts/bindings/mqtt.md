@@ -1,17 +1,18 @@
 # xRegistry MQTT 5.0 RPC Binding
 
-<!-- words: djik mqtt mqtts mrpc topicbase uuids xids memberorigins selectedxid -->
-<!-- words: applicationerror correlationdata messageexpiryinterval payloadformatindicator puback qos responsetopic userproperties -->
-<!-- words: capabilitiesoffered contentlocation setdefaultversionid xregcorrelationid -->
-<!-- words: nextoffset ywi -->
-<!-- words: aperr assetid maxchunkbytes maxcontrolbytes propname propval protver stmsg upsert -->
+<!-- words: djik mqtt mqtts topicbase uuids xids memberorigins selectedxid -->
+<!-- words: correlationdata messageexpiryinterval payloadformatindicator responsetopic userproperties -->
+<!-- words: capabilitiesoffered contentlocation setdefaultversionid txid xregtxid -->
+<!-- words: assetid protver stat upsert -->
+<!-- words: maxchunkbytes maxcontrolbytes nextoffset ywi -->
 
 ## Abstract
 
 This binding defines remote procedure calls (RPC) for the xRegistry API
-using MQTT 5.0 PUBLISH properties and JSON payloads. It supports direct
-access to a Registry without a Federation catalog or an HTTP endpoint,
-including native reads for [xRegistry Federation](../federation/spec.md).
+using MQTT 5.0 PUBLISH properties and JSON payloads. Clients can access
+a Registry directly without a Federation catalog or an HTTP endpoint.
+Resolvers use the same read operations for
+[xRegistry Federation](../federation/spec.md).
 It also defines an OPTIONAL mapping for [Registry events](#registry-events).
 The OPTIONAL [downstream deployment profile](#downstream-deployment)
 defines a separate MQTT API.
@@ -24,17 +25,11 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
 "SHOULD", "SHOULD NOT", "RECOMMENDED", "MAY", and "OPTIONAL" are to be
 interpreted as described in [RFC 2119][rfc2119].
 
-The client sends the request; the serving Registry sends the reply. Each
-RPC request or reply uses one MQTT 5.0 PUBLISH packet and is subject to the
-[packet and processing limits](#security-and-conformance). Only the
-Annex A `read` operation on a collection can request
-[pages](#a4-native-collection-pagination) as separate operations.
-
-[MQTT 5.0][mqtt5] QoS 1 allows duplicate delivery; it does not guarantee
-that the Registry executes an operation only once. The Registry RPC API
-does not define multi-packet transfer, session management, retries,
-duplicate handling, deadline calculation, or deployment agreements
-between the parties, such as credential provisioning.
+Clients use the request and response mechanism in [MQTT 5.0][mqtt5]
+Section 4.10 to exchange xRegistry messages. This binding defines the
+request and reply topics, properties, and payloads. Message delivery
+is a deployment concern. Only a collection `read` can request
+[pages](#a4-native-collection-pagination), each as a separate read.
 
 ## Advertisement
 
@@ -82,150 +77,45 @@ configuration. The native API works without catalog discovery.
 
 ## MQTT PUBLISH Properties
 
-The table uses PUBLISH properties from [MQTT 5.0][mqtt5]. Fields with the
-`mrpc-` prefix are MQTT User Properties, not MQTT Reason Codes. Their names
-and literal values are case-sensitive. Alias handling in the table refers to
-the [User Property aliases](#user-property-aliases), not MQTT Topic Alias.
-
-Both senders MUST publish with QoS 1 and set `RETAIN` to `0`. A receiver
-MUST silently discard a delivery whose QoS is not 1 or whose `RETAIN`
-flag is set to `1`. The serving Registry MUST NOT execute or reply to
-such a request, even with an envelope error. The client MUST NOT use
-such a reply as an xRegistry outcome. This check uses the values in the
-delivered packet. The binding does not require subscriptions to
-preserve the publisher's `RETAIN` flag. The delivered flag does not
-establish what the publisher set. For the exchange to work, the serving
-Registry needs a matching subscription that permits QoS 1 delivery on
-the request topic, and the client needs one on the Response Topic.
+The table defines the properties for MQTT RPC requests and replies.
+Names and literal values are case-sensitive. `__stat` is a User
+Property, not an MQTT Reason Code.
 
 | Property | Request | Reply |
 | --- | --- | --- |
 | Response Topic | REQUIRED. A concrete Topic Name different from the request topic, authorized as described in [Security and Conformance](#security-and-conformance). | MUST be absent. Publish the reply to the request's Response Topic. |
-| Correlation Data | REQUIRED. For each newly initiated logical request, the client MUST generate a fresh UUID version 4 ([RFC 9562][uuid]) and encode it as 16 octets in network byte order, not as UUID text. | REQUIRED. The same 16 octets, unchanged. |
-| Message Expiry Interval | REQUIRED. The requested lifetime in whole seconds, from 1 through 4294967295. | REQUIRED. The reply lifetime in whole seconds, in the same range. |
+| Correlation Data | REQUIRED: 16 octets. Clients MUST generate a fresh UUID version 4 ([RFC 9562][uuid]) in network byte order for each new request. The Registry treats the octets as opaque. | REQUIRED: the same 16 octets, unchanged. |
+| Message Expiry Interval | REQUIRED: a positive lifetime in whole seconds. | A positive lifetime in whole seconds when supplied. |
 | Content Type | REQUIRED for a nonempty payload: `application/json`. MUST be absent for an empty payload. | REQUIRED for `200`: `application/json`. MUST be absent for every other status. |
 | Payload Format Indicator | REQUIRED for a nonempty payload: `1`. MUST be absent for an empty payload. | REQUIRED for `200`: `1`. MUST be absent for every other status. |
-| User Property `mrpc-version` | REQUIRED with value `mrpc/1.0` after alias handling. | REQUIRED with value `mrpc/1.0` after alias handling. |
-| User Property `mrpc-status` | MUST be absent. | REQUIRED after alias handling, with one of the values below. |
+| User Property `__protVer` | Protocol version; one `1.0` for a JSON request carried directly in a PUBLISH. | Protocol version; one `1.0` for a JSON reply carried directly in a PUBLISH. |
+| User Property `__stat` | MUST be absent. | REQUIRED: exactly one [reply status](#reply-status). |
 
-The serving Registry MUST validate the request's Content Type and Payload
-Format Indicator against the payload length during envelope validation.
-Violating either property rule makes the envelope invalid, even if the
-payload is empty.
+An empty request payload MUST omit both content properties. For a
+nonempty request, Content Type and Payload Format Indicator MUST match
+the table, and the payload MUST be UTF-8 JSON. An invalid combination
+does not reach xRegistry operation processing.
 
-Replies use three decimal digits for `mrpc-status`:
-`200`, `204`, `400`, `408`, `415`, `500`, `503`, or `505`. Only `200`
-carries a nonempty payload. Other statuses, including `204`, carry an
-empty payload and do not establish an xRegistry outcome. The serving
-Registry MUST NOT send `204` under this binding. Clients recognize it as
-an empty reply with no confirmed xRegistry outcome and no diagnostic
-properties. This binding does not assign envelope failure conditions to
-individual envelope error statuses.
+### Reply Status
 
-The serving Registry MUST validate the request's Correlation Data length,
-UUID version and variant. It does not have to verify freshness or detect
-replay. Correlation Data is not a request deduplication key.
+| `__stat` | Meaning |
+| --- | --- |
+| `200` | A JSON xRegistry `result` or `error`, as defined in [Reply Payload](#reply-payload). |
+| `204` | Empty reply without an xRegistry outcome. Clients recognize it; Registries MUST NOT send it under this binding. |
+| `400` | A request envelope field is invalid or absent, or the Registry could not decode the payload after accepting its content properties. |
+| `408` | The operation did not complete within its execution limit. |
+| `415` | The content type or payload format is unsupported. |
+| `500` | Operation processing or reply construction did not produce a conforming outcome. |
+| `503` | A resource or dependency is unavailable, or no xRegistry outcome fits within the applicable reply limits. |
+| `505` | The request version was rejected. |
 
-The receiver MUST validate the Message Expiry Interval as delivered by
-MQTT, not reconstruct the lifetime as published. An absent interval or
-a delivered interval of zero makes the envelope invalid.
-
-Under [MQTT 5.0][mqtt5] §3.3.2.3.3, the broker decrements Message Expiry
-Interval when forwarding a PUBLISH and discards a pending delivery if
-the interval expires before onward delivery begins. The property
-governs message delivery; it does not tell the client whether an
-xRegistry operation ran.
-
-This binding does not specify how to calculate the reply interval or
-how it relates to the request interval.
-
-The envelope error statuses are `400`, `408`, `415`, `500`, `503`, and
-`505`. Only replies with these statuses MAY carry `mrpc-status-message`,
-`mrpc-property-name`, and `mrpc-property-value`, at most once each.
-`mrpc-status-message` supplies diagnostic text. The other two properties
-can identify a field or show a value for diagnostic purposes. They are
-independently OPTIONAL and do not define a standard field path. The
-serving Registry MUST redact sensitive values from envelope diagnostics.
-
-A `500` reply MAY also carry at most one `mrpc-application-error`.
-If present, its value MUST be the string `true` when application
-processing fails to supply a conforming xRegistry `result` or `error`,
-including when it supplies an invalid outcome. The value MUST be the
-string `false` for other causes, including
-serialization or reply construction failure at the binding layer after
-application processing supplies a valid outcome. That property MUST be
-absent from all other replies. Requests MUST NOT carry envelope
-diagnostic properties.
-
-<a id="user-property-aliases"></a>
-
-The following case-sensitive User Property names are aliases:
-
-| xRegistry name | Alias | Alias value |
-| --- | --- | --- |
-| `mrpc-version` | `__protVer` | `1.0`, equivalent to `mrpc/1.0` under `mrpc-version`. |
-| `mrpc-status` | `__stat` | Same as `mrpc-status`. |
-| `mrpc-status-message` | `__stMsg` | Same as `mrpc-status-message`. |
-| `mrpc-property-name` | `__propName` | Same as `mrpc-property-name`. |
-| `mrpc-property-value` | `__propVal` | Same as `mrpc-property-value`. |
-| `mrpc-application-error` | `__apErr` | Same as `mrpc-application-error`. |
-
-A sender MAY use either name or both names. A receiver MUST reject a
-repeated spelling or an invalid value for either spelling. When both
-names appear once, the receiver MUST reject conflicting values and
-otherwise treat them as one logical property. Version equivalence is
-defined in the table; for the other pairs the values MUST be identical.
-The same presence, direction, status, and diagnostic rules apply to
-either spelling.
-
-After checking MQTT encoding and size limits, implementations MUST
-ignore unrecognized User Properties, whether supplied by the publisher
-or the broker. Only the names defined by this binding have envelope
-semantics; the `mrpc-` prefix is reserved.
-
-A request containing the `xregcorrelationid` User Property has an invalid
-envelope. Apply the authorized-error-or-discard rules below. The Registry
-MUST NOT echo the property or reflect its value in an error reply.
-
-The client MUST NOT interpret a reply as an xRegistry outcome unless
-the actual Topic Name matches the request's Response Topic, the
-Correlation Data matches, and the reply properties conform to this
-section.
-
-The serving Registry MUST NOT execute a request with an invalid envelope.
-It MAY send a conforming empty reply with an envelope error status
-only if all of the following hold:
-
-- The original request's Response Topic is a valid, concrete MQTT Topic
-  Name different from the topic on which the request was published.
-- The reply route passes the same
-  [authorization check](#security-and-conformance) as an operation
-  request.
-- The serving Registry can supply all mandatory reply fields.
-
-Otherwise, the serving Registry MUST discard the request without replying.
-
-An empty error reply can echo the original 16 Correlation Data octets
-unchanged even if the request fails UUID version or variant validation.
-If Correlation Data is absent or not 16 octets long, the Registry cannot
-supply a conforming echo and MUST discard the request without replying.
-
-After admitting a valid envelope to request validation, the serving
-Registry MAY send a conforming empty reply with an envelope error
-status only if it cannot construct or submit a conforming `200` reply
-with a `result` or `error`. The same Response Topic, authorization,
-Correlation Data echo, and mandatory-field conditions apply. The
-empty reply MUST fit the applicable packet and reply bounds. Requests
-that require silent discard are not eligible.
-
-Use the applicable `200` reply if it can be sent, including for a
-validation, limit, or application error. Submission occurs when the
-Registry's MQTT publishing side accepts the conforming `200` PUBLISH
-for sending, not when the broker acknowledges it. Refusal before that
-acceptance can qualify for the fallback under the conditions above.
-After acceptance, the Registry MUST NOT send an empty envelope error
-as a fallback. It does not wait for `PUBACK` to close the fallback;
-a later negative `PUBACK` or delivery failure does not reopen it.
+The Registry MUST use `200` for a conforming xRegistry outcome it can
+send. It MUST send an empty payload without content properties for
+other statuses. The client MUST validate the status and the encoding
+applicable to `200`. An absent, repeated, or unknown `__stat`, or a
+value other than exactly three ASCII digits, makes the reply invalid.
+Only a valid `200` with the matching reply topic and Correlation Data
+can establish an xRegistry outcome.
 
 ## Request Topics and Validation
 
@@ -255,17 +145,15 @@ This includes `flags`, `page`, document wrappers, `result`, `error`,
 and origin objects. It does not redefine Core processing of entity
 metadata or mutation objects, and does not apply to opaque domain bytes.
 
-After envelope validation and reply-route authorization, the Registry
-MUST apply these checks in order to requests delivered under its base:
+For requests delivered under its base, the Registry MUST first validate
+the envelope and authorize the reply route, then make these checks in order:
 
 1. The topic MUST have a nonempty action level. The Registry MUST process
    a zero-length payload admitted by envelope validation exactly as `{}`.
-   A nonempty payload MUST be one UTF-8 JSON object, with no duplicate
-   top-level names and no `operation` or `target` member. A failure at this
-   step produces `bad_request`.
-2. An unrecognized action produces `unsupported_operation`. A Registry
-   needs a matching subscription to report this outcome for a request
-   under its base. MQTT does not guarantee delivery to the Registry.
+   A nonempty payload admitted by envelope validation MUST be a JSON
+   object, with no duplicate top-level names and no `operation` or `target`
+   member. A failure at this step produces `bad_request`.
+2. An unrecognized action produces `unsupported_operation`.
 3. For a known action, apply [Section A.1](#a1-native-requests-and-targets).
    A missing target or a malformed target path produces `malformed_xid`
    at that section's target validation stage.
@@ -312,17 +200,15 @@ binding uses the Federation error name `unsupported_operation` for an
 unsupported operation. Core uses `mismatched_epoch` for a failed epoch
 check. The `error` object MAY contain `message`, a diagnostic string
 that does not disclose credentials. It MAY also include the Core error
-fields `type`, `title`, `detail`, `subject`, `args`, `instance`, and
+fields `type`, `title`, `detail`, `subject`, `args`, `txid`, and
 `source`, and extension fields permitted by
 [Core error processing][core-errors].
 
 A conforming `200` reply with an `error` reports failure for the
-delivery the Registry processed. It does not report the outcome of
-other deliveries of the same logical request. For example, a conditional
-write can commit on one delivery and return `mismatched_epoch` on a
-duplicate. The error does not contradict a success reply for the first
-delivery. If that reply was lost, the error alone does not establish
-whether the write took effect.
+execution that produced it. If the operation runs twice, a conditional
+write can commit on the first execution and return
+`mismatched_epoch` on the next. If the success reply was lost, that error
+alone does not establish whether the write took effect.
 
 A non-`200` reply, invalid envelope, invalid `200` payload, or absent
 reply does not establish an xRegistry outcome, such as a Federation
@@ -394,26 +280,22 @@ non-string `contenttype` does not establish an xRegistry outcome.
 
 ## Read Examples
 
-These examples use JSON notation for MQTT publications, not an additional
-wire format. `correlationdata` is shown as hexadecimal octets and
-`userproperties` is an ordered list of pairs. An object under `payload`
-represents a UTF-8 JSON payload; `""` denotes zero bytes, not a JSON string
-sent on the wire.
+The examples show MQTT publications in JSON notation. They show
+`correlationdata` in hexadecimal and `userproperties` as an ordered list
+of pairs. An object under `payload` represents UTF-8 JSON on the wire.
+The notation `""` represents zero bytes, not a JSON string.
 
 This request reads the advertised Registry root with no arguments. It
-omits both content properties. Sending `{}` with both properties requests
-the same read and produces the same result under the same Registry state
-and access conditions.
+omits both content properties. Sending `{}` with both properties produces
+the same result if the Registry state and access conditions are unchanged.
 
 ```json
 {
   "topic": "registries/supplier/read/",
-  "qos": 1,
-  "retain": 0,
   "responsetopic": "example/replies/client-7",
   "correlationdata": "2f1e0d9c8b7a4968a5b4c3d2e1f0a987",
   "messageexpiryinterval": 10,
-  "userproperties": [["mrpc-version", "mrpc/1.0"]],
+  "userproperties": [["__protVer", "1.0"]],
   "payload": ""
 }
 ```
@@ -429,27 +311,23 @@ other Core metadata attributes for brevity. The `self` value is a
 {
   "request": {
     "topic": "registries/supplier/read/documents/main/assets/item/versions/v2",
-    "qos": 1,
-    "retain": 0,
     "responsetopic": "example/replies/client-7",
     "correlationdata": "d6a64e76047a4395bc88184f8061bd59",
     "messageexpiryinterval": 10,
     "contenttype": "application/json",
     "payloadformatindicator": 1,
-    "userproperties": [["mrpc-version", "mrpc/1.0"]],
+    "userproperties": [["__protVer", "1.0"]],
     "payload": {
       "view": "document"
     }
   },
   "reply": {
     "topic": "example/replies/client-7",
-    "qos": 1,
-    "retain": 0,
     "correlationdata": "d6a64e76047a4395bc88184f8061bd59",
     "messageexpiryinterval": 8,
     "contenttype": "application/json",
     "payloadformatindicator": 1,
-    "userproperties": [["mrpc-version", "mrpc/1.0"], ["mrpc-status", "200"]],
+    "userproperties": [["__protVer", "1.0"], ["__stat", "200"]],
     "payload": {
       "result": {
         "value": {
@@ -477,21 +355,17 @@ other Core metadata attributes for brevity. The `self` value is a
 }
 ```
 
-The request and reply use example expiry intervals of 10 and 8 seconds.
-These values do not imply that the reply interval is derived from the
-request interval.
-
 The document bytes are `v2` followed by a line feed. If the same request
 instead addresses a missing explicit Version, the reply uses the same
-property rules, including `mrpc-status=200`, with this payload:
+property rules, including `__stat=200`, with this payload:
 
 ```json
 {"error": {"code": "not_found"}}
 ```
 
-If an unpaginated read of an existing collection does not fit in one reply,
-the serving Registry does not return a truncated collection. If it can
-send a conforming reply, the payload is:
+If an unpaginated read of an existing collection cannot fit within the
+applicable reply limits, the Registry does not return a truncated
+collection. If it can send a conforming error reply, the payload is:
 
 ```json
 {"error": {"code": "limit_exceeded"}}
@@ -514,17 +388,6 @@ envelope. Correlation Data and User Properties do not establish
 permission. Broker authentication, topic authorization, and connection
 credentials are configured outside catalog metadata.
 
-Implementations MUST enforce applicable MQTT packet limits and local
-bounds on request and reply processing. If the serving Registry
-declines a valid envelope before xRegistry request validation under
-reply-route policy or a local admission bound, it MUST discard the
-request without validating the xRegistry payload, executing the
-operation, or replying. A packet not admitted to xRegistry request
-validation produces no confirmed xRegistry outcome. If the packet is
-admitted but the request fails validation, the serving Registry
-reports the applicable error in a conforming `200` reply if it can
-send one.
-
 If a known processing or output bound prevents an operation from
 completing or its success result from fitting in a conforming reply, the
 serving Registry MUST fail the operation and report `limit_exceeded`
@@ -532,10 +395,9 @@ if it can send a conforming `200` error reply.
 
 Before committing a mutation or making its changes visible, the
 serving Registry MUST establish that the final conforming success
-reply, including the serialized payload and MQTT packet envelope,
-fits within the applicable request-processing and reply bounds. If
-limits prevent the Registry from establishing that fit, it MUST reject
-the mutation without changing Registry state and report
+reply fits within the applicable processing and reply bounds. If the
+Registry cannot establish that fit, it MUST reject the mutation without
+changing Registry state and report
 `limit_exceeded` if it can send a conforming `200` error reply.
 [Core Error Processing][core-errors] still requires undoing the
 request if response construction fails. This binding does not
@@ -544,9 +406,10 @@ prescribe a storage or transaction mechanism.
 Establishing fit does not guarantee delivery after commit. Delivery
 loss and a failure to construct a conforming reply discovered after
 commit are distinct: the latter violates the pre-commit requirement.
-The Registry MUST NOT report failure for a delivery whose mutation
-remains committed. Without a valid reply, the client cannot determine
-from the exchange whether the mutation took effect.
+The Registry MUST NOT return an xRegistry error for an execution whose
+mutation remains committed. An MQTT RPC timeout or transport error does not
+establish that a mutation failed. Without a valid xRegistry outcome,
+the client cannot determine from the exchange whether it took effect.
 
 After any unsuccessful read, the resolver MUST NOT try another
 advertisement for the same catalog entry in that read. Under
@@ -561,7 +424,7 @@ mappings needed for that view under [Federation reads][federation-mqtt].
 
 The three root reads do not require Federation. Supporting a mapping
 does not grant access or guarantee success for every view, model,
-target, or packet size. Other native operations and features retain
+target, or reply limit. Other native operations and features retain
 Core's optionality and applicable requirements.
 
 ## Registry Events
@@ -573,22 +436,31 @@ use configured event topics and access policy. Event topics MUST be
 separate from RPC request and response topics. Events do not use the RPC
 envelope, and the catalog advertisement does not advertise event topics.
 
-If the event's Registry root uses this binding, `source` is its MQTT
-root read URI and `subject` is the entity's XID. Replacing the root `/`
-at the end of `source` with the `subject` path, escaped according to
-[Navigation URIs](#navigation-uris), yields the entity's read URI.
+If the event's Registry root uses this binding, `data.registry` and
+CloudEvents `source` use the MQTT root read URI. The event's
+`data.xid` and CloudEvents `subject` contain the same Registry-relative
+path. For an entity with a native read mapping, replacing the root `/`
+at the end of `source` with that entity's XID, escaped according to
+[Navigation URIs](#navigation-uris), yields its read URI.
 
-In RPC publications, the `xregcorrelationid` User Property is reply-only.
-If events from the interaction include `xregcorrelationid`, its `200` reply
-MUST carry the same value in exactly one `xregcorrelationid` User Property.
-The property MUST be absent from other RPC replies.
-The client MUST reject a reply as an xRegistry outcome if it contains
-the property on a non-`200` reply, repeats it, supplies an empty value,
-or observably violates the presence or value rule. The client does not
-have to establish whether events it did not observe were emitted.
+A Registry SHOULD include the xRegistry transaction ID in each `200`
+reply, whether it contains a `result` or an `error` and whether or not
+the interaction generates events. If present, the ID MUST appear in
+exactly one `xregtxid` User Property and MUST be a nonempty string,
+unique within the Registry instance for its lifetime without regard
+to case. Any transaction IDs present in the reply and the events for
+the same interaction MUST match, including `error.txid`, event
+`data.txid`, and the CloudEvents `xregtxid` extension attribute.
 
-For a mutation that will include this identifier in its
-events, the Registry MUST include the matching User Property when
+The User Property is reply-only and MUST be absent from non-`200`
+replies. A request carrying it is invalid. The Registry MUST NOT echo
+that property or disclose its value in an error reply. The client MUST
+reject a reply as an xRegistry outcome if the property is repeated,
+empty, present on a non-`200` reply, or observably inconsistent with
+another transaction ID for the same interaction.
+
+If the Registry plans to send `xregtxid` in a mutation's success reply,
+it MUST include the property when
 [checking whether the final success reply fits](#security-and-conformance).
 MQTT Correlation Data still matches the request to its reply; it does not
 identify the Registry interaction in an event.
@@ -596,52 +468,35 @@ identify the Registry interaction in an event.
 ## Downstream Deployment
 
 The OPTIONAL `xreg-deploy/1` profile maps [Federation downstream
-deployment](../federation/spec.md#downstream-deployment) to [MQTT 5.0][mqtt5]
-using a configured TLS broker. The
+deployment](../federation/spec.md#downstream-deployment) to MQTT. The
 [shared operation data](../federation/spec.md#deployment-operation-data)
-and [conformance rules](../federation/spec.md#conformance) apply. The
-profile does not extend `mrpc/1.0`. The sender and receiver MUST verify
-the broker's identity and use separate broker credentials.
+and [conformance rules](../federation/spec.md#conformance) apply.
+This profile uses the properties below, not the native Registry API's
+User Properties such as `__protVer` and `__stat`.
 
-The administrator MUST configure nonempty, distinct, concrete request
-and reply Topic Names for each grant generation. Only the sender
-principal can publish to the request topic and subscribe to the reply
-topic. Only the receiver can subscribe to the request topic and publish
-to the reply topic. The broker MUST enforce those restrictions, including
-against wildcard subscriptions or routing that would bypass them. The
-receiver maps the exact delivered request topic to the grant. A payload,
-client ID, or MQTT property supplied by the sender MUST NOT assert a
-principal or grant. Revocation MUST disable the receiver's mapping.
-Old topic pairs MUST NOT be assigned to a new grant generation.
+The sender and receiver MUST verify the broker's identity and use
+separate broker credentials. Each grant generation has its own pair of
+nonempty, distinct request and reply Topic Names. Only the authorized
+sender can publish requests and receive replies for the grant. Only
+the receiver can receive those requests and publish replies. The
+receiver uses the configured request topic to identify the grant and
+replies only on the configured reply topic. A payload, client ID, or
+MQTT property supplied by the sender does not establish a principal or
+grant. Revocation MUST disable the mapping. A topic pair MUST NOT be
+reused for a new grant generation.
 
-Each request and reply MUST fit in one PUBLISH packet. Both use QoS 1,
-`RETAIN` set to `0`, `Content Type` set to `application/json`, `Payload
-Format Indicator` set to `1`, and a positive `Message Expiry Interval`.
-Both subscriptions MUST set Retain Handling to `2` and Retain As Published
-to `1`. The broker configuration MUST prevent storage of retained
-deployment messages. A receiver MUST NOT act on a retained message.
+| Property | Request | Reply |
+| --- | --- | --- |
+| Response Topic | REQUIRED: the configured reply topic for the grant. | MUST be absent. Publish to the configured reply topic. |
+| Correlation Data | REQUIRED: 16 fresh, unpredictable octets. | REQUIRED: the request's 16 octets, unchanged. |
+| Message Expiry Interval | REQUIRED: positive. | REQUIRED: positive and no greater than the interval on the delivered request. |
+| Content Type | REQUIRED: `application/json`. | REQUIRED: `application/json`. |
+| Payload Format Indicator | REQUIRED: `1`. | REQUIRED: `1`. |
 
-A request MUST include the configured reply topic as `Response Topic` and
-fresh, unpredictable `Correlation Data` of 16 bytes.
-
-Before admitting the request to operation processing, the receiver MUST
-check the delivered PUBLISH envelope. The delivered QoS MUST be 1,
-`RETAIN` MUST be `0`, `Content Type` MUST be `application/json`, and
-`Payload Format Indicator` MUST be `1`. The `Message Expiry Interval`
-MUST be present and positive. The `Response Topic` MUST exactly match
-the configured reply topic for the grant, and `Correlation Data` MUST
-be present and exactly 16 bytes. If any of these checks fails, the
-receiver MUST silently discard the request without validating the control
-data, executing an operation, or sending a reply.
-
-Replies MUST omit `Response Topic` and carry the same `Correlation Data`.
-The published reply's `Message Expiry Interval` MUST be positive and no
-greater than the interval on the delivered request. Use the delivered
-interval as the upper bound without subtracting request processing time.
-The receiver sends a reply only through the configured reply topic while
-authorized. The sender MUST check the topic, profile, correlation, and
-properties before interpreting the result. Delivery acknowledgments and
-correlation are not operation results or authorization.
+If a request arrives on the wrong topic or its properties do not match
+the table, the receiver MUST discard it without processing the payload
+or sending a reply. The sender MUST verify the reply topic, properties,
+and profile before using the result.
 
 The UTF-8 JSON request contains exactly `profile` with value
 `"xreg-deploy/1"`, `operation`, and `arguments`. The reply contains the
@@ -651,18 +506,16 @@ success record and `error` is the
 error code returned directly. For malformed control data in an admitted
 request, the receiver MUST report `invalid_request` if it can send a
 conforming reply.
-An `append` carries `data` as [RFC4648][base64] standard Base64. The
-encoding MUST include applicable padding and MUST NOT contain whitespace.
-The decoder MUST reject noncanonical encodings.
+
+An `append` carries `data` as standard [RFC 4648][base64] Base64.
+The encoding MUST include applicable padding and MUST NOT contain
+whitespace. The decoder MUST reject noncanonical encodings.
 
 For a control request or reply subject to `maxControlBytes`, count the
 bytes of the complete UTF-8 JSON payload, including the Base64 `data`
 string in an `append` request. Do not count MQTT headers or properties
 against `maxControlBytes`. The `maxChunkBytes` limit counts only decoded
-chunk bytes. Apply transport packet limits to the entire PUBLISH packet,
-including headers, properties and payload. A document can span `append`
-requests, but each control message, including any chunk it carries, MUST
-fit in one PUBLISH packet.
+document bytes in one `append`.
 
 The [MQTT deployment request schema](../federation/schemas/deployment-request.json)
 validates JSON shape. The binding and model govern size, byte decoding,
@@ -686,13 +539,12 @@ PUBLISH properties for brevity.
 }
 ```
 
-A repeated MQTT delivery can return `offset_mismatch` without changing
-the stage. For commit, a duplicate can return `stage_unavailable` even
-when the first execution committed. That reply does not supersede a
-usable success for the same exchange. If no usable success is available,
-the sender follows [Recovery and
+A repeated `append` can return `offset_mismatch` without changing the
+stage. A repeated `commit` can return `stage_unavailable` even when
+the first execution committed. That reply does not supersede a usable
+success for the same exchange. If no usable success is available, the
+sender follows [Recovery and
 Synchronization](../federation/spec.md#recovery-and-synchronization).
-Message expiry and MQTT delivery order do not enforce commit atomicity.
 
 ## Annex A: Correspondence to the xRegistry HTTP Binding (normative)
 
@@ -740,8 +592,7 @@ applying that section's empty-payload rule, the request object permits only
   [Section A.4](#a4-native-collection-pagination) for its shape and
   applicability errors.
 
-The table gives the allowed operation and target combinations. HTTP
-paths are relative to the HTTP Registry root. `G` is
+In the table, HTTP paths are relative to the HTTP Registry root. `G` is
 `/<GROUPS>/<GID>`, `R` is `G/<RESOURCES>/<RID>`, and `V` is
 `R/versions/<VID>`. A surface or view shown in the table is a JSON member
 of the native request, not part of `target`.
@@ -839,12 +690,13 @@ For metadata and service mutations, `body` MUST have the shape of the
 corresponding Core input. For example, collection `upsert` and `update`
 take a map keyed by member ID; `upsert` at `/` or `G` takes only the
 named nested collections. The `upsert` operation at `R` takes the
-input for one Version; the presence or absence of `versionid` has the
-same effect as in the corresponding HTTP operation. Omitted mutable fields,
-explicit `null`, and nested values have their existing replace or update
-semantics. A collection `delete` accepts the same OPTIONAL map of member
-IDs to objects with an OPTIONAL `epoch`; omission requests deletion of
-the entire collection under Core's rules. A single-entity `delete` uses
+input for one Version. The presence or absence of `versionid` follows the
+[HTTP Resource `POST` rules](../../core/http.md#post-groupsgidresourcesrid).
+Omitted mutable fields, explicit `null`, and nested values have their
+existing replace or update semantics. A collection `delete` accepts the
+same OPTIONAL map of member IDs to objects with an OPTIONAL `epoch`;
+omission requests deletion of the entire collection under Core's rules.
+A single-entity `delete` uses
 `flags.epoch` for a precondition, not a body.
 
 For `replace`, `update`, and `upsert`, put an epoch precondition in the
@@ -863,9 +715,8 @@ including an unknown member of `body` or `document`, produces
 `metadata` are governed by Core. Use the shared
 [byte and media-type rules](#document-bytes).
 An empty Base64 string supplies a zero-byte document, not a URL or
-missing input. The `metadata` object
-carries the xRegistry attributes accompanying the document,
-including any supplied IDs and epoch, in their Core JSON types. Only
+missing input. Use Core JSON types for the xRegistry attributes in
+`metadata`, including any supplied IDs and epoch. Only
 `document` supplies the bytes, media type, or external document locator.
 At applicability validation, the Registry MUST reject `body.metadata`
 with `bad_request` if it supplies any of those inputs under the selected
@@ -960,7 +811,7 @@ Before committing a mutation, the serving Registry MUST ensure it can
 produce any creation and Version navigation URIs the result requires.
 If it cannot, it MUST reject the mutation with `unsupported_operation`
 rather than commit and then report failure to construct the result.
-These members describe Core results; they do not set `mrpc-status` or
+These members describe Core results; they do not set `__stat` or
 carry HTTP headers. Use `error` instead of `result` when the operation
 fails. For example, if the Version's epoch does not match the one in
 the native replace request above, the `200` reply can carry this payload:
@@ -1025,9 +876,9 @@ locates the Registry. The URI
 `mqtts://broker.example.com/registries/supplier/read/documents/main/assets/item`
 locates Resource metadata. The `self` URI contains the Registry's read
 address followed by the Resource XID, with URI escaping as above.
-Adding `?view=document` requests domain-document retrieval without changing
-the XID. It does not set the Core `flags.doc` flag. Core's document-view
-pointers retain their usual meaning.
+Adding `?view=document` requests the domain document without changing
+the XID or setting `flags.doc`. Core's document-view pointers retain
+their usual meaning.
 
 ### A.3. Request Flags
 
@@ -1156,8 +1007,9 @@ the [Pagination server attribute constraints][page-links] for those fields.
 Pagination [`expires`](../../pagination/spec.md#expires), if present, is a
 JSON string in the [Core timestamp][core-types] format. The server
 does not send an HTTP `Link` header, and a cursor does not imply an
-immutable snapshot. Single messages still obey MQTT packet limits,
-including document and export requests.
+immutable snapshot. Each page is one logical reply and follows the
+[same transfer limits](#security-and-conformance) as an unpaginated
+collection, document, or export reply.
 HTTP byte ranges and HTTP conditional headers have no MQTT counterpart
 here; Core epoch preconditions still apply.
 
