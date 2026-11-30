@@ -1,5 +1,7 @@
 # CloudEvents Registry Service - Version 1.0-rc4
 
+<!-- words: documenturl -->
+
 ## Abstract
 
 The "CloudEvents Registry" is a universal catalog and discovery metadata format
@@ -324,7 +326,7 @@ other scenarios:
         "com.example.telemetrydata": {
           "schemaid": "com.example.telemetrydata",
           "versionid": "1.0",
-          "self": "https://example.com/schemagroups/com.example.telemetry/schemas/com.example.telemetrydata",
+          "self": "https://example.com/schemagroups/com.example.telemetry/schemas/com.example.telemetrydata$details",
           "xid": "/schemagroups/com.example.telemetry/schemas/com.example.telemetrydata",
           "epoch": 5,
           "isdefault": true,
@@ -332,6 +334,8 @@ other scenarios:
           "createdat": "2024-04-30T12:00:00Z",
           "modifiedat": "2024-05-01T12:00:00Z",
           "ancestorid": "1.0",
+
+          "documenturl": "https://example.com/schemagroups/com.example.telemetry/schemas/com.example.telemetrydata",
 
           "format": "Protobuf/3",
           "schema": "syntax = \"proto3\"; message Metrics { float metric = 1;}",

@@ -3779,6 +3779,12 @@
               "xRegistry-schemaurl": {
                 "$ref": "#/components/headers/xRegistry-schemaurl"
               },
+              "xRegistry-documenturl": {
+                "$ref": "#/components/headers/xRegistry-documenturl"
+              },
+              "xRegistry-detailsurl": {
+                "$ref": "#/components/headers/xRegistry-detailsurl"
+              },
               "xRegistry-metaurl": {
                 "$ref": "#/components/headers/xRegistry-metaurl"
               },
@@ -3970,6 +3976,12 @@
               "xRegistry-schemaurl": {
                 "$ref": "#/components/headers/xRegistry-schemaurl"
               },
+              "xRegistry-documenturl": {
+                "$ref": "#/components/headers/xRegistry-documenturl"
+              },
+              "xRegistry-detailsurl": {
+                "$ref": "#/components/headers/xRegistry-detailsurl"
+              },
               "xRegistry-metaurl": {
                 "$ref": "#/components/headers/xRegistry-metaurl"
               },
@@ -4156,6 +4168,12 @@
               },
               "xRegistry-schemaurl": {
                 "$ref": "#/components/headers/xRegistry-schemaurl"
+              },
+              "xRegistry-documenturl": {
+                "$ref": "#/components/headers/xRegistry-documenturl"
+              },
+              "xRegistry-detailsurl": {
+                "$ref": "#/components/headers/xRegistry-detailsurl"
               }
             }
           },
@@ -5159,6 +5177,12 @@
               },
               "xRegistry-schemaurl": {
                 "$ref": "#/components/headers/xRegistry-schemaurl"
+              },
+              "xRegistry-documenturl": {
+                "$ref": "#/components/headers/xRegistry-documenturl"
+              },
+              "xRegistry-detailsurl": {
+                "$ref": "#/components/headers/xRegistry-detailsurl"
               }
             }
           },
@@ -7004,6 +7028,11 @@
             "format": "date-time",
             "description": "Time of the object modification"
           },
+          "documenturl": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URL of the schema document, as served by this registry or the linked schemaurl"
+          },
           "format": {
             "type": "string"
           }
@@ -7124,6 +7153,11 @@
             "type": "string",
             "format": "date-time",
             "description": "Time of the object modification"
+          },
+          "documenturl": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URL of the schema document, as served by this registry or the linked schemaurl"
           },
           "format": {
             "type": "string"
@@ -7392,6 +7426,18 @@
       },
       "xRegistry-schemaurl": {
         "description": "The schemaurl attribute.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "xRegistry-documenturl": {
+        "description": "The documenturl attribute.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "xRegistry-detailsurl": {
+        "description": "The detailsurl attribute.",
         "schema": {
           "type": "string"
         }
