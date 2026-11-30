@@ -90,7 +90,7 @@ Property, not an MQTT Reason Code.
 | Message Expiry Interval | REQUIRED: a positive lifetime in whole seconds. | A positive lifetime in whole seconds when supplied. |
 | Content Type | REQUIRED for a nonempty payload: `application/json`. MUST be absent for an empty payload. | REQUIRED for `200`: `application/json`. MUST be absent for every other status. |
 | Payload Format Indicator | REQUIRED for a nonempty payload: `1`. MUST be absent for an empty payload. | REQUIRED for `200`: `1`. MUST be absent for every other status. |
-| User Property `__protVer` | Protocol version; one `1.0` for a JSON request carried directly in a PUBLISH. | Protocol version; one `1.0` for a JSON reply carried directly in a PUBLISH. |
+| User Property `__protVer` | REQUIRED: `1.0` exactly once, including for an empty payload. | REQUIRED for `200`: `1.0` exactly once. |
 | User Property `__stat` | MUST be absent. | REQUIRED: exactly one [reply status](#reply-status). |
 
 The client MUST omit both content properties when it sends an empty
@@ -381,9 +381,8 @@ payload:
 {"error": {"code": "not_found"}}
 ```
 
-If the complete collection exceeds the reply limits for an unpaginated
-read, the Registry reports `limit_exceeded` rather than returning a
-truncated collection:
+If an unpaginated collection read exceeds the reply limits, the Registry
+does not return a truncated collection and reports:
 
 ```json
 {"error": {"code": "limit_exceeded"}}
@@ -881,14 +880,13 @@ re-encode the path and reject a noncanonical encoding, except for the case
 of hexadecimal digits in percent escapes. It MUST validate the decoded
 MQTT Topic Name.
 
-Before publishing, the client MUST verify that the topic matches exactly
-one authorized Registry's known topic base and a valid `read<target>`,
-`<service>/read`, or `document/read<target>` address under that base.
-The authorized base comes from catalog selection or configuration.
-The client MUST
-check the route and action at their defined positions after that base
-and MUST NOT publish a navigation request for any other action. The
-client sends an empty payload or `{}` under the
+Before publishing, the client MUST verify that the URI's broker and
+decoded topic match exactly one authorized Registry. The client MUST use
+that Registry's broker and topic base from catalog selection or
+configuration, and check for a valid `read<target>`, `<service>/read`,
+or `document/read<target>` address at the defined position after that
+base. The client MUST NOT publish a navigation request for any other
+action. The client sends an empty payload or `{}` under the
 [request property rules](#mqtt-publish-properties).
 
 For example, `mqtts://broker.example.com/registries/supplier/read/`
