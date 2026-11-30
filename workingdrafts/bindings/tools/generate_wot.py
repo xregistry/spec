@@ -24,12 +24,25 @@ URI = {**STRING, "pattern": r"^[A-Za-z][A-Za-z0-9+.-]*:"}
 XID = {**STRING, "pattern": r"^/(?:[^/?#]+(?:/[^/?#]+)*)?$"}
 BASE64 = {**STRING, "pattern": r"^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$"}
 ACTIONS = {
-    "read": "Reads an entity, collection, document, or Registry service.",
-    "replace": "Replaces an entity, document, or writable Registry service.",
-    "update": "Partially updates metadata or a writable Registry service.",
+    "read": "Reads Registry, entity, or collection metadata.",
+    "replace": "Replaces entity metadata.",
+    "update": "Partially updates metadata.",
     "upsert": "Creates or updates the items supplied for the target.",
     "delete": "Deletes an entity or collection members.",
-    "options": "Lists supported native actions for the addressed target.",
+    "options": "Lists supported actions at a Registry, entity, or collection address.",
+}
+SERVICES = ("capabilities", "capabilitiesoffered", "model", "modelsource", "export", "discovery")
+SERVICE_ACTIONS = {
+    "read": ("Reads a Registry service.", SERVICES),
+    "replace": ("Replaces a writable Registry service.", ("capabilities", "modelsource")),
+    "update": ("Partially updates capabilities.", ("capabilities",)),
+    "options": ("Lists supported Registry API actions at a service address.", SERVICES),
+}
+DOCUMENT_ACTIONS = {
+    "read": "Reads a Resource or Version document, or returns Core metadata for a metadata-only type.",
+    "replace": "Replaces the document at a Resource or Version address.",
+    "upsert": "Creates or updates one Version at a Resource document address.",
+    "options": "Lists supported Registry API actions at an address for a document-bearing type.",
 }
 # These domain names and media-type hints are not MQTT routing rules.
 DOMAIN_PROJECTIONS = {
@@ -122,45 +135,68 @@ def mqtt_contract():
         }}, "operations"),
         "Reply": closed({"result": closed(result, "value"), "error": ref("Error")}) | one_of("result", "error"),
     }
-    for action, value in (("Delete", {"type": "null"}), ("Options", ref("OptionsValue"))):
-        fields = dict.fromkeys(("page", "order", "memberorigins", "location", "contentlocation"), False)
+    for action, value in (
+        ("Delete", {"type": "null"}),
+        ("Options", ref("OptionsValue")),
+        ("ReadDocument", TYPES["object"]),
+        ("Document", ref("DocumentValue")),
+    ):
+        excluded = ("page", "order", "memberorigins")
+        if action != "Document":
+            excluded += ("location", "contentlocation")
         schemas[f"{action}Reply"] = ref("Reply") | {
-            "properties": {"result": {"properties": fields | {"value": value}}},
+            "properties": {"result": {"properties": dict.fromkeys(excluded, False) | {"value": value}}},
         }
 
     actions = {}
-    for action, description in ACTIONS.items():
-        name = action.title()
-        fields = {
-            "surface": {"enum": [
-                "capabilities", "capabilitiesoffered", "model", "modelsource", "export", "discovery",
-            ]},
-            "view": {"enum": ["metadata", "document"]}, "flags": ref("Flags"),
-        }
+
+    def add_action(action, description, *topics, route=""):
+        affordance = action + route
+        name = action.title() + route
+        fields = {"flags": ref("Flags")}
         write = action in {"replace", "update", "upsert"}
-        if write or action == "delete":
+        if write and route == "Document":
+            fields["body"] = document_body
+        elif write or action == "delete":
             fields["body"] = TYPES["object"]
-        if action in {"update", "delete"}:
-            fields["view"] = {"const": "metadata"}
-        if action == "read":
+        else:
+            fields["body"] = {"type": ["object", "null"], "maxProperties": 0}
+        if action == "read" and not route:
             fields["page"] = ref("PageRequest")
-        request = closed(fields, *(("body",) if write else ()))
-        output = {"xreg:schema": schema_path(f"{name}Reply" if action in {"delete", "options"} else "Reply")}
-        if action in {"read", "replace", "upsert"}:
+        schemas[f"{name}Request"] = closed(fields, *(("body",) if write else ()))
+
+        if action in {"delete", "options"}:
+            response = f"{action.title()}Reply"
+        elif route == "Document":
+            response = "DocumentReply" if write else "ReadDocumentReply"
+        else:
+            response = "Reply"
+        output = {"xreg:schema": schema_path(response)}
+        if route == "Document" and action != "options":
             output["xreg:documentValueSchema"] = schema_path("DocumentValue")
-        if action in {"replace", "upsert"}:
-            request["if"] = {"required": ["view"], "properties": {"view": {"const": "document"}}}
-            request["then"] = {"properties": {"body": document_body}}
-        schemas[f"{name}Request"] = request
-        actions[action] = {
+
+        actions[affordance] = {
             "description": description, "input": {"xreg:schema": schema_path(f"{name}Request")},
             "output": output, "forms": [{
                 "op": "invokeaction", "contentType": "application/json",
                 "mqv:controlPacket": "publish", "mqv:qos": "1", "mqv:retain": False,
-                "xreg:binding": "mqtt", "xreg:topic": f"{{topicbase}}/{action}{{target}}",
-            }],
+                "xreg:binding": "mqtt", "xreg:topic": f"{{topicbase}}/{topic}",
+                **({"xreg:emptyPayload": True} if not write else {}),
+            } for topic in topics],
         }
-    return thing(CORE_TITLE, description="Native xRegistry actions over MQTT 5.0.", actions=actions), schemas
+
+    for action, description in ACTIONS.items():
+        add_action(action, description, f"{action}{{target}}")
+    for action, (description, services) in SERVICE_ACTIONS.items():
+        add_action(action, description, *(f"{name}/{action}" for name in services), route="Service")
+    for action, description in DOCUMENT_ACTIONS.items():
+        add_action(action, description, f"document/{action}{{target}}", route="Document")
+    description = (
+        "xRegistry actions over MQTT 5.0. In MQTT topic templates, target includes its leading slash. "
+        "For a request without arguments, xreg:emptyPayload permits zero bytes without Content Type "
+        "or Payload Format Indicator. The form contentType applies to nonempty payloads."
+    )
+    return thing(CORE_TITLE, description=description, actions=actions), schemas
 
 
 @lru_cache(maxsize=None)

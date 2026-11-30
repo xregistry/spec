@@ -243,7 +243,8 @@ def test_registry_resolvable_entry_requires_supported_valid_advertisement(
         ({"parameters": {"topicbase": "read/\x00"}}, "invalid_package", "Invalid MQTT topic base"),
         ({"parameters": {"topicbase": "read/../x"}}, "invalid_package", "Invalid MQTT topic base"),
         ({"parameters": {"topicbase": "read//x"}}, "invalid_package", "Invalid MQTT topic base"),
-        ({"parameters": {"topicbase": "x" * 65530}}, "invalid_package", "Invalid MQTT topic base"),
+        ({"parameters": {"topicbase": "x" * (65536 - len("/capabilities/read"))}},
+         "invalid_package", "Invalid MQTT topic base"),
         ({"parameters": {"topicbase": "read", "extra": True}}, "unsupported_operation",
          "Unknown profile parameter"),
     ],
@@ -251,6 +252,13 @@ def test_registry_resolvable_entry_requires_supported_valid_advertisement(
 def test_selected_mqtt_advertisement_must_be_valid_without_falling_back(overrides, code, message):
     entry = {"federationprofiles": [dict(MQTT, **overrides), dict(HTTP, priority=10)]}
     _assert_federation_error(entry, code, message)
+
+
+def test_mqtt_topic_base_fits_the_longest_required_read_at_the_utf8_limit():
+    suffix = "/capabilities/read"
+    topic = "\u00e9" + "x" * (65535 - len(suffix) - 2)
+    profile = dict(MQTT, parameters={"topicbase": topic})
+    assert select_profile({"federationprofiles": [profile]}, BUILTINS) == profile
 
 
 def test_registry_version_and_profile_selection_over_sample_catalog():

@@ -889,20 +889,20 @@ parses.
 
 ### MQTT Native Reads
 
-The [MQTT binding](../bindings/mqtt.md) uses one `read` action. The topic
-contains the selected view's `topicbase`, `read`, and the target. The
-resolver maps the abstract operations to native reads as follows:
+The resolver uses the [MQTT binding](../bindings/mqtt.md) `read` action.
+Each topic begins with the selected view's `topicbase` and `/`.
 
-| Federation operation | Target | MQTT payload |
-| --- | --- | --- |
-| `model` | `/` | `{"surface":"model"}` and, when available, a separate `{"surface":"modelsource"}` read. |
-| `capabilities` | `/` | `{"surface":"capabilities"}`. |
-| `collection` | The typed collection path | Empty payload or `{}` for a complete collection, or `page` arguments when supported. |
-| `entity` | The entity XID | Empty payload or `{}` for Core API view. |
-| `document` | The Resource or Version XID | `{"view":"document"}`. |
+| Federation operation | Topic suffix after `<topicbase>/` |
+| --- | --- |
+| `model` | `model/read` and, when available, a separate `modelsource/read` request |
+| `capabilities` | `capabilities/read` |
+| `collection` | `read` followed by the typed collection path |
+| `entity` | `read` followed by the entity XID |
+| `document` | `document/read` followed by the Resource or Version XID |
 
-Use the binding's [request property rules](../bindings/mqtt.md#mqtt-publish-properties)
-for both payload forms.
+For reads without arguments, send an empty payload or `{}` under the
+[request property rules](../bindings/mqtt.md#mqtt-publish-properties).
+A collection read can send `page` arguments when pagination is supported.
 
 The resolver MUST keep these reads in the selected Registry context. A
 producer-resolved view applies composition before serving the reads.

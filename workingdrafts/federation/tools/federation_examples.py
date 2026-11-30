@@ -373,7 +373,7 @@ def validate_profile(profile):
         ):
             raise FederationError("invalid_package", "Invalid MQTT topic base")
         try:
-            length = len((topic + "/read/").encode("utf-8"))
+            length = len((topic + "/capabilities/read").encode("utf-8"))
         except UnicodeError as error:
             raise FederationError("invalid_package", "Invalid MQTT topic base") from error
         if length > 65535:

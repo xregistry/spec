@@ -33,7 +33,7 @@ def test_published_mqtt_example_selects_and_returns_exact_version_bytes():
     request, reply = exchange["request"], exchange["reply"]
 
     base = selected["parameters"]["topicbase"]
-    assert request["topic"].startswith(base + "/read/")
+    assert request["topic"].startswith(base + "/document/read/")
     assert reply["topic"] == request["responsetopic"] != request["topic"]
     assert "responsetopic" not in reply
     correlation = bytes.fromhex(request["correlationdata"])
@@ -42,19 +42,20 @@ def test_published_mqtt_example_selects_and_returns_exact_version_bytes():
     assert bytes.fromhex(reply["correlationdata"]) == correlation
     for packet in (request, reply):
         assert 1 <= packet["messageexpiryinterval"] <= 4294967295
-        assert packet["contenttype"] == "application/json" and packet["payloadformatindicator"] == 1
         assert packet["userproperties"].count(["__protVer", "1.0"]) == 1
+    assert reply["contenttype"] == "application/json" and reply["payloadformatindicator"] == 1
+    assert "contenttype" not in request and "payloadformatindicator" not in request
     assert request["userproperties"] == [["__protVer", "1.0"]]
     assert reply["userproperties"] == [["__protVer", "1.0"], ["__stat", "200"]]
 
-    target = validate_xid(request["topic"][len(base + "/read"):])
-    assert request["payload"] == {"view": "document"}
+    target = validate_xid(request["topic"][len(base + "/document/read"):])
+    assert request["payload"] == ""
     assert set(reply["payload"]) == {"result"}
     result = reply["payload"]["result"]
     assert result["origin"]["selectedxid"] == target
     assert result["origin"]["revision"] is None
     assert result["value"]["metadata"]["xid"] == target
-    assert result["value"]["metadata"]["self"] == selected["endpoint"] + "/" + request["topic"]
+    assert result["value"]["metadata"]["self"] == f"{selected['endpoint']}/{base}/read{target}"
     assert base64.b64decode(result["value"]["document"]["base64"], validate=True) == b"v2\n"
     errors = [
         snippet["error"]["code"]

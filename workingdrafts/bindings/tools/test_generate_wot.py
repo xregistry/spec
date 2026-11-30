@@ -44,8 +44,6 @@ def test_generates_all_repository_models_and_resolves_bundle_references(generate
         isinstance(context, dict) and context.get("mqv") == "https://www.w3.org/2019/wot/mqtt#"
         for context in core["@context"]
     )
-    expected_actions = {"read", "replace", "update", "upsert", "delete", "options"}
-    assert core["actions"].keys() == expected_actions
 
     schemas = {
         path: json.loads(path.read_bytes()) for path in (generated / "schemas").glob("*.schema.json")
@@ -77,14 +75,75 @@ def test_generates_all_repository_models_and_resolves_bundle_references(generate
             assert "actions" not in model
             assert any(link["rel"] == "tm:extends" and link["href"] == "./XRegistry.TM.json"
                        for link in model["links"])
-    for name, action in core["actions"].items():
-        form = action["forms"][0]
-        assert form["mqv:controlPacket"] == "publish"
-        assert form["mqv:qos"] == "1"
-        assert form["mqv:retain"] is False
-        assert form["xreg:binding"] == "mqtt"
-        assert form["xreg:topic"] == f"{{topicbase}}/{name}{{target}}"
-        assert "mqv:topic" not in form
+
+
+def test_generated_forms_bind_each_action_to_its_supported_route_family(generated):
+    actions = json.loads((generated / "XRegistry.TM.json").read_bytes())["actions"]
+    services = ("capabilities", "capabilitiesoffered", "model", "modelsource", "export", "discovery")
+    expected = {
+        **{action: {f"{action}{{target}}"}
+           for action in ("read", "replace", "update", "upsert", "delete", "options")},
+        **{f"{action}Document": {f"document/{action}{{target}}"}
+           for action in ("read", "replace", "upsert", "options")},
+        "readService": {f"{service}/read" for service in services},
+        "optionsService": {f"{service}/options" for service in services},
+        "replaceService": {"capabilities/replace", "modelsource/replace"},
+        "updateService": {"capabilities/update"},
+    }
+    assert actions.keys() == expected.keys()
+    for name, action in actions.items():
+        forms = action["forms"]
+        assert len(forms) == len(expected[name])
+        assert {form["xreg:topic"] for form in forms} == {f"{{topicbase}}/{topic}" for topic in expected[name]}
+        for form in forms:
+            assert form["mqv:controlPacket"] == "publish"
+            assert form["mqv:qos"] == "1"
+            assert form["mqv:retain"] is False
+            assert form["xreg:binding"] == "mqtt"
+            assert ("xreg:emptyPayload" in form) == name.startswith(("read", "options", "delete"))
+            assert form.get("xreg:emptyPayload", True) is True
+            assert "mqv:topic" not in form
+
+
+@pytest.mark.parametrize("action", [
+    "Read", "ReadDocument", "ReadService", "Options", "OptionsDocument", "OptionsService",
+])
+def test_read_and_options_allow_only_bodies_without_input(generated, action):
+    schema = generated / "schemas" / f"{action}Request.schema.json"
+    validator = Draft202012Validator(json.loads(schema.read_bytes()))
+    assert set(validator.schema["properties"]) == (
+        {"flags", "body", "page"} if action == "Read" else {"flags", "body"}
+    )
+
+    for request in ({}, {"body": {}}, {"body": None}):
+        assert validator.is_valid(request)
+    for body in ({"name": "item"}, [], ""):
+        assert not validator.is_valid({"body": body})
+
+
+def test_document_write_input_and_output_follow_the_affordance(generated):
+    schemas = generated / "schemas"
+    registry = Registry().with_resources(
+        (path.name, DRAFT202012.create_resource(json.loads(path.read_bytes())))
+        for path in schemas.glob("*.schema.json")
+    )
+
+    def validator(name):
+        return Draft202012Validator({"$ref": f"{name}.schema.json"}, registry=registry)
+
+    metadata = {"epoch": 3}
+    document = {"base64": "", "contenttype": "text/plain"}
+    for name in ("ReplaceDocumentRequest", "UpsertDocumentRequest"):
+        assert validator(name).is_valid({"body": {"document": document, "metadata": metadata}})
+        assert not validator(name).is_valid({"body": metadata})
+    assert validator("ReplaceRequest").is_valid({"body": metadata})
+    assert validator("ReplaceServiceRequest").is_valid({"body": {"groups": {}}})
+    wrapped = {"result": {"value": {"metadata": metadata, "document": document}}}
+    direct = {"result": {"value": metadata}}
+    assert validator("DocumentReply").is_valid(wrapped)
+    assert not validator("DocumentReply").is_valid(direct)
+    assert validator("ReadDocumentReply").is_valid(wrapped)
+    assert validator("ReadDocumentReply").is_valid(direct)
 
 
 def test_projects_composed_and_domain_types_from_repository_sources(generated):
