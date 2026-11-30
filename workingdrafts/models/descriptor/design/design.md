@@ -37,8 +37,8 @@ Null is not an alternative inline marker. This distinction fits Core
 metadata: an OPTIONAL URL can be absent, while a null write follows deletion
 semantics. No nullable REQUIRED Core field is needed.
 
-The shared stream retains its pump and gateway TD URLs, schema and OpenUSD
-asset Version URLs and native writer values. The writer entry is inline,
+The telemetry example links to the pump and gateway TDs, payload schema
+and OpenUSD asset Version. Its native writer entry is inline,
 so ordinary interpretation does not fetch another configuration URL.
 
 ## 3. Native metadata rather than a stored document

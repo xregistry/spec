@@ -479,8 +479,8 @@ writer metadata. The CloudEvents publication profile names `pump7` as its TD ent
 ```
 
 The [sample](samples/descriptor.json) also includes entity and actor
-descriptions. Inline entries omit URLs. Writer values and TD/schema/asset
-Versions are unchanged; no generic selector or inferred merge is introduced.
+descriptions. The writer entry omits a URL. The example uses neither a
+generic selector nor an inferred merge.
 
 ## 7. Validation and Failure Handling
 

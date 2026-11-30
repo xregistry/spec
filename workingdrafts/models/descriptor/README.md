@@ -15,9 +15,8 @@ needed; `hasdocument` remains false.
 The [CloudEvents working draft][CE] owns `describedby`, portable response
 validation, the bundle object and all entry profiles, including WoT,
 OPC UA, Schema, Endpoint and OpenUSD. xRegistry defines storage, writes,
-identity, publication stability and single-hop bundle negotiation. Entry
-profiles are reviewed through that PR; previous pinned sources are not
-authority for the new shape.
+identity, publication stability and single-hop bundle negotiation. Use the
+linked draft for the current entry profiles.
 
 Each entry has a REQUIRED `class`, an OPTIONAL absolute HTTP(S)
 URL and colocated profile fields. Linked profiles require the URL; inline
@@ -37,12 +36,12 @@ profile checks for URL schemes, class values, linked/inline admission,
 profile selection and retention. Core `entitytype` is xRegistry-specific
 metadata, not a portable entry selector.
 
-`bundleurl` is OPTIONAL server-managed metadata. A supporting deployment
-advertises a direct bundle URL and can negotiate the portable bundled
-media type at the selected URL. Core does not assemble it automatically.
-The portable bundle keeps the same fields, embedding documents only under
-linked entries. [xRegistry negotiation](spec.md#55-bundled-representations)
-retrieves that bundle in one request at the original Descriptor URL.
+`bundleurl` is OPTIONAL server-managed metadata. When present, it gives
+Consumers a URL for direct bundle retrieval. A server that supports
+[xRegistry negotiation](spec.md#55-bundled-representations) can return the
+same bundle in one request at the original Descriptor URL, even without
+`bundleurl`. Core does not assemble bundles automatically. The portable
+bundle keeps the same fields and embeds documents only under linked entries.
 
 Descriptor Avro generation retains the opt-in `--avro-nullable-optionals`.
 This changes field optionality, not Core JSON null semantics or integer
