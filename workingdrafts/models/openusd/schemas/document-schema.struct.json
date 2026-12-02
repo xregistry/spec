@@ -121,6 +121,9 @@
               "Sha512"
             ]
           },
+          "documenturl": {
+            "type": "uri"
+          },
           "usdasset": {
             "type": "any"
           },
@@ -300,6 +303,10 @@
           },
           "metaurl": {
             "type": "uri"
+          },
+          "documenturl": {
+            "type": "uri",
+            "description": "URL of the usdasset document, as served by this registry or the linked usdasseturl"
           },
           "usdasset": {
             "type": "any",

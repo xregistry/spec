@@ -179,6 +179,11 @@
             "type": "string",
             "format": "date-time",
             "description": "Time of the object modification"
+          },
+          "documenturl": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URL of the object document, as served by this registry or the linked objecturl"
           }
         },
         "oneOf": [
@@ -295,6 +300,11 @@
             "format": "date-time",
             "description": "Time of the object modification"
           },
+          "documenturl": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URL of the object document, as served by this registry or the linked objecturl"
+          },
           "versionsurl": {
             "type": "string",
             "format": "uri"
@@ -361,6 +371,11 @@
             "type": "string",
             "format": "date-time",
             "description": "Time of the object modification"
+          },
+          "documenturl": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URL of the snapshot document, as served by this registry or the linked snapshoturl"
           },
           "contenttype": {
             "type": "string"
@@ -479,6 +494,11 @@
             "type": "string",
             "format": "date-time",
             "description": "Time of the object modification"
+          },
+          "documenturl": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URL of the snapshot document, as served by this registry or the linked snapshoturl"
           },
           "contenttype": {
             "type": "string"

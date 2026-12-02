@@ -1,17 +1,23 @@
 # WoT Registry Service - Version 1.0-rc4
 
-<!-- words: WoT JSON-LD Servient affordances affordance discoverability tm td -->
-<!-- words: thingdescription thingdescriptionid thingdescriptionurl thingdescriptions thingdescriptionsurl thingdescriptionscount thingdescriptionbase -->
-<!-- words: thingmodel thingmodels thingmodelid thingmodelurl thingmodelsurl thingmodelscount thingmodelbase -->
-<!-- words: thingdescriptiongroup thingdescriptiongroups thingdescriptiongroupid thingdescriptiongroupsurl thingdescriptiongroupscount -->
-<!-- words: thingmodelgroup thingmodelgroups thingmodelgroupid thingmodelgroupsurl thingmodelgroupscount -->
-<!-- words: invokeaction readproperty writeproperty subscribeevent securitydefinitions versionmode urn href -->
-<!-- words: workbench fabrikam lamp lighting jwt tenantid deviceid -->
-<!-- words: formatvalidated compatibilityvalidated formatvalidatedreason compatibilityvalidatedreason -->
-<!-- words: coap describedby integrators lifecycles modbus opc tds tms ua matchversions -->
-<!-- words: wotid wotids derivedfrom canonicalurl standardsbody submodel spdx openusd -->
+<!-- words: WoT JSON-LD Servient affordances affordance discoverability tm -->
+<!-- words: td thingdescription thingdescriptionid thingdescriptionurl -->
+<!-- words: thingdescriptions thingdescriptionsurl thingdescriptionscount -->
+<!-- words: thingdescriptionbase thingmodel thingmodels thingmodelid -->
+<!-- words: thingmodelurl thingmodelsurl thingmodelscount thingmodelbase -->
+<!-- words: thingdescriptiongroup thingdescriptiongroups -->
+<!-- words: thingdescriptiongroupid thingdescriptiongroupsurl -->
+<!-- words: thingdescriptiongroupscount thingmodelgroup thingmodelgroups -->
+<!-- words: thingmodelgroupid thingmodelgroupsurl thingmodelgroupscount -->
+<!-- words: invokeaction readproperty writeproperty subscribeevent -->
+<!-- words: securitydefinitions versionmode urn href workbench fabrikam -->
+<!-- words: lamp lighting jwt tenantid deviceid formatvalidated -->
+<!-- words: compatibilityvalidated formatvalidatedreason -->
+<!-- words: compatibilityvalidatedreason coap describedby integrators -->
+<!-- words: lifecycles modbus opc tds tms ua matchversions wotid wotids -->
+<!-- words: derivedfrom canonicalurl standardsbody submodel spdx openusd -->
 <!-- words: toolchain byom contoso maturity publisher nosniff validateformat -->
-<!-- words: shortself -->
+<!-- words: shortself documenturl -->
 <!-- words: allowprerelease contentdigest minversion prereleases unversioned versionorigin -->
 <!-- words: marcschier namespace sourcename uav viewversion iri jsonld -->
 <!-- words: percent dereferenceable affordanceselector -->
@@ -337,8 +343,8 @@ forms:
 
 | URL form | View | Representation |
 | --- | --- | --- |
-| [`self`][xRegistry self] with `$details` | Metadata | xRegistry attributes. |
-| The same URL without `$details` | Document | Stored document bytes. |
+| [`self`][xRegistry self] | Metadata | xRegistry attributes. |
+| [`documenturl`][xRegistry documenturl] | Document | Stored document bytes. |
 | [`shortself`][xRegistry shortself], when enabled | Document | Alternative document URL. |
 
 The document view serves stored JSON-LD bytes under their media type:
@@ -347,10 +353,10 @@ The document view serves stored JSON-LD bytes under their media type:
 deployment media type under [Section 4.2](#42-thing-description-resources)
 or [Section 4.4](#44-thing-model-resources).
 
-An xRegistry-unaware WoT consumer MAY use a Version's `self` URL with the
-`$details` suffix removed, or its `shortself` URL, as a regular WoT TD or TM
-URL. The unchanged `self` URL returns xRegistry metadata rather than the
-document. The metadata and document URLs are not interchangeable.
+An xRegistry-unaware WoT consumer MAY use a Version's `documenturl` or
+`shortself` URL as a regular WoT TD or TM URL. In the HTTP binding, `self`
+ends in `$details` and returns xRegistry metadata rather than the document.
+The metadata and document URLs are not interchangeable.
 
 Addressing a `thingdescription` or `thingmodel` Resource without naming a
 Version serves that Resource's [Core default Version][Core defaults].
@@ -528,6 +534,7 @@ attribute `compatibilityline` (Section 5.5.2).
           "thingdescriptionurl": "<URL>", ?
           "thingdescription": <ANY>, ?                        # the WoT-TD JSON-LD document
           "thingdescriptionbase64": "<STRING>", ?
+          "documenturl": "<URL>",
           #  End of default Version's attributes
 
           "metaurl": "<URL>",
@@ -593,6 +600,7 @@ attribute `compatibilityline` (Section 5.5.2).
           "thingmodelurl": "<URL>", ?
           "thingmodel": <ANY>, ?                              # the WoT-TM JSON-LD document
           "thingmodelbase64": "<STRING>", ?
+          "documenturl": "<URL>",
           #  End of default Version's attributes
 
           "metaurl": "<URL>",
@@ -1976,6 +1984,7 @@ The document-preservation and selection rules introduce the following risks:
 [xRegistry Message]: https://xregistry.io/xreg/xregistryspecs/message-v1/docs/spec.html
 [xRegistry Schema]: https://xregistry.io/xreg/xregistryspecs/schema-v1/docs/spec.html
 [xRegistry self]: https://xregistry.io/xreg/xregistryspecs/core-v1/docs/spec.html#self-attribute
+[xRegistry documenturl]: https://xregistry.io/xreg/xregistryspecs/core-v1/docs/spec.html#documenturl-attribute
 [xRegistry shortself]: https://xregistry.io/xreg/xregistryspecs/core-v1/docs/spec.html#shortself-attribute
 [xRegistry compatibility]: https://xregistry.io/xreg/xregistryspecs/core-v1/docs/spec.html#compatibility-attribute
 [xRegistry ancestorid]: https://xregistry.io/xreg/xregistryspecs/core-v1/docs/spec.html#ancestorid-attribute

@@ -167,6 +167,9 @@
             "type": "uri",
             "description": "The optional, authorized compatibility line fixed at creation."
           },
+          "documenturl": {
+            "type": "uri"
+          },
           "thingdescription": {
             "type": "any"
           },
@@ -391,6 +394,10 @@
           "metaurl": {
             "type": "uri"
           },
+          "documenturl": {
+            "type": "uri",
+            "description": "URL of the thingdescription document, as served by this registry or the linked thingdescriptionurl"
+          },
           "thingdescription": {
             "type": "any",
             "description": "Embedded thingdescription document"
@@ -583,6 +590,9 @@
             "type": "uri",
             "description": "The optional, authorized compatibility line fixed at creation."
           },
+          "documenturl": {
+            "type": "uri"
+          },
           "thingmodel": {
             "type": "any"
           },
@@ -771,6 +781,10 @@
           },
           "metaurl": {
             "type": "uri"
+          },
+          "documenturl": {
+            "type": "uri",
+            "description": "URL of the thingmodel document, as served by this registry or the linked thingmodelurl"
           },
           "thingmodel": {
             "type": "any",

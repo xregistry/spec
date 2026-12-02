@@ -1838,6 +1838,12 @@
               "xRegistry-usdasseturl": {
                 "$ref": "#/components/headers/xRegistry-usdasseturl"
               },
+              "xRegistry-documenturl": {
+                "$ref": "#/components/headers/xRegistry-documenturl"
+              },
+              "xRegistry-detailsurl": {
+                "$ref": "#/components/headers/xRegistry-detailsurl"
+              },
               "xRegistry-metaurl": {
                 "$ref": "#/components/headers/xRegistry-metaurl"
               },
@@ -2053,6 +2059,12 @@
               "xRegistry-usdasseturl": {
                 "$ref": "#/components/headers/xRegistry-usdasseturl"
               },
+              "xRegistry-documenturl": {
+                "$ref": "#/components/headers/xRegistry-documenturl"
+              },
+              "xRegistry-detailsurl": {
+                "$ref": "#/components/headers/xRegistry-detailsurl"
+              },
               "xRegistry-metaurl": {
                 "$ref": "#/components/headers/xRegistry-metaurl"
               },
@@ -2263,6 +2275,12 @@
               },
               "xRegistry-usdasseturl": {
                 "$ref": "#/components/headers/xRegistry-usdasseturl"
+              },
+              "xRegistry-documenturl": {
+                "$ref": "#/components/headers/xRegistry-documenturl"
+              },
+              "xRegistry-detailsurl": {
+                "$ref": "#/components/headers/xRegistry-detailsurl"
               }
             }
           },
@@ -2491,6 +2509,12 @@
               "xRegistry-usdasseturl": {
                 "$ref": "#/components/headers/xRegistry-usdasseturl"
               },
+              "xRegistry-documenturl": {
+                "$ref": "#/components/headers/xRegistry-documenturl"
+              },
+              "xRegistry-detailsurl": {
+                "$ref": "#/components/headers/xRegistry-detailsurl"
+              },
               "xRegistry-metaurl": {
                 "$ref": "#/components/headers/xRegistry-metaurl"
               },
@@ -2706,6 +2730,12 @@
               "xRegistry-usdasseturl": {
                 "$ref": "#/components/headers/xRegistry-usdasseturl"
               },
+              "xRegistry-documenturl": {
+                "$ref": "#/components/headers/xRegistry-documenturl"
+              },
+              "xRegistry-detailsurl": {
+                "$ref": "#/components/headers/xRegistry-detailsurl"
+              },
               "xRegistry-metaurl": {
                 "$ref": "#/components/headers/xRegistry-metaurl"
               },
@@ -2916,6 +2946,12 @@
               },
               "xRegistry-usdasseturl": {
                 "$ref": "#/components/headers/xRegistry-usdasseturl"
+              },
+              "xRegistry-documenturl": {
+                "$ref": "#/components/headers/xRegistry-documenturl"
+              },
+              "xRegistry-detailsurl": {
+                "$ref": "#/components/headers/xRegistry-detailsurl"
               }
             }
           },
@@ -3406,6 +3442,12 @@
               },
               "xRegistry-usdasseturl": {
                 "$ref": "#/components/headers/xRegistry-usdasseturl"
+              },
+              "xRegistry-documenturl": {
+                "$ref": "#/components/headers/xRegistry-documenturl"
+              },
+              "xRegistry-detailsurl": {
+                "$ref": "#/components/headers/xRegistry-detailsurl"
               }
             }
           },
@@ -3591,6 +3633,12 @@
               },
               "xRegistry-usdasseturl": {
                 "$ref": "#/components/headers/xRegistry-usdasseturl"
+              },
+              "xRegistry-documenturl": {
+                "$ref": "#/components/headers/xRegistry-documenturl"
+              },
+              "xRegistry-detailsurl": {
+                "$ref": "#/components/headers/xRegistry-detailsurl"
               }
             }
           },
@@ -4308,6 +4356,11 @@
             "format": "date-time",
             "description": "Time of the object modification"
           },
+          "documenturl": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URL of the usdasset document, as served by this registry or the linked usdasseturl"
+          },
           "format": {
             "type": "string",
             "description": "The document format of this artifact. Orthogonal to assetkind, which records the artifact's role in the closure"
@@ -4454,6 +4507,11 @@
             "type": "string",
             "format": "date-time",
             "description": "Time of the object modification"
+          },
+          "documenturl": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URL of the usdasset document, as served by this registry or the linked usdasseturl"
           },
           "format": {
             "type": "string",
@@ -4755,6 +4813,18 @@
       },
       "xRegistry-usdasseturl": {
         "description": "The usdasseturl attribute.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "xRegistry-documenturl": {
+        "description": "The documenturl attribute.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "xRegistry-detailsurl": {
+        "description": "The detailsurl attribute.",
         "schema": {
           "type": "string"
         }

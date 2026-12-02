@@ -2012,6 +2012,9 @@
           "format": {
             "type": "string"
           },
+          "documenturl": {
+            "type": "uri"
+          },
           "schema": {
             "type": "any"
           },
@@ -2147,6 +2150,10 @@
           },
           "metaurl": {
             "type": "uri"
+          },
+          "documenturl": {
+            "type": "uri",
+            "description": "URL of the schema document, as served by this registry or the linked schemaurl"
           },
           "schema": {
             "type": "any",

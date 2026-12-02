@@ -315,6 +315,9 @@
             "type": "datetime",
             "description": "Modification time"
           },
+          "documenturl": {
+            "type": "uri"
+          },
           "object": {
             "type": "any"
           },
@@ -445,6 +448,10 @@
           "metaurl": {
             "type": "uri"
           },
+          "documenturl": {
+            "type": "uri",
+            "description": "URL of the object document, as served by this registry or the linked objecturl"
+          },
           "object": {
             "type": "any",
             "description": "Embedded object document"
@@ -528,6 +535,9 @@
             "enum": [
               "application/json"
             ]
+          },
+          "documenturl": {
+            "type": "uri"
           },
           "snapshot": {
             "type": "any"
@@ -664,6 +674,10 @@
           },
           "metaurl": {
             "type": "uri"
+          },
+          "documenturl": {
+            "type": "uri",
+            "description": "URL of the snapshot document, as served by this registry or the linked snapshoturl"
           },
           "snapshot": {
             "type": "any",

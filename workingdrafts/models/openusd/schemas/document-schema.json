@@ -69,6 +69,11 @@
             "format": "date-time",
             "description": "Time of the object modification"
           },
+          "documenturl": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URL of the usdasset document, as served by this registry or the linked usdasseturl"
+          },
           "format": {
             "type": "string",
             "description": "The document format of this artifact. Orthogonal to assetkind, which records the artifact's role in the closure"
@@ -215,6 +220,11 @@
             "type": "string",
             "format": "date-time",
             "description": "Time of the object modification"
+          },
+          "documenturl": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URL of the usdasset document, as served by this registry or the linked usdasseturl"
           },
           "format": {
             "type": "string",

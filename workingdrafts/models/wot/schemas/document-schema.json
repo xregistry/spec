@@ -69,6 +69,11 @@
             "format": "date-time",
             "description": "Time of the object modification"
           },
+          "documenturl": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URL of the thingdescription document, as served by this registry or the linked thingdescriptionurl"
+          },
           "versionorigin": {
             "type": "string",
             "description": "Server-set origin of the Version id: authored from a SemVer version.instance, or generated as 0.0.0-N."
@@ -262,6 +267,11 @@
             "type": "string",
             "format": "date-time",
             "description": "Time of the object modification"
+          },
+          "documenturl": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URL of the thingdescription document, as served by this registry or the linked thingdescriptionurl"
           },
           "versionorigin": {
             "type": "string",
@@ -464,6 +474,11 @@
             "format": "date-time",
             "description": "Time of the object modification"
           },
+          "documenturl": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URL of the thingmodel document, as served by this registry or the linked thingmodelurl"
+          },
           "versionorigin": {
             "type": "string",
             "description": "Server-set origin of the Version id: authored from a SemVer version.model, or generated as 0.0.0-N."
@@ -621,6 +636,11 @@
             "type": "string",
             "format": "date-time",
             "description": "Time of the object modification"
+          },
+          "documenturl": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URL of the thingmodel document, as served by this registry or the linked thingmodelurl"
           },
           "versionorigin": {
             "type": "string",

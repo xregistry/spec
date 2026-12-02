@@ -69,6 +69,11 @@
             "format": "date-time",
             "description": "Time of the object modification"
           },
+          "documenturl": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URL of the thingdescription document, as served by this registry or the linked thingdescriptionurl"
+          },
           "versionorigin": {
             "type": "string",
             "description": "Server-set origin of the numeric Version ID."
@@ -267,6 +272,11 @@
             "type": "string",
             "format": "date-time",
             "description": "Time of the object modification"
+          },
+          "documenturl": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URL of the thingdescription document, as served by this registry or the linked thingdescriptionurl"
           },
           "versionorigin": {
             "type": "string",
@@ -474,6 +484,11 @@
             "format": "date-time",
             "description": "Time of the object modification"
           },
+          "documenturl": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URL of the thingmodel document, as served by this registry or the linked thingmodelurl"
+          },
           "versionorigin": {
             "type": "string",
             "description": "Server-set origin of the numeric Version ID."
@@ -636,6 +651,11 @@
             "type": "string",
             "format": "date-time",
             "description": "Time of the object modification"
+          },
+          "documenturl": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URL of the thingmodel document, as served by this registry or the linked thingmodelurl"
           },
           "versionorigin": {
             "type": "string",
