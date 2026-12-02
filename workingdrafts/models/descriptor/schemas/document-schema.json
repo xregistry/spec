@@ -63,28 +63,6 @@
             "format": "date-time",
             "description": "Time of the object modification"
           },
-          "entries": {
-            "type": "object",
-            "description": "Named portable entries; classes, optional URLs and colocated fields follow the applicable profiles",
-            "additionalProperties": {
-              "type": "object",
-              "properties": {
-                "class": {
-                  "type": "string",
-                  "description": "Exact entry class defined by the applicable profile"
-                },
-                "url": {
-                  "type": "string",
-                  "format": "uri",
-                  "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^#]*$",
-                  "description": "Optional absolute fragment-free HTTP(S) retrieval URL; inline-only profiles forbid it"
-                }
-              },
-              "required": [
-                "class"
-              ]
-            }
-          },
           "entityid": {
             "type": "string",
             "format": "uri-reference",
@@ -94,17 +72,8 @@
             "type": "string",
             "format": "uri-reference",
             "description": "Type URI with a scheme; ontology fragments permitted; requires entityid"
-          },
-          "bundleurl": {
-            "type": "string",
-            "format": "uri",
-            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^#]*$",
-            "description": "Optional direct bundle retrieval URL advertised by a supporting server"
           }
-        },
-        "required": [
-          "entries"
-        ]
+        }
       },
       "descriptor": {
         "type": "object",
@@ -153,6 +122,16 @@
             "type": "string",
             "format": "date-time",
             "description": "Time of the object modification"
+          },
+          "entityid": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "Absolute fragment-free identity URI of the described entity; stable across retained Versions"
+          },
+          "entitytype": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "Type URI with a scheme; ontology fragments permitted; requires entityid"
           },
           "versionsurl": {
             "type": "string",

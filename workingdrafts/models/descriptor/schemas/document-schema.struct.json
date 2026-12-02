@@ -19,23 +19,6 @@
   "additionalProperties": false,
   "definitions": {
     "Descriptorgroups": {
-      "DescriptorVersionEntriesValue": {
-        "type": "object",
-        "properties": {
-          "class": {
-            "type": "string",
-            "description": "Exact entry class defined by the applicable profile"
-          },
-          "url": {
-            "type": "uri",
-            "description": "Optional absolute fragment-free HTTP(S) retrieval URL; inline-only profiles forbid it"
-          }
-        },
-        "additionalProperties": true,
-        "required": [
-          "class"
-        ]
-      },
       "DescriptorVersion": {
         "type": "object",
         "properties": {
@@ -85,15 +68,6 @@
             "type": "datetime",
             "description": "Modification time"
           },
-          "entries": {
-            "type": "map",
-            "values": {
-              "type": {
-                "$ref": "#/definitions/Descriptorgroups/DescriptorVersionEntriesValue"
-              }
-            },
-            "description": "Named portable entries; classes, optional URLs and colocated fields follow the applicable profiles"
-          },
           "entityid": {
             "type": "uri",
             "description": "Absolute fragment-free identity URI of the described entity; stable across retained Versions"
@@ -101,16 +75,9 @@
           "entitytype": {
             "type": "uri",
             "description": "Type URI with a scheme; ontology fragments permitted; requires entityid"
-          },
-          "bundleurl": {
-            "type": "uri",
-            "description": "Optional direct bundle retrieval URL advertised by a supporting server"
           }
         },
-        "additionalProperties": true,
-        "required": [
-          "entries"
-        ]
+        "additionalProperties": true
       },
       "Descriptor": {
         "type": "object",
@@ -156,6 +123,14 @@
           "modifiedat": {
             "type": "datetime",
             "description": "Modification time"
+          },
+          "entityid": {
+            "type": "uri",
+            "description": "Absolute fragment-free identity URI of the described entity; stable across retained Versions"
+          },
+          "entitytype": {
+            "type": "uri",
+            "description": "Type URI with a scheme; ontology fragments permitted; requires entityid"
           },
           "meta": {
             "type": "object",
@@ -245,7 +220,7 @@
             }
           }
         },
-        "additionalProperties": false
+        "additionalProperties": true
       },
       "Descriptorgroup": {
         "type": "object",

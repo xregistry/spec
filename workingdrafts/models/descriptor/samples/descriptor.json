@@ -8,16 +8,22 @@
           "versionid": "1",
           "entityid": "urn:example:asset:pump7",
           "entitytype": "https://models.example/classes/device",
-          "entries": {
+          "thingdescription": {
             "pump7": {
-              "class": "thingdescription",
               "url": "https://registry.example/thingdescriptiongroups/factory/thingdescriptions/pump7/versions/3.0.0"
-            },
+            }
+          },
+          "usdasset": {
             "geometry": {
-              "class": "usdasset",
               "url": "https://assets.example/usdassetgroups/line1/usdassets/pump7/versions/2"
             }
-          }
+          },
+          "identifiers": [
+            {
+              "scheme": "https://assets.example/identifiers/serial",
+              "value": "PUMP-007"
+            }
+          ]
         }
       }
     },
@@ -29,12 +35,7 @@
           "versionid": "1",
           "entityid": "urn:example:actor:planner7",
           "entitytype": "https://models.example/classes/software-actor",
-          "entries": {
-            "description": {
-              "class": "com.example.actorinfo",
-              "acme_servicekind": "maintenance-planner"
-            }
-          }
+          "acme_servicekind": "maintenance-planner"
         }
       }
     },
@@ -44,31 +45,18 @@
         "pump7-telemetry": {
           "descriptorid": "pump7-telemetry",
           "versionid": "1",
-          "entries": {
+          "thingdescription": {
             "pump7": {
-              "class": "thingdescription",
-              "url": "https://registry.example/thingdescriptiongroups/factory/thingdescriptions/pump7/versions/3.0.0",
+              "url": "https://devices.example/pump7/td.json",
               "affordanceselector": "/properties/processData"
-            },
-            "gateway1": {
-              "class": "thingdescription",
-              "url": "https://registry.example/thingdescriptiongroups/factory/thingdescriptions/gateway1/versions/1.0.0"
-            },
-            "payload": {
-              "class": "schema",
-              "url": "https://schemas.example/pump-process-data/versions/3"
-            },
-            "geometry": {
-              "class": "usdasset",
-              "url": "https://assets.example/usdassetgroups/line1/usdassets/pump7/versions/2"
-            },
-            "writer": {
-              "class": "opcuawriter",
-              "opcuapublisherid": "UInt16:12",
-              "opcuadatasetwriterid": 17,
-              "opcuadatasetwritername": "pump7-process",
-              "opcuadatasetname": "PumpProcessData"
             }
+          },
+          "schema": {
+            "url": "https://schemas.example/pump-process-data/versions/3"
+          },
+          "opcua": {
+            "opcuapublisherid": "UInt16:12",
+            "opcuadatasetwriterid": 17
           }
         }
       }

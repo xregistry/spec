@@ -802,12 +802,12 @@ specification defines no correlation mechanism.
 
 ### 5.7. Descriptor Provisioning
 
-The [CloudEvents Descriptor profiles][Descriptor profiles] define portable
-OpenUSD entry fields, selection and bundle behavior. The
+The [CloudEvents OpenUSD profile][Descriptor profiles] defines the portable
+`usdasset` property and asset selection. The
 [Descriptor Registry](../descriptor/spec.md) stores and versions that
 metadata. This artifact registry provides the linked asset representation.
 
-A Publisher providing an artifact for a Descriptor entry MUST supply its
+A Publisher linking an artifact from the `usdasset` property MUST supply its
 document-view URL; see [Section 1.4](#14-document-store). The Publisher
 MUST make REQUIRED assets available before releasing the description for
 use and retain the selected representations for the intended replay period.
@@ -815,8 +815,8 @@ Descriptor and asset versioning remain separate.
 
 Asset dependencies follow this specification and the OpenUSD format.
 Consumers MUST apply their authorization and retrieval policies to those
-dependencies. A portable bundle does not change the asset's composition
-or dependency-closure requirements.
+dependencies. Linking an asset does not change its composition or
+dependency-closure requirements.
 
 ## 6. Security
 
