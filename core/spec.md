@@ -6,7 +6,7 @@
 <!-- words: matchversions excludeall -->
 <!-- words: myarray myobject txid -->
 <!-- words: href schemaregistry missingschema webpage -->
-<!-- words: bnvsba -->
+<!-- words: bnvsba documenturl -->
 
 ## Abstract
 
@@ -598,6 +598,7 @@ For easy reference, the JSON serialization of a Registry adheres to this form:
           "<RESOURCE>url": "<URL>", ?              # If not local
           "<RESOURCE>": ... Resource document ..., ? # If local & inlined & JSON
           "<RESOURCE>base64": "<STRING>", ?        # If local & inlined & ~JSON
+          "documenturl": "<URL>", ?                # URL to Resource doc
                                                    # End of default Ver attrs
           # Resource-level helper attributes
           "metaurl": "<URL>",
@@ -651,7 +652,8 @@ For easy reference, the JSON serialization of a Registry adheres to this form:
 
               "<RESOURCE>url": "<URL>", ?                # If not local
               "<RESOURCE>": ... Resource document ..., ? # If inlined & JSON
-              "<RESOURCE>base64": "<STRING>" ?           # If inlined & ~JSON
+              "<RESOURCE>base64": "<STRING>", ?          # If inlined & ~JSON
+              "documenturl": "<URL>" ?                   # URL to Resource doc
             } *
           }, ?
           "versionsurl": "<URL>",
@@ -1663,7 +1665,7 @@ To better understand this scenario, consider the following HTTP request to
 update a Message where the `defaultversionid` is `v1`:
 
 ```yaml
-PUT http://example.com/endpoints/ep1/messages/msg1
+PUT https://example.com/endpoints/ep1/messages/msg1
 
 {
   "messageid": "msg1",
@@ -2467,6 +2469,7 @@ it MUST adhere to the following:
   "<RESOURCE>url": "<URL>", ?                # If not local
   "<RESOURCE>": ... Resource document ..., ? # If local & inlined & JSON
   "<RESOURCE>base64": "<STRING>", ?          # If local & inlined & ~JSON
+  "documenturl": "<URL>", ?                  # URL to Resource doc
                                              # End of default Ver attributes
   "metaurl": "<URL>",
   "meta": { meta entity }, ?                 # Only if inlined
@@ -2784,7 +2787,7 @@ So, if the target Resource (`sharedSchema`) is defined as:
 {
   "schemaid": "sharedSchema",
   "versionid": "v1",
-  "self": "http://example.com/schemagroups/group2/schemas/sharedSchema$details",
+  "self": "https://example.com/schemagroups/group2/schemas/sharedSchema$details",
   "xid": "/schemagroups/group2/schemas/sharedSchema",
   "epoch": 2,
   "isdefault": true,
@@ -2792,9 +2795,11 @@ So, if the target Resource (`sharedSchema`) is defined as:
   "modifiedat": "2024-01-01T12:01:00Z",
   "ancestorid": "v1",
 
-  "metaurl": "http://example.com/schemagroups/group2/schemas/sharedSchema/meta",
+  "documenturl": "https://example.com/schemagroups/group2/schemas/sharedSchema",
 
-  "versionsurl": "http://example.com/schemagroups/group2/schemas/sharedSchema/versions",
+  "metaurl": "https://example.com/schemagroups/group2/schemas/sharedSchema/meta",
+
+  "versionsurl": "https://example.com/schemagroups/group2/schemas/sharedSchema/versions",
   "versionscount": 1
 }
 ```
@@ -2805,7 +2810,7 @@ then the resulting serialization of the source Resource would be:
 {
   "schemaid": "mySchema",
   "versionid": "v1",
-  "self": "http://example.com/schemagroups/group1/schemas/mySchema$details",
+  "self": "https://example.com/schemagroups/group1/schemas/mySchema$details",
   "xid": "/schemagroups/group1/schemas/mySchema",
   "epoch": 2,
   "isdefault": true,
@@ -2813,21 +2818,23 @@ then the resulting serialization of the source Resource would be:
   "modifiedat": "2024-01-01T12:01:00Z",
   "ancestorid": "v1",
 
-  "metaurl": "http://example.com/schemagroups/group1/schemas/mySchema/meta",
+  "documenturl": "https://example.com/schemagroups/group1/schemas/mySchema",
+
+  "metaurl": "https://example.com/schemagroups/group1/schemas/mySchema/meta",
   "meta": {
     "schemaid": "mySchema",
-    "self": "http://example.com/schemagroups/group1/schemas/mySchema/meta",
+    "self": "https://example.com/schemagroups/group1/schemas/mySchema/meta",
     "xid": "/schemagroups/group1/schemas/mySchema/meta",
     "xref": "/schemagroups/group2/schemas/sharedSchema",
     "createdat": "2024-01-01T12:00:00Z",
     "modifiedat": "2024-01-01T12:01:00Z",
     "readonly": false,
     "defaultversionid": "v1",
-    "defaultversionurl": "http://example.com/schemagroups/group1/schemas/mySchema/versions/v1$details",
+    "defaultversionurl": "https://example.com/schemagroups/group1/schemas/mySchema/versions/v1$details",
     "defaultversionsticky": false
   },
 
-  "versionsurl": "http://example.com/schemagroups/group1/schemas/mySchema/versions",
+  "versionsurl": "https://example.com/schemagroups/group1/schemas/mySchema/versions",
   "versionscount": 1
 }
 ```
@@ -2929,12 +2936,12 @@ Resource (`missingSchema`) would look like:
 ```yaml
 {
   "schemaid": "mySchema",
-  "self": "http://example.com/schemagroups/group1/schemas/mySchema$details",
+  "self": "https://example.com/schemagroups/group1/schemas/mySchema$details",
   "xid": "/schemagroups/group1/schemas/mySchema",
   "metaurl": "https://example.com/schemagroups/group1/schemas/mySchema/meta",
   "meta": {
     "schemaid": "mySchema",
-    "self": "http://example.com/schemagroups/group1/schemas/mySchema/meta",
+    "self": "https://example.com/schemagroups/group1/schemas/mySchema/meta",
     "xid": "/schemagroups/group1/schemas/mySchema/meta",
     "xref": "/schemagroups/group1/schemas/missingSchema"
   }
@@ -3302,7 +3309,8 @@ following:
 
   "<RESOURCE>url": "<URL>", ?                  # If not local
   "<RESOURCE>": ... Resource document ..., ?   # If inlined & JSON
-  "<RESOURCE>base64": "<STRING>" ?             # If inlined & ~JSON
+  "<RESOURCE>base64": "<STRING>", ?            # If inlined & ~JSON
+  "documenturl": "<URL>" ?                     # URL to Resource doc
 }
 ```
 
@@ -3699,6 +3707,31 @@ defined in [`<RESOURCE>*` Attribute Processing](#resource-attribute-processing).
 A JSON string whose contents are `null` has the JSON value `"null"`, not
 `null`, so this exception does not apply to it.
 
+#### `documenturl` Attribute
+- Type: URI
+- Description: This attribute MUST contain the URL to the location of the
+  domain-specific document associated with the Version. This attribute is
+  meant to be a convenience for consumers such that they can use this value
+  to retrieve the domain-specific document regardless of whether it is stored
+  locally in the server, or in some external datastore; as well as not needing
+  to manually construct a URL without the `$details` if it is stored locally.
+
+- Constraints:
+  - MUST be a URI referencing the domain-specific document for the Version.
+  - If the document is stored locally, then it MUST be the same value as the
+    absolute URL to the metadata view of the entity being serialized, but
+    without the `$details` suffix.
+  - If the document is stored externally, then it MUST be the same value as
+    the `<RESOURCE>url` attribute.
+  - MUST NOT be present if the Resource type's
+    [`hasdocument` aspect](./model.md#groupsstringresourcesstringhasdocument)
+    is set to `false`.
+  - MUST be present if the Resource type's
+    [`hasdocument` aspect](./model.md#groupsstringresourcesstringhasdocument)
+    is set to `true`.
+  - MUST be a read-only attribute.
+  - MUST NOT be present in document view.
+
 ---
 
 When accessing a Version's xRegistry metadata, often it is to
@@ -3964,6 +3997,7 @@ view" when serializing entities and MUST be modified to do the following:
 - MUST convert the following attributes into relative URLs if, and only if,
   the entities that they reference are included in the response output:
   `self`, `<COLLECTION>url`, `metaurl`, `defaultversionurl`.
+- MUST remove the `documenturl` attribute from all entity serializations.
 
 All of the relative URLs mentioned in the last bullet above MUST begin with `#`
 and be followed by a
@@ -3986,11 +4020,11 @@ request:
 
 | GET Path | `self` URL |
 | --- | --- |
-| `http://example.com/myreg` | `#/schemagroups/g1/schemas/s1` |
-| `http://example.com/myreg/schemagroups` | `#/g1/schemas/s1` |
-| `http://example.com/myreg/schemagroups/g1/ ` | `#/schemas/s1` |
-| `http://example.com/myreg/schemagroups/g1/schemas ` | `#/s1` |
-| `http://example.com/myreg/schemagroups/g1/schemas/s1` | `#` |
+| `https://example.com/myreg` | `#/schemagroups/g1/schemas/s1` |
+| `https://example.com/myreg/schemagroups` | `#/g1/schemas/s1` |
+| `https://example.com/myreg/schemagroups/g1/ ` | `#/schemas/s1` |
+| `https://example.com/myreg/schemagroups/g1/schemas ` | `#/s1` |
+| `https://example.com/myreg/schemagroups/g1/schemas/s1` | `#` |
 
 This feature is useful when a client wants to minimize the amount of data
 returned by a server because the duplication of that data (typically used for
@@ -4185,9 +4219,9 @@ Content-Type: application/json; charset=utf-8
 
 {
   ... Registry attributes excluded for brevity ...
-  "messagegroupsurl": "http://example.com/messagegroups?filter=excludeall",
+  "messagegroupsurl": "https://example.com/messagegroups?filter=excludeall",
   "messagegroupscount": 0,
-  "schemagroupsurl": "http://example.com/schemagroups?filter=schemas.name=myschema",
+  "schemagroupsurl": "https://example.com/schemagroups?filter=schemas.name=myschema",
   "schemagroupscount": 10
 }
 ```
@@ -4846,7 +4880,7 @@ information on the HTTP-specific discovery mechanism.
 - Examples:
   - Using HTTP, a "dev" registry, points to a "prod" registry:
     ```yaml
-    GET http://example.com/registries/dev/.xregistry
+    GET https://example.com/registries/dev/.xregistry
 
     HTTP/1.1 200 OK
     Content-Type: application/json; charset=utf-8
@@ -4860,7 +4894,7 @@ information on the HTTP-specific discovery mechanism.
   - Additionally, if access to the root of the host is available, the
     following would work:
     ```yaml
-    GET http://example.com/.well-known/xregistry
+    GET https://example.com/.well-known/xregistry
 
     HTTP/1.1 200 OK
     Content-Type: application/json; charset=utf-8
