@@ -856,8 +856,8 @@ the following model definition:
 
 ### Creating a Group with a complete client HTTP message exchange
 
-This will show the complete HTTP message exchange and full xRegistry events
-generated.
+This example shows the complete HTTP message exchange and generated xRegistry
+events. Assume Group `d1` does not exist and the Registry's `epoch` is 1.
 
 Client Request:
 ```yaml
