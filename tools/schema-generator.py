@@ -175,7 +175,7 @@ def generate_openapi(model_definition):
         "compatibilityvalidated": {"type": "boolean"},
     }
     readonly_headers = {
-        "self", "shortself", "xid", "isdefault", "formatvalidated",
+        "documenturl", "detailsurl", "self", "shortself", "xid", "isdefault", "formatvalidated",
         "formatvalidatedreason", "compatibilityvalidated",
         "compatibilityvalidatedreason"
     }
@@ -198,6 +198,11 @@ def generate_openapi(model_definition):
             **header_attributes(resource.get("attributes", {})),
             singular + "url": {"type": "url"},
         }
+        if resource.get("hasdocument", True):
+            # HTTP-only headers that point to the document and to the
+            # xRegistry metadata ($details) of the same entity
+            attributes["documenturl"] = {"type": "url"}
+            attributes["detailsurl"] = {"type": "url"}
         if level == "resource" and not request:
             attributes["metaurl"] = {"type": "url"}
             attributes["versionsurl"] = {"type": "url"}
@@ -750,6 +755,11 @@ def generate_json_schema(model_definition, for_openapi=False, schema_id='') -> d
             props.update(copy.deepcopy(json_common_attributes))
 
             if resource.get("hasdocument", True):
+                props["documenturl"] = {
+                    "type": "string",
+                    "format": "uri-reference",
+                    "description": f"URL of the {resource_name} document, as served by this registry or the linked {resource_name}url"
+                }
                 resource_schema = {
                     "type": "object",
                     "properties": props,
@@ -1081,6 +1091,10 @@ def generate_json_structure(model_definition, schema_id='', schema_name='') -> d
             })
             if resource.get("hasdocument", True):
                 resource_schema["properties"].update({
+                    "documenturl": {
+                        "type": "uri",
+                        "description": f"URL of the {resource_singular} document, as served by this registry or the linked {resource_singular}url"
+                    },
                     resource_singular: {
                         "type": "any",
                         "description": f"Embedded {resource_singular} document"
@@ -1109,6 +1123,7 @@ def generate_json_structure(model_definition, schema_id='', schema_name='') -> d
             )
             if resource.get("hasdocument", True):
                 version_schema["properties"].update({
+                    "documenturl": {"type": "uri"},
                     resource_singular: {"type": "any"},
                     resource_singular + "base64": {"type": "binary"},
                     resource_singular + "url": {"type": "uri"}
