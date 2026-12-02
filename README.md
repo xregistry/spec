@@ -67,7 +67,8 @@ Avro (`document-schema.avsc`), and OpenAPI (`openapi.json`) in the
 ([endpoint](endpoint/schemas/), [message](message/schemas/),
 [schema](schema/schemas/)). The core model has its own JSON Schema at
 [core/model.schema.json](core/model.schema.json), which describes the
-`modelsource` document.
+`modelsource` document, and the event payload has one at
+[core/events.json](core/events.json).
 
 Generated request, response and JSON Structure types changed, so consumers
 should regenerate any bindings built from these schemas.
@@ -78,10 +79,6 @@ from completed responses, Resource Meta types use model-specific IDs, and the
 Strict scalar `enum` value sets and statically resolvable Group constraints
 are now expressed in both generated dialects, so data that previously passed
 validation may start failing it.
-
-JSON Structure uses maps for wildcard-only dynamic objects and zero-entry maps
-with explicit validation-feature support for closed-empty objects. Named
-objects retain their structured schemas and typed wildcard value constraints.
 
 Additional release related information:
   [Historical releases and changelogs](docs/RELEASES.md)
