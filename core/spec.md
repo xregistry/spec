@@ -3975,14 +3975,6 @@ relative and reference a Resource or Version, any protocol-specific
 modifications to the URLs (e.g. the HTTP `$details` suffix) MUST NOT be
 present despite the semantics of the suffix being applied (as noted below).
 
-Each pointer MUST use the
-[URI fragment identifier representation of RFC6901](https://datatracker.ietf.org/doc/html/rfc6901#section-6):
-escape `~` as `~0` and `/` as `~1` within each reference token, then perform
-the UTF-8 and URI-fragment percent-encoding from that section.
-Reference tokens include entity IDs used as collection keys, not just
-attribute names. For example, the valid Resource ID `file~one` appears as
-`file~0one` in a JSON Pointer.
-
 When a relative URL references the root of the response, it MUST be `#`,
 which represents an empty JSON Pointer selecting the whole document, not
 `#/`, which selects an object member with an empty name.
