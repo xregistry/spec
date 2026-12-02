@@ -824,6 +824,46 @@ class TestSchemaGenerator:
             'mode': {'type': 'string'},
         }
 
+    @pytest.mark.parametrize('nested', [False, True], ids=['root', 'groups'])
+    def test_model_schema_rejects_both_include_forms(self, model_validation, nested):
+        _, schema = model_validation
+        validator = jsonschema.Draft7Validator(schema)
+        for directives, valid in [
+            ({}, True),
+            ({'$include': 'one.json'}, True),
+            ({'$includes': ['one.json']}, True),
+            ({'$include': 'one.json', '$includes': ['two.json']}, False),
+        ]:
+            model = {'groups': directives} if nested else directives
+            assert validator.is_valid(model) is valid
+
+    def test_json_structure_expands_ordered_model_includes(self, tools_dir, tmp_path):
+        documents = {
+            'model.json': {'groups': {
+                '$includes': ['first.json', 'second.json'],
+                'localgroups': {'singular': 'localgroup'},
+            }},
+            'first.json': {'sharedgroups': {
+                'singular': 'sharedgroup',
+                'attributes': {'first': {'type': 'string'}},
+            }},
+            'second.json': {
+                'sharedgroups': {
+                    'singular': 'sharedgroup',
+                    'attributes': {'second': {'type': 'boolean'}},
+                },
+                'othergroups': {'singular': 'othergroup'},
+            },
+        }
+        for name, document in documents.items():
+            (tmp_path / name).write_text(json.dumps(document), encoding='utf-8')
+
+        schema = self.generate_schema(tmp_path / 'model.json', 'json-structure', tools_dir)
+        assert set(schema['properties']) == {'localgroups', 'sharedgroups', 'othergroups'}
+        shared = schema['definitions']['Sharedgroups']['Sharedgroup']['properties']
+        assert shared['first']['type'] == 'string'
+        assert 'second' not in shared
+
     @pytest.mark.parametrize('dialect', ['json-schema', 'openapi'])
     def test_ifvalues_match_whole_selectors_case_insensitively(self, tools_dir, tmp_path, dialect):
         model_path = tmp_path / 'model.json'
