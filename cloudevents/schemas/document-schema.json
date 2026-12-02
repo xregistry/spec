@@ -3206,6 +3206,11 @@
             "format": "date-time",
             "description": "Time of the object modification"
           },
+          "documenturl": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URL of the schema document, as served by this registry or the linked schemaurl"
+          },
           "format": {
             "type": "string"
           }
@@ -3326,6 +3331,11 @@
             "type": "string",
             "format": "date-time",
             "description": "Time of the object modification"
+          },
+          "documenturl": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URL of the schema document, as served by this registry or the linked schemaurl"
           },
           "format": {
             "type": "string"
