@@ -471,6 +471,65 @@ class TestSchemaGenerator:
             content = metadata_openapi['paths'][path]['get']['responses']['200']['content']
             assert set(content) == {'application/json'}
 
+    @pytest.mark.parametrize('hasdocument', [True, False])
+    def test_documenturl_and_detailsurl_follow_hasdocument(
+        self, schema_model, tools_dir, tmp_path, hasdocument
+    ):
+        model = json.loads(schema_model.read_text(encoding='utf-8'))
+        group_key, group = next(iter(model['groups'].items()))
+        resource_key, resource = next(iter(group['resources'].items()))
+        resource['hasdocument'] = hasdocument
+        model_path = tmp_path / 'model.json'
+        model_path.write_text(json.dumps(model), encoding='utf-8')
+        singular = resource['singular']
+
+        json_schema = self.generate_schema(model_path, 'json-schema', tools_dir)
+        definitions = json_schema['definitions'][group['singular'] + '-schema']
+        for name in (singular, singular + 'Version'):
+            assert ('documenturl' in definitions[name]['properties']) == hasdocument
+            assert 'detailsurl' not in definitions[name]['properties']
+
+        structure = self.generate_schema(model_path, 'json-structure', tools_dir)
+        namespace = group.get('plural', group_key).capitalize()
+        for name in ('Schema', 'SchemaVersion'):
+            properties = structure['definitions'][namespace][name]['properties']
+            assert ('documenturl' in properties) == hasdocument
+            assert 'detailsurl' not in properties
+
+        openapi = self.generate_schema(model_path, 'openapi', tools_dir)
+        schemas = openapi['components']['schemas']
+        for name in (singular, singular + 'Version'):
+            assert ('documenturl' in schemas[name]['properties']) == hasdocument
+            assert 'detailsurl' not in schemas[name]['properties']
+
+        resource_path = (
+            f"/{group.get('plural', group_key)}/{{groupid}}/"
+            f"{resource.get('plural', resource_key)}/{{resourceid}}"
+        )
+        for path in (resource_path, f"{resource_path}/versions/{{versionid}}"):
+            operations = openapi['paths'][path]
+            for method in ('get', 'put', 'post'):
+                if method not in operations:
+                    continue
+                headers = {}
+                for status, response in operations[method]['responses'].items():
+                    if status.startswith('2'):
+                        headers.update(response.get('headers', {}))
+                for name in ('xRegistry-documenturl', 'xRegistry-detailsurl'):
+                    assert (name in headers) == hasdocument
+                    if hasdocument:
+                        header = resolve_pointer(openapi, headers[name]['$ref'][1:])
+                        assert header['schema']['type'] == 'string'
+            # Both are read-only so they can't be sent on a request
+            for method in ('put', 'post'):
+                parameters = [
+                    resolve_pointer(openapi, p['$ref'][1:]) if '$ref' in p else p
+                    for p in operations.get(method, {}).get('parameters', [])
+                ]
+                names = {p['name'] for p in parameters}
+                assert 'xRegistry-documenturl' not in names
+                assert 'xRegistry-detailsurl' not in names
+
     def test_openapi_document_headers_share_components(self, schema_model, tools_dir, tmp_path):
         model = json.loads(schema_model.read_text(encoding='utf-8'))
         group = model['groups']['schemagroups']

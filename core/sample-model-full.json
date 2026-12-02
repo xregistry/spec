@@ -413,6 +413,11 @@
             "filebase64": {
               "name": "filebase64",
               "type": "string"
+            },
+            "documenturl": {
+              "name": "documenturl",
+              "type": "string",
+              "readonly": true
             }
           },
           "resourceattributes": {
