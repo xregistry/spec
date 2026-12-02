@@ -5,6 +5,7 @@
 <!-- words: compat formatvalidatedreason compatibilityvalidatedreason -->
 <!-- words: caf custommap hh tchar -->
 <!-- words: mymap myheader spacey txid -->
+<!-- words: documenturl detailsurl blobcreated blobservice -->
 
 ## Abstract
 
@@ -1648,6 +1649,19 @@ The `<RESOURCE>` and `<RESOURCEbase64>` attributes MUST NOT be serialized as
 HTTP headers, even if their values can be considered "scalar", because their
 values will appear in the HTTP body.
 
+When the Resource's `hasdocument` aspect is set to `true`, there MUST be
+an additional HTTP header `xRegistry-detailsurl` that references the `$details`
+view of the Resource/Version being serialized. This URL is a convenience value
+to allow for clients to traverse to the Resource/Version's metadata without
+the need to construct the URL themselves. The value of this header MUST be
+the same as the `xRegistry-self` header but with a `$details` suffix. Note that
+the `xRegistry-documenturl` will still be present.
+
+```yaml
+xRegistry-self: https://example.com/schemagroups/blobservice/schemas/blobcreated
+xRegistry-detailsurl: https://example.com/schemagroups/blobservice/schemas/blobcreated$details
+```
+
 Top-level map attributes whose values are of scalar types SHOULD also appear as
 HTTP headers (each key having its own HTTP header) and in those cases the
 HTTP header names will be of the form: `xRegistry-<MAPNAME>.<KEYNAME>`.
@@ -1704,7 +1718,9 @@ xRegistry-formatvalidated: <BOOLEAN> ?
 xRegistry-formatvalidatedreason: <STRING> ?
 xRegistry-compatibilityvalidated: <BOOLEAN> ?
 xRegistry-compatibilityvalidatedreason: <STRING> ?
-xRegistry-<RESOURCE>url: <URL> ?           # End of default Version attributes
+xRegistry-<RESOURCE>url: <URL> ?
+xRegistry-documenturl: <URL>
+xRegistry-detailsurl: <URL>                # End of default Version attributes
 xRegistry-metaurl: <URL>                   # Resource-level attributes
 xRegistry-versionsurl: <URL>
 xRegistry-versionscount: <UINTEGER>
@@ -1754,7 +1770,9 @@ xRegistry-formatvalidated: <BOOLEAN> ?
 xRegistry-formatvalidatedreason: <STRING> ?
 xRegistry-compatibilityvalidated: <BOOLEAN> ?
 xRegistry-compatibilityvalidatedreason: <STRING> ?
-xRegistry-<RESOURCE>url: <URL> ?           # End of requested Version attributes
+xRegistry-<RESOURCE>url: <URL> ?
+xRegistry-documenturl: <URL>
+xRegistry-detailsurl: <URL>                # End of requested Version attributes
 Location: <URL> ?
 Content-Location: <URL> ?
 Content-Disposition: <DISPOSITION-TYPE>; filename="<RID>" ?
@@ -2042,6 +2060,8 @@ xRegistry-formatvalidatedreason: <STRING> ?
 xRegistry-compatibilityvalidated: <BOOLEAN> ?
 xRegistry-compatibilityvalidatedreason: <STRING> ?
 xRegistry-<RESOURCE>url: <URL> ?       # If Resource is not in body
+xRegistry-documenturl: <URL>
+xRegistry-detailsurl: <URL>
 xRegistry-metaurl: <URL>
 xRegistry-versionsurl: <URL>
 xRegistry-versionscount: <UINTEGER>
@@ -2062,22 +2082,22 @@ Where:
 
 **Examples:**
 
-Retrieve a `message` Resource as xRegistry metadata:
+Retrieve a `schema` Resource as xRegistry metadata:
 
 ```yaml
-GET /endpoints/ep1/messages/msg1$details
+GET /schemagroups/blobservice/schemas/blobcreated$details
 ```
 
 ```yaml
 HTTP/1.1 200 OK
 Content-Type: application/json; charset=utf-8
-Content-Location: https://example.com/endpoints/ep1/messages/msg1/versions/1
+Content-Location: https://example.com/schemagroups/blobservice/schemas/blobcreated/versions/1
 
 {
-  "messageid": "msg1",
+  "messageid": "blobcreated",
   "versionid": "1",
-  "self": "https://example.com/endpoints/ep1/messages/msg1",
-  "xid": "/endpoints/ep1/messages/msg1",
+  "self": "https://example.com/schemagroups/blobservice/schemas/blobcreated$details",
+  "xid": "/schemagroups/blobservice/schemas/blobcreated",
   "epoch": 1,
   "name": "Blob Created",
   "isdefault": true,
@@ -2085,9 +2105,11 @@ Content-Location: https://example.com/endpoints/ep1/messages/msg1/versions/1
   "modifiedat": "2024-04-30T12:00:01Z",
   "ancestorid": "1",
 
-  "metaurl": "https://example.com/endpoints/ep1/messages/msg1/meta",
+  "documenturl": "https://example.com/schemagroups/blobservice/schemas/blobcreated",
 
-  "versionsurl": "https://example.com/endpoints/ep1/messages/msg1/versions",
+  "metaurl": "https://example.com/schemagroups/blobservice/schemas/blobcreated/meta",
+
+  "versionsurl": "https://example.com/schemagroups/blobservice/schemas/blobcreated/versions",
   "versionscount": 1
 }
 ```
@@ -2152,6 +2174,8 @@ xRegistry-formatvalidatedreason: <STRING> ?
 xRegistry-compatibilityvalidated: <BOOLEAN> ?
 xRegistry-compatibilityvalidatedreason: <STRING> ?
 xRegistry-<RESOURCE>url: <URL> ?
+xRegistry-documenturl: <URL>
+xRegistry-detailsurl: <URL>
 
 ... Resource document excluded for brevity ... ?
 ```
@@ -2188,6 +2212,8 @@ xRegistry-formatvalidatedreason: <STRING> ?
 xRegistry-compatibilityvalidated: <BOOLEAN> ?
 xRegistry-compatibilityvalidatedreason: <STRING> ?
 xRegistry-<RESOURCE>url: <URL> ?       # If Resource is not in body
+xRegistry-documenturl: <URL>
+xRegistry-detailsurl: <URL>
 xRegistry-metaurl: <URL>
 xRegistry-versionsurl: <URL>
 xRegistry-versionscount: <UINTEGER>
@@ -2208,68 +2234,71 @@ Where:
 Create a new Resource:
 
 ```yaml
-PUT /endpoints/ep1/messages/msg1
+PUT /schemagroups/blobservice/schemas/blobcreated
 Content-Type: application/json; charset=utf-8
 xRegistry-name: Blob Created
 
-{ ... Definition of "Blob Created" event (document) excluded for brevity ... }
+{ ... "Blob Created" schema document excluded for brevity ... }
 ```
 
 ```yaml
 HTTP/1.1 201 Created
 Content-Type: application/json; charset=utf-8
-xRegistry-messageid: msg1
+xRegistry-messageid: blobcreated
 xRegistry-versionid: 1
-xRegistry-self: https://example.com/endpoints/ep1/messages/msg1
-xRegistry-xid: /endpoints/ep1/messages/msg1
+xRegistry-self: https://example.com/schemagroups/blobservice/schemas/blobcreated
+xRegistry-xid: /schemagroups/blobservice/schemas/blobcreated
 xRegistry-epoch: 1
 xRegistry-name: Blob Created
 xRegistry-isdefault: true
 xRegistry-ancestorid: 1
-xRegistry-metaurl: https://example.com/endpoints/ep1/messages/msg1/meta
-xRegistry-versionsurl: https://example.com/endpoints/ep1/messages/msg1/versions
+xRegistry-metaurl: https://example.com/schemagroups/blobservice/schemas/blobcreated/meta
+xRegistry-versionsurl: https://example.com/schemagroups/blobservice/schemas/blobcreated/versions
 xRegistry-versionscount: 1
-Location: https://example.com/endpoints/ep1/messages/msg1
-Content-Location: https://example.com/endpoints/ep1/messages/msg1/versions/1
-Content-Disposition: attachment; filename="msg1"
+xRegistry-documenturl: https://example.com/schemagroups/blobservice/schemas/blobcreated
+xRegistry-detailsurl: https://example.com/schemagroups/blobservice/schemas/blobcreated$details
+Location: https://example.com/schemagroups/blobservice/schemas/blobcreated
+Content-Location: https://example.com/schemagroups/blobservice/schemas/blobcreated/versions/1
+Content-Disposition: attachment; filename="blobcreated"
 
-{ ... Definition of "Blob Created" event (document) excluded for brevity ... }
+{ ... "Blob Created" schema document excluded for brevity ... }
 ```
 
 Update the default Version of a Resource as xRegistry metadata:
 
 ```yaml
-PUT /endpoints/ep1/messages/msg1$details
+PUT /schemagroups/blobservice/schemas/blobcreated$details
 Content-Type: application/json; charset=utf-8
 
 {
   "epoch": 1,
   "name": "Blob Created",
-  "description": "a cool event"
+  "description": "a cool schema"
 }
 ```
 
 ```yaml
 HTTP/1.1 200 OK
 Content-Type: application/json; charset=utf-8
-Content-Location: https://example.com/endpoints/ep1/messages/msg1/versions/1
+Content-Location: https://example.com/schemagroups/blobservice/schemas/blobcreated/versions/1
 
 {
-  "messageid": "msg1",
+  "messageid": "blobcreated",
   "versionid": "1",
-  "self": "https://example.com/endpoints/ep1/messages/msg1",
-  "xid": "/endpoints/ep1/messages/msg1",
+  "self": "https://example.com/schemagroups/blobservice/schemas/blobcreated$details",
+  "xid": "/schemagroups/blobservice/schemas/blobcreated",
   "epoch": 2,
   "name": "Blob Created",
   "isdefault": true,
-  "description": "a cool event",
+  "description": "a cool schema",
   "createdat": "2024-04-30T12:00:00Z",
   "modifiedat": "2024-04-30T12:00:01Z",
   "ancestorid": "1",
 
-  "metaurl": "https://example.com/endpoints/ep1/messages/msg1/meta",
+  "documenturl": "https://example.com/schemagroups/blobservice/schemas/blobcreated",
+  "metaurl": "https://example.com/schemagroups/blobservice/schemas/blobcreated/meta",
 
-  "versionsurl": "https://example.com/endpoints/ep1/messages/msg1/versions",
+  "versionsurl": "https://example.com/schemagroups/blobservice/schemas/blobcreated/versions",
   "versionscount": 1
 }
 ```
@@ -2336,6 +2365,8 @@ xRegistry-formatvalidatedreason: <STRING> ?
 xRegistry-compatibilityvalidated: <BOOLEAN> ?
 xRegistry-compatibilityvalidatedreason: <STRING> ?
 xRegistry-<RESOURCE>url: <URL> ?
+xRegistry-documenturl: <URL>
+xRegistry-detailsurl: <URL>
 
 ... Version document excluded for brevity ... ?
 ```
@@ -2369,6 +2400,8 @@ xRegistry-formatvalidatedreason: <STRING> ?
 xRegistry-compatibilityvalidated: <BOOLEAN> ?
 xRegistry-compatibilityvalidatedreason: <STRING> ?
 xRegistry-<RESOURCE>url: <URL> ?       # If Resource is not in body
+xRegistry-documenturl: <URL>
+xRegistry-detailsurl: <URL>
 Location: <URL> ?                      # If 201 or 303 is returned
 Content-Location: <URL> ?
 Content-Disposition: <DISPOSITION-TYPE>; filename="<RID>" ?
@@ -2386,62 +2419,66 @@ Where:
 Create a new Version:
 
 ```yaml
-POST /endpoints/ep1/messages/msg1
+POST /schemagroups/blobservice/schemas/blobcreated
 Content-Type: application/json; charset=utf-8
 xRegistry-name: Blob Created
 
-{ ... Definition of "Blob Created" event (document) excluded for brevity ... }
+{ ... "Blob Created" schema document excluded for brevity ... }
 ```
 
 ```yaml
 HTTP/1.1 201 Created
 Content-Type: application/json; charset=utf-8
-xRegistry-messageid: msg1
+xRegistry-messageid: blobcreated
 xRegistry-versionid: 2
-xRegistry-self: https://example.com/endpoints/ep1/messages/msg1/versions/2
-xRegistry-xid: /endpoints/ep1/messages/msg1/versions/2
+xRegistry-self: https://example.com/schemagroups/blobservice/schemas/blobcreated/versions/2
+xRegistry-xid: /schemagroups/blobservice/schemas/blobcreated/versions/2
 xRegistry-epoch: 1
 xRegistry-name: Blob Created
 xRegistry-isdefault: true
 xRegistry-ancestorid: 1
-Location: https://example.com/endpoints/ep1/messages/msg1/versions/2
-Content-Location: https://example.com/endpoints/ep1/messages/msg1/versions/2
-Content-Disposition: attachment; filename="msg1"
+xRegistry-documenturl: https://example.com/schemagroups/blobservice/schemas/blobcreated/versions/2
+xRegistry-detailsurl: https://example.com/schemagroups/blobservice/schemas/blobcreated/versions/2$details
+Location: https://example.com/schemagroups/blobservice/schemas/blobcreated/versions/2
+Content-Location: https://example.com/schemagroups/blobservice/schemas/blobcreated/versions/2
+Content-Disposition: attachment; filename="blobcreated"
 
-{ ... Definition of "Blob Created" event (document) excluded for brevity ... }
+{ ... "Blob Created" schema document excluded for brevity ... }
 ```
 
 Update a Version of a Resource as xRegistry metadata:
 
 ```yaml
-POST /endpoints/ep1/messages/msg1$details
+POST /schemagroups/blobservice/schemas/blobcreated$details
 Content-Type: application/json; charset=utf-8
 
 {
   "versionid": "1",
   "epoch": 1,
   "name": "Blob Created",
-  "description": "a cool event"
+  "description": "a cool schema"
 }
 ```
 
 ```yaml
 HTTP/1.1 200 OK
 Content-Type: application/json; charset=utf-8
-Content-Location: https://example.com/endpoints/ep1/messages/msg1/versions/1
+Content-Location: https://example.com/schemagroups/blobservice/schemas/blobcreated/versions/1
 
 {
-  "messageid": "msg1",
+  "messageid": "blobcreated",
   "versionid": "1",
-  "self": "https://example.com/endpoints/ep1/messages/msg1/versions/1",
-  "xid": "/endpoints/ep1/messages/msg1/versions/1",
+  "self": "https://example.com/schemagroups/blobservice/schemas/blobcreated/versions/1$details",
+  "xid": "/schemagroups/blobservice/schemas/blobcreated/versions/1",
   "epoch": 2,
   "name": "Blob Created",
   "isdefault": true,
-  "description": "a cool event",
+  "description": "a cool schema",
   "createdat": "2024-04-30T12:00:00Z",
   "modifiedat": "2024-04-30T12:00:01Z",
-  "ancestorid": "1"
+  "ancestorid": "1",
+
+  "documenturl": "https://example.com/schemagroups/blobservice/schemas/blobcreated/versions/1"
 }
 ```
 
@@ -2474,7 +2511,7 @@ HTTP/1.1 204 No Content
 Delete a Resource:
 
 ```yaml
-DELETE /endpoints/ep1/messages/msg1
+DELETE /schemagroups/blobservice/schemas/blobcreated
 ```
 
 ```
@@ -2484,7 +2521,7 @@ HTTP/1.1 204 No Content
 Delete a Resource, verifying its `epoch` value:
 
 ```yaml
-DELETE /endpoints/ep1/messages/msg1?epoch=5
+DELETE /schemagroups/blobservice/schemas/blobcreated?epoch=5
 ```
 
 ```
@@ -2519,7 +2556,7 @@ Content-Type: application/json; charset=utf-8
 Retrieve a Resource's Meta entity:
 
 ```yaml
-GET /endpoints/ep1/messages/msg1/meta
+GET /schemagroups/blobservice/schemas/blobcreated/meta
 ```
 
 ```yaml
@@ -2527,16 +2564,16 @@ HTTP/1.1 200 OK
 Content-Type: application/json; charset=utf-8
 
 {
-  "messageid": "msg1",
-  "self": "https://example.com/endpoints/ep1/messages/msg1/meta",
-  "xid": "/endpoints/ep1/messages/msg1/meta",
+  "messageid": "blobcreated",
+  "self": "https://example.com/schemagroups/blobservice/schemas/blobcreated/meta",
+  "xid": "/schemagroups/blobservice/schemas/blobcreated/meta",
   "epoch": 2,
   "createdat": "2024-04-30T12:00:00Z",
   "modifiedat": "2024-04-30T12:00:01Z",
   "readonly": false,
   "compatibility": "none",
   "defaultversionid": "v2.0",
-  "defaultversionurl": "https://example.com/endpoints/ep1/messages/msg1/versions/v2.0",
+  "defaultversionurl": "https://example.com/schemagroups/blobservice/schemas/blobcreated/versions/v2.0",
   "defaultversionsticky": false
 }
 ```
@@ -2576,7 +2613,7 @@ Content-Type: application/json; charset=utf-8
 Update a Resource's `defaultversionid` attribute:
 
 ```yaml
-PATCH /endpoints/ep1/messages/msg1/meta
+PATCH /schemagroups/blobservice/schemas/blobcreated/meta
 Content-Type: application/json; charset=utf-8
 
 {
@@ -2589,16 +2626,16 @@ HTTP/1.1 200 OK
 Content-Type: application/json; charset=utf-8
 
 {
-  "messageid": "msg1",
-  "self": "https://example.com/endpoints/ep1/messages/msg1/meta",
-  "xid": "/endpoints/ep1/messages/msg1/meta",
+  "messageid": "blobcreated",
+  "self": "https://example.com/schemagroups/blobservice/schemas/blobcreated/meta",
+  "xid": "/schemagroups/blobservice/schemas/blobcreated/meta",
   "epoch": 2,
   "createdat": "2024-04-30T12:00:00Z",
   "modifiedat": "2024-04-30T12:00:01Z",
   "readonly": false,
   "compatibility": "none",
   "defaultversionid": "v1.0",
-  "defaultversionurl": "https://example.com/endpoints/ep1/messages/msg1/versions/v1.0",
+  "defaultversionurl": "https://example.com/schemagroups/blobservice/schemas/blobcreated/versions/v1.0",
   "defaultversionsticky": true
 }
 ```
@@ -2642,26 +2679,28 @@ Link: <URL>;rel=next;count=<UINTEGER> ?
 Retrieve all Versions of a `message` Resource:
 
 ```yaml
-GET /endpoints/ep1/messages/msg1/versions
+GET /schemagroups/blobservice/schemas/blobcreated/versions
 ```
 
 ```yaml
 HTTP/1.1 200 OK
 Content-Type: application/json; charset=utf-8
-Link: <https://example.com/endpoints/ep1/messages/msg1/versions&page=2>;rel=next;count=100
+Link: <https://example.com/schemagroups/blobservice/schemas/blobcreated/versions&page=2>;rel=next;count=100
 
 {
   "1.0": {
-    "messageid": "msg1",
+    "messageid": "blobcreated",
     "versionid": "1.0",
-    "self": "https://example.com/endpoints/ep1/messages/msg1/versions/1.0",
-    "xid": "/endpoints/ep1/messages/msg1/versions/1.0",
+    "self": "https://example.com/schemagroups/blobservice/schemas/blobcreated/versions/1.0$details",
+    "xid": "/schemagroups/blobservice/schemas/blobcreated/versions/1.0",
     "epoch": 1,
     "name": "Blob Created",
     "isdefault": true,
     "createdat": "2024-04-30T12:00:00Z",
     "modifiedat": "2024-04-30T12:00:01Z",
-    "ancestorid": "1.0"
+    "ancestorid": "1.0",
+
+    "documenturl": "https://example.com/schemagroups/blobservice/schemas/blobcreated/versions/1.0"
   }
 }
 ```
@@ -2712,7 +2751,7 @@ Content-Type: application/json; charset=utf-8
 Update several Versions (adding a label):
 
 ```yaml
-PATCH /endpoints/ep1/messages/msg1/versions
+PATCH /schemagroups/blobservice/schemas/blobcreated/versions
 Content-Type: application/json; charset=utf-8
 
 {
@@ -2794,7 +2833,7 @@ HTTP/1.1 204 No Content
 Delete multiple Versions:
 
 ```yaml
-DELETE /endpoints/ep1/messages/msg1/versions
+DELETE /schemagroups/blobservice/schemas/blobcreated/versions
 
 {
   "v1.0": {
@@ -2873,6 +2912,8 @@ xRegistry-formatvalidated: <BOOLEAN> ?
 xRegistry-formatvalidatedreason: <STRING> ?
 xRegistry-compatibilityvalidated: <BOOLEAN> ?
 xRegistry-compatibilityvalidatedreason: <STRING> ?
+xRegistry-documenturl: <URL>
+xRegistry-detailsurl: <URL>
 Location: <URL> ?                        # If 303 is returned
 Content-Disposition: <DISPOSITION-TYPE>; filename="<RID>" ?
 
@@ -2906,7 +2947,8 @@ Content-Type: application/json; charset=utf-8
   "isdefault": true,
   "createdat": "2024-04-30T12:00:00Z",
   "modifiedat": "2024-04-30T12:00:01Z",
-  "ancestorid": "1.0"
+  "ancestorid": "1.0",
+  "documenturl": "https://example.com/schemagroups/g1/schemas/myschema/versions/1.0"
 }
 ```
 
@@ -2928,6 +2970,8 @@ xRegistry-isdefault: true
 xRegistry-createdat: 2024-04-30T12:00:00Z
 xRegistry-modifiedat: 2024-04-30T12:00:01Z
 xRegistry-ancestorid: 1.0
+xRegistry-documenturl: https://example.com/schemagroups/g1/schemas/myschema/versions/1.0
+xRegistry-detailsurl: https://example.com/schemagroups/g1/schemas/myschema/versions/1.0$details
 Content-Disposition: attachment; filename="myschema"
 
 { ... Contents of a schema doc excluded for brevity ...  }
@@ -2994,6 +3038,8 @@ xRegistry-formatvalidatedreason: <STRING> ?
 xRegistry-compatibilityvalidated: <BOOLEAN> ?
 xRegistry-compatibilityvalidatedreason: <STRING> ?
 xRegistry-<RESOURCE>url: <URL> ?
+xRegistry-documenturl: <URL>
+xRegistry-detailsurl: <URL>
 
 ... Version document excluded for brevity ... ?
 ```
@@ -3030,6 +3076,8 @@ xRegistry-formatvalidatedreason: <STRING> ?
 xRegistry-compatibilityvalidated: <BOOLEAN> ?
 xRegistry-compatibilityvalidatedreason: <STRING> ?
 xRegistry-<RESOURCE>url: <URL> ?       # If Resource is not in body
+xRegistry-documenturl: <URL>
+xRegistry-detailsurl: <URL>
 Location: <URL> ?                      # If 201 or 303 is returned
 Content-Location: <URL> ?
 Content-Disposition: <DISPOSITION-TYPE>; filename="<RID>" ?
@@ -3042,35 +3090,37 @@ Content-Disposition: <DISPOSITION-TYPE>; filename="<RID>" ?
 Create a new Version:
 
 ```yaml
-PUT /endpoints/ep1/messages/msg1/versions/v2.0
+PUT /schemagroups/blobservice/schemas/blobcreated/versions/v2.0
 Content-Type: application/json; charset=utf-8
 xRegistry-name: Blob Created v2
 
-{ ... Definition of "Blob Created" event (document) excluded for brevity ... }
+{ ... "Blob Created" schema document excluded for brevity ... }
 ```
 
 ```yaml
 HTTP/1.1 201 Created
 Content-Type: application/json; charset=utf-8
-xRegistry-messageid: msg1
+xRegistry-messageid: blobcreated
 xRegistry-versionid: v2.0
-xRegistry-self: https://example.com/endpoints/ep1/messages/msg1/versions/v2.0
-xRegistry-xid: /endpoints/ep1/messages/msg1/versions/v2.0
+xRegistry-self: https://example.com/schemagroups/blobservice/schemas/blobcreated/versions/v2.0
+xRegistry-xid: /schemagroups/blobservice/schemas/blobcreated/versions/v2.0
 xRegistry-epoch: 1
 xRegistry-name: Blob Created v2
 xRegistry-isdefault: true
 xRegistry-ancestorid: v1.0
-Location: https://example.com/endpoints/ep1/messages/msg1/versions/v2.0
-Content-Location: https://example.com/endpoints/ep1/messages/msg1/versions/v2.0
-Content-Disposition: attachment; filename="msg1"
+xRegistry-documenturl: https://example.com/schemagroups/blobservice/schemas/blobcreated/versions/v2.0
+xRegistry-detailsurl: https://example.com/schemagroups/blobservice/schemas/blobcreated/versions/v2.0$details
+Location: https://example.com/schemagroups/blobservice/schemas/blobcreated/versions/v2.0
+Content-Location: https://example.com/schemagroups/blobservice/schemas/blobcreated/versions/v2.0
+Content-Disposition: attachment; filename="blobcreated"
 
-{ ... Definition of "Blob Created" event (document) excluded for brevity ... }
+{ ... "Blob Created" schema document excluded for brevity ... }
 ```
 
 Update a Version of a Resource as metadata:
 
 ```yaml
-PUT /endpoints/ep1/messages/msg1/versions/v2.0$details
+PUT /schemagroups/blobservice/schemas/blobcreated/versions/v2.0$details
 Content-Type: application/json; charset=utf-8
 
 {
@@ -3082,20 +3132,22 @@ Content-Type: application/json; charset=utf-8
 ```yaml
 HTTP/1.1 200 OK
 Content-Type: application/json; charset=utf-8
-Content-Location: https://example.com/endpoints/ep1/messages/msg1/versions/v2.0
+Content-Location: https://example.com/schemagroups/blobservice/schemas/blobcreated/versions/v2.0
 
 {
-  "messageid": "msg1",
+  "messageid": "blobcreated",
   "versionid": "v2.0",
-  "self": "https://example.com/endpoints/ep1/messages/msg1/versions/v2.0",
-  "xid": "/endpoints/ep1/messages/msg1/versions/v2.0",
+  "self": "https://example.com/schemagroups/blobservice/schemas/blobcreated/versions/v2.0$details",
+  "xid": "/schemagroups/blobservice/schemas/blobcreated/versions/v2.0",
   "epoch": 2,
   "name": "Blob Created v2",
   "isdefault": true,
   "description": "a cool event",
   "createdat": "2024-04-30T12:00:00Z",
   "modifiedat": "2024-04-30T12:00:01Z",
-  "ancestorid": "v1.0"
+  "ancestorid": "v1.0",
+
+  "documenturl": "https://example.com/schemagroups/blobservice/schemas/blobcreated/versions/v2.0"
 }
 ```
 
@@ -3129,7 +3181,7 @@ HTTP/1.1 204 No Content
 Delete a Version:
 
 ```yaml
-DELETE /endpoints/ep1/messages/msg1/versions/1.0
+DELETE /schemagroups/blobservice/schemas/blobcreated/versions/1.0
 ```
 
 ```
@@ -3139,7 +3191,7 @@ HTTP/1.1 204 No Content
 Delete a Version, verifying its `epoch` value:
 
 ```yaml
-DELETE /endpoints/ep1/messages/msg1/versions/1.0?epoch=5
+DELETE /schemagroups/blobservice/schemas/blobcreated/versions/1.0?epoch=5
 ```
 
 ```

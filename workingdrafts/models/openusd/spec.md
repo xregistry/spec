@@ -15,7 +15,7 @@
 <!-- words: compatibilityvalidatedreason fabrikam contoso pumps robotics -->
 <!-- words: plant turbine addressspace assetcontainergroups disambiguator -->
 <!-- words: federatable interoperate opc schemaplugin schemaplugingroups ua -->
-<!-- words: userinfo -->
+<!-- words: userinfo documenturl -->
 
 ## Abstract
 
@@ -340,6 +340,7 @@ adheres to this form:
           "usdasseturl": "<URL>", ?
           "usdasset": <ANY>, ?                     # the artifact document
           "usdassetbase64": "<STRING>", ?
+          "documenturl": "<URL>",
           #  End of default Version's attributes
 
           "metaurl": "<URL>",
@@ -375,6 +376,7 @@ adheres to this form:
           "usdasseturl": "<URL>", ?
           "usdasset": <ANY>, ?
           "usdassetbase64": "<STRING>", ?
+          "documenturl": "<URL>",
 
           "versions": { ... } ?
         } *

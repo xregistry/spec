@@ -2,7 +2,7 @@
 
 <!-- words: formatvalidated compatibilityvalidated -->
 <!-- words: formatvalidatedreason compatibilityvalidatedreason -->
-<!-- words: jsonstructure jstruct namespace -->
+<!-- words: jsonstructure jstruct namespace documenturl -->
 
 ## Abstract
 
@@ -275,6 +275,7 @@ this form:
           "schemaurl": "<URL>", ?
           "schema": <ANY> ?
           "schemabase64": "<STRING>", ?
+          "documenturl": "<URL>",
           #  End of default Version's attributes
 
           "metaurl": "<URL>",                      # Resource level attrs
