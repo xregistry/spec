@@ -1,17 +1,23 @@
 # WoT Registry Service - Version 1.0-rc4
 
-<!-- words: WoT JSON-LD Servient affordances affordance discoverability tm td -->
-<!-- words: thingdescription thingdescriptionid thingdescriptionurl thingdescriptions thingdescriptionsurl thingdescriptionscount thingdescriptionbase -->
-<!-- words: thingmodel thingmodels thingmodelid thingmodelurl thingmodelsurl thingmodelscount thingmodelbase -->
-<!-- words: thingdescriptiongroup thingdescriptiongroups thingdescriptiongroupid thingdescriptiongroupsurl thingdescriptiongroupscount -->
-<!-- words: thingmodelgroup thingmodelgroups thingmodelgroupid thingmodelgroupsurl thingmodelgroupscount -->
-<!-- words: invokeaction readproperty writeproperty subscribeevent securitydefinitions versionmode urn href -->
-<!-- words: workbench fabrikam lamp lighting jwt tenantid deviceid -->
-<!-- words: formatvalidated compatibilityvalidated formatvalidatedreason compatibilityvalidatedreason -->
-<!-- words: coap describedby integrators lifecycles modbus opc tds tms ua matchversions -->
-<!-- words: wotid wotids derivedfrom canonicalurl standardsbody submodel spdx openusd -->
+<!-- words: WoT JSON-LD Servient affordances affordance discoverability tm -->
+<!-- words: td thingdescription thingdescriptionid thingdescriptionurl -->
+<!-- words: thingdescriptions thingdescriptionsurl thingdescriptionscount -->
+<!-- words: thingdescriptionbase thingmodel thingmodels thingmodelid -->
+<!-- words: thingmodelurl thingmodelsurl thingmodelscount thingmodelbase -->
+<!-- words: thingdescriptiongroup thingdescriptiongroups -->
+<!-- words: thingdescriptiongroupid thingdescriptiongroupsurl -->
+<!-- words: thingdescriptiongroupscount thingmodelgroup thingmodelgroups -->
+<!-- words: thingmodelgroupid thingmodelgroupsurl thingmodelgroupscount -->
+<!-- words: invokeaction readproperty writeproperty subscribeevent -->
+<!-- words: securitydefinitions versionmode urn href workbench fabrikam -->
+<!-- words: lamp lighting jwt tenantid deviceid formatvalidated -->
+<!-- words: compatibilityvalidated formatvalidatedreason -->
+<!-- words: compatibilityvalidatedreason coap describedby integrators -->
+<!-- words: lifecycles modbus opc tds tms ua matchversions wotid wotids -->
+<!-- words: derivedfrom canonicalurl standardsbody submodel spdx openusd -->
 <!-- words: toolchain byom contoso maturity publisher nosniff validateformat -->
-<!-- words: shortself -->
+<!-- words: shortself documenturl -->
 
 ## Abstract
 
@@ -167,8 +173,8 @@ Such a Resource is exposed through two views:
 
 Because these Resources have a document, an entity's
 [`self`][xRegistry self] URL is its **metadata-view** URL — in the HTTP
-binding, the `$details`-suffixed one. The URL that serves the document is that
-same URL *without* the `$details` suffix, which is also what
+binding, the `$details`-suffixed one. The URL that serves the document is the
+[`documenturl`][xRegistry documenturl] URL, which is also what
 [`shortself`][xRegistry shortself] is an alternative for where a deployment
 enables that capability.
 
@@ -346,6 +352,7 @@ form:
           "thingdescriptionurl": "<URL>", ?
           "thingdescription": <ANY>, ?                        # the WoT-TD JSON-LD document
           "thingdescriptionbase64": "<STRING>", ?
+          "documenturl": "<URL>",
           #  End of default Version's attributes
 
           "metaurl": "<URL>",
@@ -410,6 +417,7 @@ form:
           "thingmodelurl": "<URL>", ?
           "thingmodel": <ANY>, ?                              # the WoT-TM JSON-LD document
           "thingmodelbase64": "<STRING>", ?
+          "documenturl": "<URL>",
           #  End of default Version's attributes
 
           "metaurl": "<URL>",
@@ -1072,6 +1080,7 @@ Three further considerations follow from this specification's own rules.
 [xRegistry Message]: https://xregistry.io/xreg/xregistryspecs/message-v1/docs/spec.html
 [xRegistry Schema]: https://xregistry.io/xreg/xregistryspecs/schema-v1/docs/spec.html
 [xRegistry self]: https://xregistry.io/xreg/xregistryspecs/core-v1/docs/spec.html#self-attribute
+[xRegistry documenturl]: https://xregistry.io/xreg/xregistryspecs/core-v1/docs/spec.html#documenturl-attribute
 [xRegistry shortself]: https://xregistry.io/xreg/xregistryspecs/core-v1/docs/spec.html#shortself-attribute
 [xRegistry compatibility]: https://xregistry.io/xreg/xregistryspecs/core-v1/docs/spec.html#compatibility-attribute
 [xRegistry ancestorid]: https://xregistry.io/xreg/xregistryspecs/core-v1/docs/spec.html#ancestorid-attribute
