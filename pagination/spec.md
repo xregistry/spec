@@ -309,48 +309,6 @@ might be included in the response:
 Link: <http://example.com?seq=29182>;rel=self;offset=0;limit=10;count=5
 ```
 
-The following empty response omits the RECOMMENDED `self` Link and all
-pagination metadata. The example bodies below contain exactly the two bytes
-`{}`.
-
-Example:
-```http
-HTTP/1.1 200 OK
-Content-Type: application/json
-Content-Length: 2
-
-{}
-```
-
-A server can instead offer the RECOMMENDED `self` Link for that empty set and
-include a zero count. The `offset` attribute MUST NOT be present for an empty
-referenced set.
-
-Example:
-```http
-HTTP/1.1 200 OK
-Content-Type: application/json
-Content-Length: 2
-Link: <https://example.com/people?resultset=empty>;rel=self;count=0
-
-{}
-```
-
-An empty page does not necessarily indicate the end of the set. If more records
-remain, `next` is REQUIRED even when no count is included. The continuation in
-this example is opaque, including its percent escapes, punctuation and query
-parameters.
-
-Example:
-```http
-HTTP/1.1 200 OK
-Content-Type: application/json
-Content-Length: 2
-Link: <https://example.com/people?cursor=A%2fb%2Bc%3D,+;part=1&limit=7>;rel=next
-
-{}
-```
-
 ### Iterating over the record set
 
 Once the record set retrieval has started, the client MAY use the Links
