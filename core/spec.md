@@ -3160,20 +3160,9 @@ For clarity, when processing a request that results in
 value, or value specified in the request, MUST be ignored for the purpose of
 setting its final value.
 
-After all Version processing for the operation, the Version selected as the
-Resource's final default MUST exist; otherwise an error
-([unknown_id](#unknown_id)) MUST be generated. A request's `defaultversionid`
-value that is ignored because the resulting `defaultversionsticky` is `false`,
-or replaced by a request flag, MUST NOT cause this error merely because that
-ignored value names a non-existing Version.
-
-A supplied non-null `defaultversionid` MUST still be a string with valid
-[Version identifier syntax](#singularid-id-attribute). During Resource
-creation, that value can also identify a Version to create, as specified by
-the [Resource processing algorithm](#resource-processing-algorithm). The
-final existence check does not change that earlier processing. The
-[non-sticky update example](./resource.md#update-resource-with-non-sticky-bad-defaultversionid)
-shows an ignored request value that does not cause an error.
+Any attempt to set `defaultversionid` to a non-existing Version, after all
+Version processing for the current operation is completed, MUST generate an
+error ([unknown_id](#unknown_id)).
 
 See [`defaultversionsticky` Attribute](#defaultversionsticky-attribute) below
 for the relationship between these two attribute.
