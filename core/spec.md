@@ -440,6 +440,7 @@ For easy reference, the JSON serialization of a Registry adheres to this form:
     "compatibilities": {
       "<STRING>" : [ "<STRING>" * ] *
     }, ?
+    "events": {},
     "flags": [                          # e.g. Query parameters
       "binary",? "collections",? "doc",? "epoch",? "filter",?  "ignore",?
       "inline",? "setdefaultversionid",?  "sort",?  "specversion",?
@@ -1877,6 +1878,7 @@ The JSON serialization of capabilities map MUST be of the form:
 {
   "available": { "<STRING>": { "mutable": <BOOLEAN> } + },
   "compatibilities": { "<STRING>": [ "<STRING>" * ] * }, ?
+  "events": {}, ?
   "flags": [ "<STRING>" * ], ?
   "formats": [ "<STRING>" * ], ?
   "ignores": [ "<STRING>" * ], ?
@@ -2012,6 +2014,14 @@ The following defines the specification-defined capabilities:
 - Examples:
   - `"compatibilities": { "avro": [ "backward", "forward" ] }`
   - `"compatibilities": { "jsonschema*": [ "backward", "forward", "full" ] }`
+
+#### `compatibilities` Capability
+- Name: `events`
+- Type: Object
+- Description: Presence of the `events` capability indicates support for the
+  [xRegistry Events](events.md) specification. At this time the exact
+  mechanisms to advertise which event delivery mechanisms are supported by
+  the server is not defined. No nested attributes are defined at this time.
 
 #### `flags` Capability
 - Name: `flags`
