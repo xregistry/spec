@@ -9,8 +9,8 @@ jsonpointer
 pytest
 pyyaml
 avro
-# The format extra installs the validators that make `format` enforced instead
-# of annotated, which the generated URI/date-time assertions rely on. The
-# nongpl variant avoids the GPL-licensed rfc3987 the plain format extra pulls.
+# Validation checks pass a FormatChecker. The extra supplies format validators
+# such as URI, which would otherwise be skipped. Use the nongpl extra to avoid
+# the GPL-licensed rfc3987 dependency of the plain format extra.
 jsonschema[format-nongpl]
 openapi-spec-validator>=0.7.1

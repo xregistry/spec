@@ -904,7 +904,14 @@ class TestSchemaGenerator:
             }},
             'first.json': {'sharedgroups': {
                 'singular': 'sharedgroup',
-                'attributes': {'first': {'type': 'string'}},
+                'attributes': {
+                    '$include': 'shared-attributes.json#/attributes',
+                    'label': {'type': 'boolean'},
+                },
+            }},
+            'shared-attributes.json': {'attributes': {
+                'first': {'type': 'string'},
+                'label': {'type': 'string'},
             }},
             'second.json': {
                 'sharedgroups': {
@@ -921,7 +928,9 @@ class TestSchemaGenerator:
         assert set(schema['properties']) == {'localgroups', 'sharedgroups', 'othergroups'}
         shared = schema['definitions']['Sharedgroups']['Sharedgroup']['properties']
         assert shared['first']['type'] == 'string'
+        assert shared['label']['type'] == 'boolean'
         assert 'second' not in shared
+        assert '$include' not in shared
 
     @pytest.mark.parametrize('dialect', ['json-schema', 'openapi'])
     def test_ifvalues_match_whole_selectors_case_insensitively(self, tools_dir, tmp_path, dialect):
