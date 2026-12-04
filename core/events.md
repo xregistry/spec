@@ -495,23 +495,17 @@ events.
       `io.xregistry.version.created` and `io.xregistry.version.deleted` events
       would need to be examined.
 
-    - A Resource's `meta` sub-object is update, where `changed`, if present,
-      MUST include the changed top-level `meta` attribute names prefixes with
-      `meta.`. For example, `meta.defaultversionid`.
+    - A Resource's `meta` sub-object is update.
 
       This MUST include any updates to the `deprecated` sub-object, even though
-      a `io.xregistry.resource.deprecated` event is also generated. And in that
-      situation `meta.deprecated` MUST be included in the
-      `io.xregistry.resource.updated` event's `changed` list, if present.
+      a `io.xregistry.resource.deprecated` event is also generated.
 
-      In the case of changing a Resource's `meta.defaultversionid` attribute,
-      the `changed` list MUST include all attributes from the previous default
-      Version that have non-`null` values, and all attributes from the new
-      default Version that have non-`null` values. This MUST include the
-      `versionid` attribute as well. Any duplicate attribute names MUST be
-      removed. Note that a `io.xregistry.version.updated` event MUST NOT be
-      generated for either the prior or new default Version due to the default
-      Version changing.
+      Note that a `io.xregistry.version.updated` event MUST NOT be generated
+      for either the prior or new default Version due to the default Version
+      changing despite their `isdefault` attributes changing. See the
+      [Attributes "read-only" clarification text](spec.md#read-only-changed)
+      for more information. In general, an `updated` event will be generated
+      for an entity when its `epoch` attribute is changed during an interaction.
 
   - When a Resource's domain-specific document that is stored within the
     Registry is modified, then the Resource's `SINGULAR` attribute MUST be
