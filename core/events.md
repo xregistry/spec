@@ -214,11 +214,15 @@ Example:
 ### `time`
 
 This OPTIONAL, but RECOMMENDED, attribute is the time when the interaction
-occurred. This value MUST be the same for all events generated within the same
-[txid](#txid) and MUST match the xRegistry timestamp (value and
-xRegistry specification defined timestamp format) used for the interaction -
-this will typically be the `modifiedat` value assigned to the entities being
-processed.
+occurred.
+- This value MUST be the same for all events generated within the same
+  [txid](#txid).
+- MUST use the same timestamp format as specified in the xRegistry
+  specification for [`modifiedat`](spec.md#modifiedat-attribute).
+- MUST match the timestamp associated with the xRegistry interaction.
+  This would be the same value that will be used for each modified entity's
+  [`modifiedat`](spec.md#modifiedat-attribute) attribute - assuming the client
+  didn't specify an explicit value to override it.
 
 The CloudEvents
 [`time`](https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md#time)
