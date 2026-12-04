@@ -28,8 +28,8 @@ because several actors use them.
 ## 2. Extension-owned properties
 
 An extension defines its property at the root and chooses the shape that
-fits its inputs. The telemetry example needs one schema and one writer
-identity, so `schema` and `opcua` are single objects. A Descriptor can
+fits its inputs. The telemetry example needs one writer identity, so
+`opcua` is a single object. A Descriptor can
 describe several Things, so `thingdescription` is keyed by name. Profiles
 define selection where needed; the Registry does not select for them.
 
@@ -89,13 +89,15 @@ grant access to its links or establish that their contents are unchanged.
 
 ## 7. Ownership and limits
 
-CloudEvents owns the common selection/failure contract, portable schema
-and property definitions. Profiles define source/subject interpretation,
+CloudEvents owns the common selection and failure rules, property
+definitions and applicable profile JSON Schemas.
+Profiles define source/subject interpretation,
 schema precedence and native metadata conveyance. This draft owns native
 Registry storage, Core writes and publication stability.
 
 The [OpenUSD working draft](../../openusd/spec.md) provisions artifact
-representations; its portable property definition belongs to CloudEvents.
+representations; the [CloudEvents OpenUSD profile] defines its portable
+property.
 Schema and Endpoint standards are unchanged by this working draft.
 
 The generated formats describe the Registry model, not the property
@@ -107,3 +109,4 @@ attestation and transitive packaging are separate capabilities. A published
 description is not evidence that a message was delivered or processed.
 
 [CE]: https://github.com/cloudevents/spec/pull/1406
+[CloudEvents OpenUSD profile]: https://github.com/cloudevents/spec/pull/1421

@@ -15,10 +15,11 @@
 
 This specification defines a Descriptor Registry extension to the xRegistry
 document format and API [specification][Core]. It exposes portable
-Descriptor fields as native Resource Version metadata. The
-[CloudEvents Descriptor specification][Descriptor format] defines the
-portable properties and their profiles. xRegistry adds Registry identity,
-writes, publication and Version management.
+Descriptor fields as native Resource Version metadata. The CloudEvents
+[Descriptor Reference extension][Descriptor format] defines the portable
+Descriptor document and `endpoint` property. The [WoT profile],
+[OPC UA profile] and [OpenUSD profile] define their own properties.
+xRegistry adds Registry identity, writes, publication and Version management.
 
 ## Table of Contents
 
@@ -168,19 +169,21 @@ requiring a fixed interpretation SHOULD select a specific Version URL.
 
 The Version model uses `*` of type `any` for extension-owned properties.
 They appear at the root beside `descriptorid`, `versionid`, `self`, `xid`
-and other Registry metadata. The [CloudEvents definitions][Descriptor format]
-and other applicable extensions define their values. For example:
+and other Registry metadata. The CloudEvents
+[Descriptor Reference extension][Descriptor format] and the [WoT profile],
+[OPC UA profile] and [OpenUSD profile] define the following values:
 
 | Property | Value |
 | --- | --- |
-| `schema`, `endpoint`, `opcua` | One object per property. |
+| `endpoint` | A string containing the absolute HTTP(S) URL of xRegistry Endpoint Group metadata. |
+| `opcua` | One object. |
 | `thingdescription`, `thingmodel`, `usdasset` | An object whose members are named objects. |
 
 Other extensions can define values of any JSON type, including scalars such
 as `age: 18`. This model defines no wrapper or class discriminator.
 Profiles determine which properties a Consumer needs and how to interpret
-them. For example, `schema` supplies one schema object rather than a map of
-named schemas.
+them. For example, `opcua` supplies one object rather than a map of named
+objects.
 
 Root extension attribute names MUST satisfy Core's [attribute and extension
 rules][Core extensions] and MUST NOT collide with Registry attributes.
@@ -391,7 +394,7 @@ cross-registry transaction or runtime admission service.
 The response to the Version GET in [Section 5.1](#51-ordinary-retrieval)
 includes the following properties. Other Core metadata is omitted for
 brevity. The CloudEvents publication profile selects the `pump7` Thing
-Description, uses the payload schema and reads the inline writer identity.
+Description and reads the inline writer identity.
 
 ```json
 {
@@ -405,9 +408,6 @@ Description, uses the payload schema and reads the inline writer identity.
       "affordanceselector": "/properties/processData"
     }
   },
-  "schema": {
-    "url": "https://schemas.example/pump-process-data/versions/3"
-  },
   "opcua": {
     "opcuapublisherid": "UInt16:12",
     "opcuadatasetwriterid": 17
@@ -420,9 +420,10 @@ same telemetry properties and separate descriptions for an asset and an actor.
 
 ## 7. Validation and Failure Handling
 
-Publishers MUST validate native metadata, the portable schema, applicable
-profiles and REQUIRED dependencies before publication for use. Core model
-validation alone does not establish all profile requirements.
+Before publication for use, Publishers MUST validate native metadata and
+check conformance to the applicable profiles, including any profile JSON
+Schemas and REQUIRED dependencies. Core model validation alone does not
+establish all profile requirements.
 
 Consumers MUST validate the applicable portable properties before
 interpretation. Consumers MUST report invalid or unavailable REQUIRED
@@ -455,3 +456,6 @@ a description does not establish execution evidence.
 [HTTP filter]: ../../../core/http.md#filter-flag
 [HTTP processing]: ../../../core/http.md#creating-or-updating-entities
 [Descriptor format]: https://github.com/cloudevents/spec/pull/1406
+[WoT profile]: https://github.com/cloudevents/spec/pull/1420
+[OPC UA profile]: https://github.com/cloudevents/spec/pull/1419
+[OpenUSD profile]: https://github.com/cloudevents/spec/pull/1421

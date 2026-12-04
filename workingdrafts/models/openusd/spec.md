@@ -868,4 +868,4 @@ Operators SHOULD be aware of three domain-specific considerations:
 [xRegistry version-ids]: https://xregistry.io/xreg/xregistryspecs/core-v1/docs/spec.html#version-ids
 [xRegistry hasdocument]: https://xregistry.io/xreg/xregistryspecs/core-v1/docs/spec.html#hasdocument
 [xRegistry xref]: https://xregistry.io/xreg/xregistryspecs/core-v1/docs/spec.html#xref-attribute
-[Descriptor profiles]: https://github.com/cloudevents/spec/pull/1406
+[Descriptor profiles]: https://github.com/cloudevents/spec/pull/1421

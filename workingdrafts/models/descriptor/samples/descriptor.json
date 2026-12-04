@@ -51,9 +51,6 @@
               "affordanceselector": "/properties/processData"
             }
           },
-          "schema": {
-            "url": "https://schemas.example/pump-process-data/versions/3"
-          },
           "opcua": {
             "opcuapublisherid": "UInt16:12",
             "opcuadatasetwriterid": 17
