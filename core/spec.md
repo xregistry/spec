@@ -994,11 +994,21 @@ following rules:
 - Unless otherwise stated, requests to update read-only attributes MUST be
   silently ignored by servers, even if the contents of those attributes are
   invalid.
-- <a id="read-only-changed"></a>Unless otherwise stated, server managed changes
-  to read-only attributes MUST NOT be treated the same as user initiated
-  changes to non-read-only attributes with respect to updating attributes such
-  as `modifiedat` and `epoch`. In other words, as these read-only attributes
-  are changed, the entity MUST NOT be considered "updated".
+- <a id="read-only-changed"></a>Most, but not all, server managed read-only
+  attribute changes will not result in the entity being consider "changed". In
+  other words, in those cases the `modifiedat` and `epoch` attributes MUST NOT
+  change, and an [`updated` event](events.md) MUST NOT be generated for the
+  owning entity. For example: [`isdefault`](#isdefault-attribute) for a
+  Version will be modified when the default Version of a Resource changed, but
+  neither the old or new default Version will be considered "changed". This
+  is the default behavior for server managed read-only attributes.
+
+  However, there are some server managed read-only attributes that would
+  result in the owning entity being "changed". For example, if a Version's
+  [`formatvalidated`](#formatvalidated-attribute) attribute were to change due
+  to some change in the server's implementation, then that Version would be
+  considered "changed" and its `epoch` and `modifiedat` attributes would
+  change. These attributes will be identified in their definitions.
 
 #### Extensions
 
@@ -3520,6 +3530,9 @@ the [`compatibility`](#compatibility-attribute) conformance checks, if
     `true` and the Version's `format` attribute is present.
   - MUST NOT be present if the Resource model's `validateformat` attribute is
     `false` or the Version's `format` attribute is absent.
+  - Despite being read-only, if this attribute's value changes then the owning
+    Version MUST be considered "changed" for the interaction and its `epoch`
+    and `modifiedat` values MUST be updated accordingly.
 
 #### `formatvalidatedreason` Attribute
 - Type: String
@@ -3535,6 +3548,9 @@ the [`compatibility`](#compatibility-attribute) conformance checks, if
     present with a value of `false`.
   - MUST NOT be present when [`formatvalidated`](#formatvalidated-attribute) is
     absent or has a value of `true`.
+  - Despite being read-only, if this attribute's value changes then the owning
+    Version MUST be considered "changed" for the interaction and its `epoch`
+    and `modifiedat` values MUST be updated accordingly.
 
 #### `compatibilityvalidated` Attribute
 - Type: Boolean
@@ -3590,6 +3606,9 @@ the [`compatibility`](#compatibility-attribute) conformance checks, if
   - MUST NOT be present if the Resource model's `validatecompatibility`
     attribute is `false`, or the Version's `format` value is absent, or the
     Resource's `meta.compatibility` attribute is absent.
+  - Despite being read-only, if this attribute's value changes then the owning
+    Version MUST be considered "changed" for the interaction and its `epoch`
+    and `modifiedat` values MUST be updated accordingly.
 
 #### `compatibilityvalidatedreason` Attribute
 - Type: String
@@ -3608,6 +3627,9 @@ the [`compatibility`](#compatibility-attribute) conformance checks, if
   - MUST NOT be present when
    [`compatibilityvalidated`](#compatibilityvalidated-attribute) is
     absent or has a value of `true`.
+  - Despite being read-only, if this attribute's value changes then the owning
+    Version MUST be considered "changed" for the interaction and its `epoch`
+    and `modifiedat` values MUST be updated accordingly.
 
 #### `<RESOURCE>url` Attribute
 - Type: URI
