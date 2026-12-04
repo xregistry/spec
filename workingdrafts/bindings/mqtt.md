@@ -20,6 +20,28 @@ defines a separate MQTT API.
 
 **Status:** Unreleased working draft using xRegistry Core Version 1.0-rc4.
 
+## Table of Contents
+
+- [Scope and Terminology](#scope-and-terminology)
+- [Advertisement](#advertisement)
+- [MQTT PUBLISH Properties](#mqtt-publish-properties)
+  - [Reply Status](#reply-status)
+- [Request Topics and Validation](#request-topics-and-validation)
+- [Reply Payload](#reply-payload)
+- [Result Provenance](#result-provenance)
+- [Document Bytes](#document-bytes)
+- [Read Examples](#read-examples)
+- [Security and Conformance](#security-and-conformance)
+- [Registry Events](#registry-events)
+- [Downstream Deployment](#downstream-deployment)
+- [Annex A: Correspondence to the xRegistry HTTP Binding (normative)](#annex-a-correspondence-to-the-xregistry-http-binding-normative)
+  - [A.1. Requests and Targets](#a1-requests-and-targets)
+  - [A.2. Inputs and Results](#a2-inputs-and-results)
+    - [Navigation URIs](#navigation-uris)
+  - [A.3. Request Flags](#a3-request-flags)
+  - [A.4. Collection Pagination](#a4-collection-pagination)
+- [References](#references)
+
 ## Scope and Terminology
 
 The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
