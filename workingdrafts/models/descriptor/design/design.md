@@ -51,7 +51,20 @@ inputs. Epochs, lineage and default-Version selection retain Core semantics.
 publication policy prevents historical reassignment after deletion or
 simultaneous updates.
 
-## 4. Publication and replay
+## 4. Identifiers from other systems
+
+An entity often has identifiers from several systems: a serial number, a
+site asset tag, a provisioning service's device ID. Finding the Descriptor
+for one of them is a Registry query, so `identifiers` is Registry metadata
+beside `entityid`. One attribute per identifier system would not work:
+attribute names allow only lowercase letters, digits and underscores, up to
+63 characters, so they cannot carry the URI that names the system, and the
+set of systems is open. An array of `scheme` and `value` pairs keeps each
+value with its system, allows several values from one system, and lets one
+filter expression search all of them. Classes and dictionary entries apply
+to many entities, so they stay with the entity's model and `entitytype`.
+
+## 5. Publication and replay
 
 A Publisher makes REQUIRED representations available before releasing a
 Descriptor for use. Once published, processing-significant metadata at
@@ -67,14 +80,14 @@ Metadata writes follow Core replacement and PATCH rules. A PATCH that
 supplies a new `thingdescription` replaces the property rather than merging
 its members. A root `null` follows Core deletion or reset semantics.
 
-## 5. Linked representations
+## 6. Linked representations
 
 One GET returns the properties the Consumer needs to identify its inputs.
 The Consumer retrieves only the linked representations its profile requires
 and applies its access policy to each. Reading the Descriptor does not
 grant access to its links or establish that their contents are unchanged.
 
-## 6. Ownership and limits
+## 7. Ownership and limits
 
 CloudEvents owns the common selection/failure contract, portable schema
 and property definitions. Profiles define source/subject interpretation,

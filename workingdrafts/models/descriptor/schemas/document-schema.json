@@ -72,6 +72,28 @@
             "type": "string",
             "format": "uri-reference",
             "description": "Type URI with a scheme; ontology fragments permitted; requires entityid"
+          },
+          "identifiers": {
+            "type": "array",
+            "description": "Identifiers that other systems assign to the entity named by entityid; requires entityid",
+            "items": {
+              "type": "object",
+              "properties": {
+                "scheme": {
+                  "type": "string",
+                  "format": "uri-reference",
+                  "description": "Absolute URI naming the system or namespace that assigns value and defines its scope"
+                },
+                "value": {
+                  "type": "string",
+                  "description": "Identifier assigned under scheme; compared exactly"
+                }
+              },
+              "required": [
+                "scheme",
+                "value"
+              ]
+            }
           }
         }
       },
@@ -132,6 +154,28 @@
             "type": "string",
             "format": "uri-reference",
             "description": "Type URI with a scheme; ontology fragments permitted; requires entityid"
+          },
+          "identifiers": {
+            "type": "array",
+            "description": "Identifiers that other systems assign to the entity named by entityid; requires entityid",
+            "items": {
+              "type": "object",
+              "properties": {
+                "scheme": {
+                  "type": "string",
+                  "format": "uri-reference",
+                  "description": "Absolute URI naming the system or namespace that assigns value and defines its scope"
+                },
+                "value": {
+                  "type": "string",
+                  "description": "Identifier assigned under scheme; compared exactly"
+                }
+              },
+              "required": [
+                "scheme",
+                "value"
+              ]
+            }
           },
           "versionsurl": {
             "type": "string",

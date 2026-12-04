@@ -19,6 +19,42 @@
   "additionalProperties": false,
   "definitions": {
     "Descriptorgroups": {
+      "DescriptorIdentifiersItem": {
+        "type": "object",
+        "properties": {
+          "scheme": {
+            "type": "uri",
+            "description": "Absolute URI naming the system or namespace that assigns value and defines its scope"
+          },
+          "value": {
+            "type": "string",
+            "description": "Identifier assigned under scheme; compared exactly"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "scheme",
+          "value"
+        ]
+      },
+      "DescriptorVersionIdentifiersItem": {
+        "type": "object",
+        "properties": {
+          "scheme": {
+            "type": "uri",
+            "description": "Absolute URI naming the system or namespace that assigns value and defines its scope"
+          },
+          "value": {
+            "type": "string",
+            "description": "Identifier assigned under scheme; compared exactly"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "scheme",
+          "value"
+        ]
+      },
       "DescriptorVersion": {
         "type": "object",
         "properties": {
@@ -75,6 +111,15 @@
           "entitytype": {
             "type": "uri",
             "description": "Type URI with a scheme; ontology fragments permitted; requires entityid"
+          },
+          "identifiers": {
+            "type": "array",
+            "items": {
+              "type": {
+                "$ref": "#/definitions/Descriptorgroups/DescriptorVersionIdentifiersItem"
+              }
+            },
+            "description": "Identifiers that other systems assign to the entity named by entityid; requires entityid"
           }
         },
         "additionalProperties": true
@@ -131,6 +176,15 @@
           "entitytype": {
             "type": "uri",
             "description": "Type URI with a scheme; ontology fragments permitted; requires entityid"
+          },
+          "identifiers": {
+            "type": "array",
+            "items": {
+              "type": {
+                "$ref": "#/definitions/Descriptorgroups/DescriptorIdentifiersItem"
+              }
+            },
+            "description": "Identifiers that other systems assign to the entity named by entityid; requires entityid"
           },
           "meta": {
             "type": "object",

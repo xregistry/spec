@@ -9,6 +9,7 @@
 <!-- words: opcuapublisherid opcuadatasetwriterid opcuadatasetwritername -->
 <!-- words: UInt16 affordanceselector processData thingmodel -->
 <!-- words: descriptorurl ETags OpenUSD -->
+<!-- words: ECLASS IEC ANDed -->
 
 ## Abstract
 
@@ -31,7 +32,8 @@ writes, publication and Version management.
   - [4.2. Descriptor Resources](#42-descriptor-resources)
   - [4.3. Descriptor Properties](#43-descriptor-properties)
   - [4.4. `entityid` and `entitytype` Attributes](#44-entityid-and-entitytype-attributes)
-  - [4.5. Core Property Semantics](#45-core-property-semantics)
+  - [4.5. `identifiers` Attribute](#45-identifiers-attribute)
+  - [4.6. Core Property Semantics](#46-core-property-semantics)
 - [5. Retrieval and Publication](#5-retrieval-and-publication)
   - [5.1. Ordinary Retrieval](#51-ordinary-retrieval)
   - [5.2. Writes and Null Values](#52-writes-and-null-values)
@@ -78,8 +80,9 @@ described in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
 | Consumer | A client that retrieves a Descriptor or uses its properties. |
 | Processing Descriptor | A Descriptor selected by a message binding to supply processing inputs. |
 
-In pseudo-JSON, `?` denotes an OPTIONAL attribute and `*` permits zero or more
-map entries. Ellipses denote omissions. Concrete `json` examples are valid
+In pseudo-JSON, `?` denotes an OPTIONAL attribute, `*` permits zero or more
+map entries, and `+` denotes one or more array items. Ellipses denote
+omissions. Concrete `json` examples are valid
 JSON. Core's extension support, omission, validation and resource limits
 apply to metadata writes.
 
@@ -112,6 +115,7 @@ The Resource includes its default Version's portable fields.
           "versionid": "<STRING>",
           "entityid": "<URI>", ?
           "entitytype": "<URI>", ?
+          "identifiers": [ { "scheme": "<URI>", "value": "<STRING>" } + ], ?
           # Extension-owned properties appear at this level.
           "metaurl": "<URL>",
           "meta": { ... }, ?
@@ -171,7 +175,6 @@ and other applicable extensions define their values. For example:
 | --- | --- |
 | `schema`, `endpoint`, `opcua` | One object per property. |
 | `thingdescription`, `thingmodel`, `usdasset` | An object whose members are named objects. |
-| `identifiers` | An array of objects with `scheme` and `value` members. |
 
 Other extensions can define values of any JSON type, including scalars such
 as `age: 18`. This model defines no wrapper or class discriminator.
@@ -217,7 +220,38 @@ The Publisher MUST NOT repurpose a published Resource URL for another
 entity, including after deletion. Updating the sole Version or every
 retained Version together does not bypass this history rule.
 
-### 4.5. Core Property Semantics
+### 4.5. `identifiers` Attribute
+
+`identifiers` is OPTIONAL xRegistry metadata that lists identifiers other
+systems assign to the entity named by `entityid`, such as a serial number,
+a site asset tag or a device ID issued by a provisioning service. It
+requires a non-null `entityid`.
+
+When present, `identifiers` MUST be a non-empty array. Each item MUST be an
+object with exactly these two members:
+
+| Member | Meaning |
+| --- | --- |
+| `scheme` | REQUIRED. An absolute URI that names the system or namespace that assigns `value` and defines its scope. |
+| `value` | REQUIRED. The non-empty identifier assigned under `scheme`, as a string even when it contains only digits. |
+
+Two items match only if both `scheme` and `value` match exactly.
+Publishers and Consumers MUST NOT normalize either string, including by
+changing case or percent-encoding. An array MUST NOT contain two matching
+items.
+
+Each item MUST identify the described entity itself. A class or dictionary
+entry that can apply to many entities, such as an ECLASS or IEC Common Data
+Dictionary class, is not an identifier. The entity's model and
+`entitytype` describe its classes.
+
+The Registry does not enforce uniqueness across Descriptors. Publishers
+SHOULD NOT publish a matching item for different `entityid` values.
+`identifiers` does not authenticate the entity or establish ownership.
+A published Version keeps its `identifiers`; a change requires a new
+Version (see [Section 5.3](#53-publication-and-identity-stability)).
+
+### 4.6. Core Property Semantics
 
 Core `epoch`, `createdat`, `modifiedat`, `ancestorid`, `self`, `xid`,
 default-Version selection and other bookkeeping describe the Registry
@@ -248,8 +282,8 @@ or bundle negotiation.
 
 For catalog discovery on a server that supports the [HTTP `filter`
 flag][HTTP filter], the following requests search the `devices` Group in
-the [sample](samples/descriptor.json). The first looks up a Descriptor by
-`entityid`; the second looks for a Descriptor with a matching asset `url`.
+the [sample](samples/descriptor.json) by `entityid`, by asset `url`, and
+by an identifier from another system, respectively.
 
 ```http
 GET /descriptorgroups/devices/descriptors?filter=entityid=urn%3Aexample%3Aasset%3Apump7 HTTP/1.1
@@ -263,17 +297,28 @@ Host: registry.example
 Accept: application/json
 ```
 
+```http
+GET /descriptorgroups/devices/descriptors?filter=identifiers[*].value=PUMP-007 HTTP/1.1
+Host: registry.example
+Accept: application/json
+```
+
 These queries filter the default Version fields exposed in Resource metadata,
 not the `/meta` entity or all retained Versions. With the sample's Version `1`
-as the default, both responses include the `pump7` Descriptor, and the URL
+as the default, all three responses include the `pump7` Descriptor. The URL
 filter matches `usdasset.geometry.url`. The `*` in `usdasset.*.url` searches
-across asset names; the response contains matching Descriptors, not assets.
+across asset names, and `[*]` matches any array item. The responses contain
+matching Descriptors, not the matched assets or identifier items.
 
-Core filters compare URI and URL values without regard to case and support
+Core filters compare strings, URIs and URLs without regard to case and support
 `*` wildcards in filter values. For a literal `*` in a value, escape it as `\*`
 before URL encoding (`%5C%2A` in the request). Compare each returned
-`entityid` or asset `url` to the sought value exactly, without normalization.
-Neither lookup establishes uniqueness, so do not select the first result.
+`entityid`, asset `url`, or identifier pair to the sought value exactly,
+without normalization. Filters combined with AND apply to the whole
+Descriptor, so `identifiers[*].scheme` and `identifiers[*].value` can match
+different items. Before using a result, verify that both strings match in
+one returned item. No lookup establishes uniqueness, so do not select the
+first result.
 A linked URL is a retrieval location, not an entity identifier.
 
 To search retained Versions of a known Descriptor, apply the filter to its
