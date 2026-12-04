@@ -119,15 +119,10 @@ exposed as events. These changes could be the result of an end-user interaction
 with the Registry, or due to some other (possibly internal) processing of
 the Registry data.
 
-A single interaction with the Registry MAY result in multiple events; however,
-within the scope of one interaction (see [`txid`](#txid)), the
-following constraints apply:
-- At most one `created`, `updated` or `deleted` event MUST be generated
-  per entity.
-- If the interaction involved more than one of those actions, then the single
-  event generated MUST be chosen in the following order of precedence:
-  `deleted`, `created`, `updated`.
-- Only one event with the same `action` and `xid` combination MUST be generated.
+If an entity is created in an interaction, and then modified due to some other
+processing within the same interaction, just a single `created` event MUST be
+generated, not an additional `updated` event. For example, creating a Resource
+with multiple Versions via a single `PUT` yields just one event (`created`).
 
 The following sections specify the payload attributes defined for xRegistry
 events. Implementations MAY define additional attributes.
