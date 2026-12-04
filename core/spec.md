@@ -6,7 +6,7 @@
 <!-- words: matchversions excludeall -->
 <!-- words: myarray myobject txid -->
 <!-- words: href schemaregistry missingschema webpage -->
-<!-- words: documenturl -->
+<!-- words: bnvsba documenturl -->
 
 ## Abstract
 
@@ -1095,15 +1095,16 @@ of the existing entity. Then the existing entity would be deleted.
 ##### `self` Attribute
 
 - Type: URL
-- Description: A server-generated unique URL referencing the current entity.
-  - Each entity in the Registry MUST have a unique `self` URL value that
-    locates the entity in the Registry hierarchy and from where the entity can
-    be retrieved.
+- Description: A server-generated URL referencing the current entity.
+  - In API view, each entity in the Registry MUST have a unique `self` URL
+    value that locates the entity in the Registry hierarchy and from where the
+    entity can be retrieved.
   - When specified as an absolute URL, it MUST be based on the URL of the
     Registry root appended with the hierarchy path of the Registry
     entities/collections leading to the entity (its `xid` value).
-  - When specified as a relative URL, it MUST end with the entity's `xid`
-    value.
+  - When specified as a relative URL other than a document-view fragment
+    pointer, it MUST end with the entity's `xid` value. Document-view fragment
+    pointers are response-local and are not subject to this suffix requirement.
 
 - API View Constraints:
   - REQUIRED.
@@ -1121,7 +1122,8 @@ of the existing entity. Then the existing entity would be deleted.
 
 - Document View Constraints:
   - REQUIRED.
-  - MUST be immutable.
+  - Its value MAY differ between responses with different document roots;
+    however, its effective value MUST be immutable.
   - MUST be a relative URL of the form `#JSON-POINTER` where the `JSON-POINTER`
     locates this entity within the current document. See [Doc Flag](#doc-flag)
     for more information.
@@ -1992,7 +1994,7 @@ The following defines the specification-defined capabilities:
   character at that location in the string. Similar to a `.*` in regular
   expressions.
 
-  An error
+  When configuring this capability, an error
   ([capability_error](#capability_error)) MUST be generated if a specified
   key/format isn't in Capabilities `formats` list or the compatibility rule
   specified is not supported for that `format` (i.e. that combination of
@@ -3095,16 +3097,31 @@ and the following Meta-level attributes:
   relationship between the Resource's Versions and the server MUST NOT perform
   any `compatibility` checking.
 
+  A stored value is a compatibility claim, not a statement that the server has
+  verified it. The per-Version
+  [`compatibilityvalidated`](#compatibilityvalidated-attribute) attribute
+  reports whether the applicable checks were performed successfully.
+
 - Constraints:
   - OPTIONAL.
-  - If present, MUST be a case-insensitive non-empty value from the Registry's
+  - If present, MUST be a case-insensitive non-empty string.
+  - The Registry's
     [`capabilities.compatibilities`](#compatibilities-capability) values
-    for the set of `format` values used by the Versions of the Resource.
-  - When changing the value of this attribute, it MUST be applied to all
-    Versions of the Resource, and an error
-    ([compatibility_violation](#compatibility_violation)) MUST be generated
-    if any Version can not conform to the requirements of the specified
-    compatibility value.
+    describe which format/compatibility checks are available. When
+    `validatecompatibility` is `true` and a Version has a `format`, the server
+    MUST reject the request if `strictvalidation` is `true` and an applicable
+    compatibility check cannot be performed for a reason listed in the
+    [`compatibilityvalidated`](#compatibilityvalidated-attribute) rules.
+    If `strictvalidation` is `false`, those conditions require an unchecked
+    result with a reason instead.
+    When `validatecompatibility` is `false`, the server MUST NOT perform
+    compatibility checks, and `compatibilityvalidated` and
+    `compatibilityvalidatedreason` MUST be absent.
+  - When changing this attribute, the new claim applies to all Versions of
+    the Resource. Its enabled checks MUST be evaluated for all applicable
+    Versions, not only changed Versions. An actual failed check MUST generate
+    an error ([compatibility_violation](#compatibility_violation)) and reject
+    the entire operation, regardless of `strictvalidation`.
 
 #### `defaultversionid` Attribute
 - Type: String
@@ -3643,14 +3660,18 @@ the [`compatibility`](#compatibility-attribute) conformance checks, if
   - MUST NOT be present if the Resource type's
     [`hasdocument` aspect](./model.md#groupsstringresourcesstringhasdocument)
     is set to `false`.
+  - MUST NOT be used to represent a non-empty document as the JSON value
+    `null`. Instead, `<RESOURCE>base64` MUST carry the original document bytes
+    so that a subsequent request does not interpret the document as empty.
+    This constraint applies even when a `json` mapping selects the
+    representation, and does not require the `binary` flag.
 
 #### `<RESOURCE>base64` Attribute
 - Type: String
 - Description: This attribute is a base64 encoding of the corresponding
-  Version's domain-specific document. If the Version's document (which is
-  stored as an array of bytes) is not conformant with the format being used
-  to serialize the Version (e.g. as a JSON value), then this attribute MUST be
-  used instead of the `<RESOURCE>` attribute.
+  Version's domain-specific document. If the document cannot be represented
+  using `<RESOURCE>` under the representation rules above, then
+  this attribute MUST be used instead.
 
 - Constraints:
   - If the Version's document is to be serialized and it is not empty,
@@ -3662,6 +3683,21 @@ the [`compatibility`](#compatibility-attribute) conformance checks, if
   - MUST NOT be present if the Resource type's
     [`hasdocument` aspect](./model.md#groupsstringresourcesstringhasdocument)
     is set to `false`.
+
+For example, the four document bytes `null` can be supplied through the
+document view or a non-null `<RESOURCE>base64` value. For a `file` Resource,
+the following metadata document field carries those bytes:
+
+```json
+{
+  "filebase64": "bnVsbA=="
+}
+```
+
+An explicit `"file": null` in a request still requests an empty document, as
+defined in [`<RESOURCE>*` Attribute Processing](#resource-attribute-processing).
+A JSON string whose contents are `null` has the JSON value `"null"`, not
+`null`, so this exception does not apply to it.
 
 #### `documenturl` Attribute
 - Type: URI
