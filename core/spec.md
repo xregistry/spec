@@ -3107,13 +3107,16 @@ and the following Meta-level attributes:
   - If present, MUST be a case-insensitive non-empty string.
   - The Registry's
     [`capabilities.compatibilities`](#compatibilities-capability) values
-    describe which format/compatibility checks are available. Lack of an
-    applicable checker MUST NOT by itself reject a model-permitted claim
-    when compatibility checking is disabled or `strictvalidation` is `false`.
-    An enabled applicable check that is unavailable MUST follow the existing
-    [`compatibilityvalidated`](#compatibilityvalidated-attribute) rules for
-    strict rejection or an unchecked result with an explanation. Validation
-    status and reason attributes MUST follow their existing presence rules.
+    describe which format/compatibility checks are available. When
+    `validatecompatibility` is `true` and a Version has a `format`, the server
+    MUST reject the request if `strictvalidation` is `true` and an applicable
+    compatibility check cannot be performed for a reason listed in the
+    [`compatibilityvalidated`](#compatibilityvalidated-attribute) rules.
+    If `strictvalidation` is `false`, those conditions require an unchecked
+    result with a reason instead.
+    When `validatecompatibility` is `false`, the server MUST NOT perform
+    compatibility checks, and `compatibilityvalidated` and
+    `compatibilityvalidatedreason` MUST be absent.
   - When changing this attribute, the new claim applies to all Versions of
     the Resource. Its enabled checks MUST be evaluated for all applicable
     Versions, not only changed Versions. An actual failed check MUST generate
