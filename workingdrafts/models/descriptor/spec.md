@@ -9,7 +9,7 @@
 <!-- words: opcuapublisherid opcuadatasetwriterid opcuadatasetwritername -->
 <!-- words: UInt16 affordanceselector processData thingmodel -->
 <!-- words: descriptorurl ETags OpenUSD -->
-<!-- words: ECLASS IEC ANDed -->
+<!-- words: ECLASS IEC namespace opc ua -->
 
 ## Abstract
 
@@ -80,11 +80,12 @@ described in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
 | Publisher | A client that stores and publishes Descriptors and makes their REQUIRED representations available. |
 | Consumer | A client that retrieves a Descriptor or uses its properties. |
 | Processing Descriptor | A Descriptor selected by a message binding to supply processing inputs. |
+| Publication profile | The rules that Producers and Consumers use for an event stream, as defined by the applicable CloudEvents extension. They select named objects in Descriptor properties and can declare that `source` identifies the described entity. |
 
 In pseudo-JSON, `?` denotes an OPTIONAL attribute, `*` permits zero or more
 map entries, and `+` denotes one or more array items. Ellipses denote
-omissions. Concrete `json` examples are valid
-JSON. Core's extension support, omission, validation and resource limits
+omissions. Concrete `json` examples are valid JSON. Core's extension
+support, omission, validation and resource limits
 apply to metadata writes.
 
 ## 3. Descriptor Registry Model

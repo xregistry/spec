@@ -1,6 +1,6 @@
 # Descriptor Registry - Design
 
-<!-- words: describedby entityid GenericRecord -->
+<!-- words: describedby entityid entitytype GenericRecord -->
 <!-- words: OpenUSD opc ua opcua thingdescription -->
 <!-- words: hasdocument matchversions -->
 
@@ -29,8 +29,8 @@ because several actors use them.
 
 An extension defines its property at the root and chooses the shape that
 fits its inputs. The telemetry example needs one writer identity, so
-`opcua` is a single object. A Descriptor can
-describe several Things, so `thingdescription` is keyed by name. Profiles
+`opcua` is a single object. A Descriptor can describe several Things, so
+`thingdescription` is keyed by name. Profiles
 define selection where needed; the Registry does not select for them.
 
 ## 3. Native metadata rather than a stored document
