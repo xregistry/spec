@@ -115,30 +115,12 @@ makeschema: loadpython
 	@python tools/schema-generator.py --type json-structure --schema-id https://xregistry.io/xreg/xregistryspecs/cloudevents-v1/schemas/document-schema.struct.json --schema-name CloudEventsRegistryDocument --output cloudevents/schemas/document-schema.struct.json endpoint/model.json message/model.json schema/model.json
 	@python tools/schema-generator.py --type avro-schema --output cloudevents/schemas/document-schema.avsc endpoint/model.json message/model.json schema/model.json
 	@python tools/schema-generator.py --type openapi --output cloudevents/schemas/openapi.json endpoint/model.json message/model.json schema/model.json
-	@python tools/schema-generator.py --type json-schema --schema-id https://xregistry.io/workingdrafts/models/registry/schemas/document-schema.json --output workingdrafts/models/registry/schemas/document-schema.json workingdrafts/models/registry/model.json
-	@python tools/schema-generator.py --type json-structure --schema-id https://xregistry.io/workingdrafts/models/registry/schemas/document-schema.struct.json --schema-name RegistryOfRegistriesDocument --output workingdrafts/models/registry/schemas/document-schema.struct.json workingdrafts/models/registry/model.json
-	@python tools/schema-generator.py --type avro-schema --output workingdrafts/models/registry/schemas/document-schema.avsc workingdrafts/models/registry/model.json
-	@python tools/schema-generator.py --type openapi --output workingdrafts/models/registry/schemas/openapi.json workingdrafts/models/registry/model.json
-	@python tools/schema-generator.py --type json-schema --schema-id https://xregistry.io/workingdrafts/models/openusd/schemas/document-schema.json --output workingdrafts/models/openusd/schemas/document-schema.json workingdrafts/models/openusd/model.json
-	@python tools/schema-generator.py --type json-structure --schema-id https://xregistry.io/workingdrafts/models/openusd/schemas/document-schema.struct.json --schema-name OpenUsdRegistryDocument --output workingdrafts/models/openusd/schemas/document-schema.struct.json workingdrafts/models/openusd/model.json
-	@python tools/schema-generator.py --type avro-schema --output workingdrafts/models/openusd/schemas/document-schema.avsc workingdrafts/models/openusd/model.json
-	@python tools/schema-generator.py --type openapi --output workingdrafts/models/openusd/schemas/openapi.json workingdrafts/models/openusd/model.json
-	@python tools/schema-generator.py --type json-schema --schema-id https://xregistry.io/workingdrafts/models/wot/schemas/document-schema.json --output workingdrafts/models/wot/schemas/document-schema.json workingdrafts/models/wot/model.json
-	@python tools/schema-generator.py --type json-structure --schema-id https://xregistry.io/workingdrafts/models/wot/schemas/document-schema.struct.json --schema-name WoTRegistryDocument --output workingdrafts/models/wot/schemas/document-schema.struct.json workingdrafts/models/wot/model.json
-	@python tools/schema-generator.py --type avro-schema --output workingdrafts/models/wot/schemas/document-schema.avsc workingdrafts/models/wot/model.json
-	@python tools/schema-generator.py --type openapi --output workingdrafts/models/wot/schemas/openapi.json workingdrafts/models/wot/model.json
-	@python tools/schema-generator.py --type json-schema --schema-id https://xregistry.io/workingdrafts/models/wot/schemas/incremental/document-schema.json --output workingdrafts/models/wot/schemas/incremental/document-schema.json workingdrafts/models/wot/model-incremental.json
-	@python tools/schema-generator.py --type json-structure --schema-id https://xregistry.io/workingdrafts/models/wot/schemas/incremental/document-schema.struct.json --schema-name WoTIncrementalRegistryDocument --output workingdrafts/models/wot/schemas/incremental/document-schema.struct.json workingdrafts/models/wot/model-incremental.json
-	@python tools/schema-generator.py --type avro-schema --output workingdrafts/models/wot/schemas/incremental/document-schema.avsc workingdrafts/models/wot/model-incremental.json
-	@python tools/schema-generator.py --type openapi --output workingdrafts/models/wot/schemas/incremental/openapi.json workingdrafts/models/wot/model-incremental.json
-	@python tools/schema-generator.py --type json-schema --schema-id https://xregistry.io/workingdrafts/publication/schemas/document-schema.json --output workingdrafts/publication/schemas/document-schema.json workingdrafts/publication/model.json
-	@python tools/schema-generator.py --type json-structure --schema-id https://xregistry.io/workingdrafts/publication/schemas/document-schema.struct.json --schema-name PublicationRegistryDocument --output workingdrafts/publication/schemas/document-schema.struct.json workingdrafts/publication/model.json
-	@python tools/schema-generator.py --type avro-schema --output workingdrafts/publication/schemas/document-schema.avsc workingdrafts/publication/model.json
-	@python tools/schema-generator.py --type openapi --output workingdrafts/publication/schemas/openapi.json workingdrafts/publication/model.json
+	@python workingdrafts/tools/generate_schemas.py
 	@echo
 
 docker:
-	@# Trust only the checkout mounted from the host for this verification run.
+	@# The container runs as root, but the mounted checkout is owned by the host user.
+	@# Limit Git's ownership exception to this checkout and container invocation.
 	@docker run -t -v $(PWD):/tmp/spec -w /tmp/spec \
 	    -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory \
 	    -e GIT_CONFIG_VALUE_0=/tmp/spec python:3.11 \

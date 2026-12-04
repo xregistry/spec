@@ -35,10 +35,13 @@ Python command directly. For example:
 python tools\schema-generator.py --type avro-schema --output workingdrafts\publication\schemas\document-schema.avsc workingdrafts\publication\model.json
 ```
 
-The Makefile supplies the JSON Schema and JSON Structure identifiers and
-root type names. Generated files use two-space indentation and no final
-newline. Output line endings follow the host platform; repository schema
-files use LF. Git's [text rules](../../.gitattributes) normalize these schema
+The [working-draft generation script](generate_schemas.py) discovers
+`model.json` and `model-<profile>.json` files under `workingdrafts`.
+It writes to `schemas/` or `schemas/<profile>/` next to the model and
+supplies the schema identifiers and JSON Structure root type names.
+Generated files use two-space indentation and no final newline.
+Output line endings follow the host platform; repository schema files
+use LF. Git's [text rules](../../.gitattributes) normalize these schema
 files to LF. For direct byte comparisons of generated Windows files, compare
 with LF line endings and no added final newline. The parsed-content checks
 below do not enforce that formatting. Regenerate definitions rather than

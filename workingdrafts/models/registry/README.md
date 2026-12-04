@@ -1,6 +1,6 @@
 # Registry-of-Registries Service - Version 1.0-rc1
 
-<!-- words: federationprofiles pytest readme registrytypes website weburl workingdrafts xregurl -->
+<!-- words: federationprofiles powershell pytest readme registrytypes website weburl workingdrafts xregurl -->
 
 **Status:** Unreleased working draft using xRegistry Core 1.0-rc4. This
 domain is not part of a released xRegistry specification.

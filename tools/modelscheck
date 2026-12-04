@@ -64,14 +64,11 @@ for fn in `find . -name \*model.json`; do
     if [[ "$list" != "" ]]; then
         echo "  # Deleting group instances: $list"
         $XR delete $list
-        echo "  # Deleting group models: $list"
-        $XR model group delete $list
     fi
 
-    # Registry attributes also belong to the loaded model. Restart the
-    # in-memory backend so they cannot leak into the next model's Registry.
-    docker restart xrserver > /dev/null
-    while ! curl --silent --fail $XR_SERVER > /dev/null; do sleep .1; done
+    # Replace the Registry to clear its attribute values as well as its model.
+    echo "  # Resetting Registry metadata and model"
+    $XR update / --replace -d '{"modelsource":{}}'
 
 echo
 done

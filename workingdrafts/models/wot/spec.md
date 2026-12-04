@@ -25,6 +25,8 @@
 <!-- words: curated observedat observerid sourcekey -->
 <!-- words: modelname -->
 <!-- words: originversion -->
+<!-- words: datatypedefinitions opcfoundation originregistry sourcedigest -->
+<!-- words: strictvalidation subthing validatecompatibility wotproj -->
 
 ## Abstract
 

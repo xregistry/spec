@@ -5,6 +5,7 @@
 <!-- words: createresource failover inspectstage inspecttarget matchversions -->
 <!-- words: namespace reserialization workflow -->
 <!-- words: py sequencediagram standalone weburl xregurl -->
+<!-- words: opc opcua ua -->
 
 This guide explains the design behind the
 [Federation specification](../spec.md). It builds on the

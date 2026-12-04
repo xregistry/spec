@@ -1,7 +1,7 @@
 # WoT Registry Resolution Vectors
 
 <!-- words: allowprerelease contentdigest minversion prereleases py pytest submodel typelinks versionorigin workingdrafts wotid -->
-<!-- words: standalone -->
+<!-- words: floorterm standalone subthing targetkind -->
 
 The checker runs the reference implementation on 33 representative version
 assignment and reference resolution cases from [vectors.json](vectors.json).

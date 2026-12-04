@@ -1,7 +1,7 @@
 # Federation Example Source
 
 <!-- words: dockerfile exampleformat jsonschema opc oras powershell py pytest -->
-<!-- words: reparse resolvedmodelsource symlink ua walkthrough wot -->
+<!-- words: opcua reparse resolvedmodelsource symlink ua walkthrough workingdrafts wot -->
 
 The federation and binding examples share the Registry content in
 [`examples.json`](examples.json). The

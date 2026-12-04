@@ -1,7 +1,7 @@
 # Registry-of-Registries Examples
 
 <!-- words: federationprofiles registrytypes weburl xregurl -->
-<!-- words: namespace nsu opc opcua readme ua website -->
+<!-- words: namespace nsu opc opcua readme registryroot ua website -->
 <!-- words: compatibilityvalidated formatvalidated -->
 <!-- words: federationerror publicschemas py -->
 

@@ -67,6 +67,12 @@
 <!-- words: typedaccess unauthored xrefs resourcecollectiontype -->
 <!-- words: browsable filetypes hascomponent -->
 <!-- words: referencetypes -->
+<!-- words: applychanges capabilitiessnapshot closedocument deprecationdatatype -->
+<!-- words: extensionobject metacompatibility metadataresource metadefaultversionsticky -->
+<!-- words: metadeprecated metareadonly metaxref nativedocuments nativeregistryaccesstype -->
+<!-- words: nativesnapshots nativewrite opendocument originregistry readdocument readdocumentpart -->
+<!-- words: registrycapabilitiessnapshotdatatype registrynullvaluedatatype -->
+<!-- words: registryvaluedatatype stringify uristring writedocument -->
 
 ## Abstract
 

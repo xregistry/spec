@@ -6,6 +6,10 @@
 <!-- words: compatibilityline lockfile marcschier opcfoundation unversioned -->
 <!-- words: workflow workflows -->
 <!-- words: href namespace nodeids opc workaround iri -->
+<!-- words: affordance datatypedefinitions edgeindex manifestdigest originregistry -->
+<!-- words: publicationcontext sourcedigest wotdependencydatatype wotdocumenttype wotproj -->
+<!-- words: wotpublicationcontextdatatype wotrefreshoptionsdatatype wotrefreshsummarydatatype -->
+<!-- words: wotregistrytype wotresolveddependencytargetdatatype wotversionprofileenum -->
 
 The [WoT Registry specification](../../models/wot/spec.md#55-incremental-profile)
 defines the incremental versioning profile. This document explains the design

@@ -1,6 +1,6 @@
 # Working Drafts
 
-<!-- words: mqtt opc openusd ua wot -->
+<!-- words: mqtt opc opcua openusd ua wot -->
 
 These drafts are not part of a released xRegistry specification.
 

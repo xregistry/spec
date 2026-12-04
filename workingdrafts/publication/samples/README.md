@@ -2,7 +2,7 @@
 
 <!-- words: cas jsonld py pytest readme workingdrafts -->
 <!-- words: deepcopy hashlib hexdigest pathlib publicationerror viewversion walkthrough -->
-<!-- words: opcua versiondocuments -->
+<!-- words: opcua ua versiondocuments -->
 
 Use these examples to check the domain-independent
 [publication contract](../spec.md) without network I/O. The authored
