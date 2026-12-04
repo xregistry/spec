@@ -1,0 +1,62 @@
+{
+  "descriptorgroups": {
+    "devices": {
+      "descriptorgroupid": "devices",
+      "descriptors": {
+        "pump7": {
+          "descriptorid": "pump7",
+          "versionid": "1",
+          "entityid": "urn:example:asset:pump7",
+          "entitytype": "https://models.example/classes/device",
+          "thingdescription": {
+            "pump7": {
+              "url": "https://registry.example/thingdescriptiongroups/factory/thingdescriptions/pump7/versions/3.0.0"
+            }
+          },
+          "usdasset": {
+            "geometry": {
+              "url": "https://assets.example/usdassetgroups/line1/usdassets/pump7/versions/2"
+            }
+          },
+          "identifiers": [
+            {
+              "scheme": "https://assets.example/identifiers/serial",
+              "value": "PUMP-007"
+            }
+          ]
+        }
+      }
+    },
+    "actors": {
+      "descriptorgroupid": "actors",
+      "descriptors": {
+        "planner7": {
+          "descriptorid": "planner7",
+          "versionid": "1",
+          "entityid": "urn:example:actor:planner7",
+          "entitytype": "https://models.example/classes/software-actor",
+          "acme_servicekind": "maintenance-planner"
+        }
+      }
+    },
+    "streams": {
+      "descriptorgroupid": "streams",
+      "descriptors": {
+        "pump7-telemetry": {
+          "descriptorid": "pump7-telemetry",
+          "versionid": "1",
+          "thingdescription": {
+            "pump7": {
+              "url": "https://devices.example/pump7/td.json",
+              "affordanceselector": "/properties/processData"
+            }
+          },
+          "opcua": {
+            "opcuapublisherid": "UInt16:12",
+            "opcuadatasetwriterid": 17
+          }
+        }
+      }
+    }
+  }
+}

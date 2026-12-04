@@ -15,7 +15,7 @@
 <!-- words: compatibilityvalidatedreason fabrikam contoso pumps robotics -->
 <!-- words: plant turbine addressspace assetcontainergroups disambiguator -->
 <!-- words: federatable interoperate opc schemaplugin schemaplugingroups ua -->
-<!-- words: userinfo documenturl -->
+<!-- words: userinfo affordance documenturl -->
 
 ## Abstract
 
@@ -24,7 +24,7 @@ xRegistry document format and API [specification][xRegistry Core]. An OpenUSD
 Artifact Registry allows for the storage, management, discovery and federation
 of [OpenUSD][OpenUSD] (Universal Scene Description) artifacts — the layers,
 packages, textures, MaterialX documents, volumes and schema plugins that a
-consumer needs in order to compose and render a USD stage.
+consumer needs to compose and render a USD stage.
 
 ## Table of Contents
 
@@ -65,6 +65,7 @@ consumer needs in order to compose and render a USD stage.
     - [5.4. Asset Resolution](#54-asset-resolution)
     - [5.5. OpenUSD Registry to Schema Registry](#55-openusd-registry-to-schema-registry)
     - [5.6. OpenUSD Registry to Endpoint Registry](#56-openusd-registry-to-endpoint-registry)
+    - [5.7. Descriptor Provisioning](#57-descriptor-provisioning)
   - [6. Security](#6-security)
 
 ## 1. Overview
@@ -76,24 +77,21 @@ that make up an [OpenUSD][OpenUSD] scene: **layers** (`.usda`, `.usdc`,
 consumer about vendor-defined prim types.
 
 USD itself deliberately says nothing about where assets live. A layer refers
-to another asset by writing an **asset identifier** between `@` characters —
-for example `@./pump.usda@` — and delegates the job of turning that string into
+to another asset by writing an **asset identifier** between `@` characters
+(for example `@./pump.usda@`) and delegates the job of turning that string into
 retrievable bytes to an **asset resolver**. Every deployment therefore invents
 its own answer: a file share, an object store, a version-control checkout, a
 vendor asset service. Those answers do not interoperate, and none of them
-carries the metadata a consumer needs in order to know *whether it has
+carries the metadata a consumer needs to know *whether it has
 everything*, *whether the bytes are intact*, or *which revision it is looking
 at*.
 
-An OpenUSD Artifact Registry is that missing answer, expressed once. It makes
-a set of USD artifacts **discoverable** (what does this scene consist of?),
-**verifiable** (are these the bytes the publisher intended?), **versioned**
-(which revision, and what came before it?), and **federatable** (this registry
-does not host that texture, but it knows which registry does). Because the
-registry is an xRegistry document store, a consumer that knows nothing about
-xRegistry can still retrieve an artifact by URL, which means an existing USD
-asset resolver can be pointed at a registry with no changes to the authored
-scene.
+An OpenUSD Artifact Registry describes which artifacts make up a scene,
+lets Consumers verify retrieved bytes and find revisions and their lineage,
+and can point to artifacts hosted by another registry. Because it is an
+xRegistry document store, a Consumer can retrieve an artifact by URL without
+knowing xRegistry. An existing USD asset resolver can use those URLs without
+changes to the authored scene.
 
 ### 1.1. Artifacts and Asset Containers
 
@@ -101,8 +99,8 @@ A **USD artifact** is a single retrievable document: one layer, one package,
 one texture, one MaterialX document, one plugin manifest.
 
 Artifacts are not useful in isolation. A stage is opened against a single
-**root layer**, and that root layer pulls in others through composition arcs —
-sublayers, references, payloads — which in turn reference textures and
+**root layer**, and that root layer pulls in others through composition arcs
+(sublayers, references, payloads) which in turn reference textures and
 materials. The transitive set is the **dependency closure**, and a consumer
 that is missing any member of it cannot compose the scene correctly: USD will
 either fail to open the layer or, worse, compose a scene with silently missing
@@ -147,12 +145,13 @@ therefore no document-supplied value for an implementation to reflect into
 selection) apply unchanged.
 
 The **asset identifier binds to the Resource, not to the Version.** All
-Versions of one `usdasset` share one `assetidentifier` and one `usdassetid`;
-they differ only in `versionid`. This is what makes an authored `@...@`
-reference durable: a layer that pinned a particular revision would defeat the
-registry's ability to serve a corrected artifact, and a consumer that resolved
-an identifier to a Version would re-resolve to a different artifact whenever a
-new revision was published.
+Versions of one `usdasset` share one `assetidentifier` and one `usdassetid`.
+Each Version has its own `versionid`. Artifact bytes and Version metadata,
+such as `digest` when present, can vary. Resource-level identity keeps an
+authored `@...@` reference stable across revisions: a layer that pinned a particular
+revision would defeat the registry's ability to serve a corrected artifact,
+and a consumer that resolved an identifier to a Version would re-resolve to a
+different artifact whenever a new revision was published.
 
 For the same reason a `usdassetid` MUST NOT be derived from the artifact's
 bytes. A Resource is the umbrella over its Versions, so an id computed from a
@@ -179,10 +178,9 @@ against a Resource Version's [`self`][xRegistry self] URL returns the artifact
 bytes with the appropriate content-type. Resource metadata is returned in HTTP
 headers or via the `$details` suffix.
 
-This is the property that makes the registry usable from unmodified USD
-tooling: **a Resource Version's `self` URL is a valid USD asset path.** A USD
-asset resolver plugin that maps authored identifiers onto registry URLs needs
-no xRegistry awareness beyond that mapping, and a `.usdz` package retrieved
+Unmodified USD tooling can use a Resource Version's `self` URL as an asset
+path. A USD asset resolver plugin that maps authored identifiers onto registry
+URLs needs no xRegistry awareness beyond that mapping, and a `.usdz` package retrieved
 from a registry is byte-for-byte the package the publisher produced.
 
 ## 2. Notations and Terminology
@@ -241,8 +239,8 @@ yields `pkg.usdz[tex/a.png]`.
 
 A **schema plugin** is a set of files that declares USD prim types to a
 consumer at runtime. This specification is concerned with **codeless** schema
-plugins, which require exactly two documents — a plugin manifest and a
-generated schema — and no compiled code. A consumer that retrieves and
+plugins, which require exactly two documents (a plugin manifest and a
+generated schema) and no compiled code. A consumer that retrieves and
 registers both can browse and author a vendor's prim types with full fidelity
 instead of degrading them to untyped prims.
 
@@ -458,14 +456,14 @@ The Resource (`<RESOURCE>`) inside of Asset Container Groups is named
 concrete artifact document.
 
 The `usdassetid` MUST be the symbolic identifier of the Resource's
-`assetidentifier`; see [Section 5.1](#51-asset-identifiers-and-xids). The
-`assetidentifier`, not the id, is the authority: it is REQUIRED, it is what a
-layer authors, and it is what a Consumer matches an authored `@...@` reference
-against.
+`assetidentifier`; see [Section 5.1](#51-asset-identifiers-and-xids).
+The REQUIRED `assetidentifier` is authoritative, not the id. It records
+the identifier a layer authors, and the Consumer matches authored `@...@`
+references against it.
 
 A `usdasset` MUST set the core [`name`][xRegistry Core] attribute to its
-`assetidentifier` verbatim, so that a person browsing the registry — including
-through generic third-party tooling that has only the id and the name to show —
+`assetidentifier` verbatim, so that a person browsing the registry (including
+through generic third-party tooling that has only the id and the name to show)
 sees the string a layer actually authors, unchanged by the normalization the
 id applies.
 
@@ -536,7 +534,7 @@ the plugin name verbatim, which is non-empty by construction.
 
 A Schema Plugin Group SHOULD contain exactly two `usdasset` Resources: one
 whose `assetkind` is `SchemaPlugin` and one whose `assetkind` is
-`GeneratedSchema`. A Consumer requires both in order to register the schema; a
+`GeneratedSchema`. A Consumer requires both to register the schema; a
 Group offering only one of them is not usable.
 
 ### 4.4. Schema Plugin Resources
@@ -658,7 +656,7 @@ and as a file name in the [file-system representation][xRegistry primer].
    an authority component the authority is the host together with its port when
    present, and the path is the URI path; the scheme, userinfo, query and
    fragment are discarded. For a URN the authority is empty and the path is the
-   URN split on `:`. Otherwise — the usual case for an asset identifier — the
+   URN split on `:`. Otherwise (the usual case for an asset identifier) the
    authority is empty and the path is the source split on `/`.
 2. Reverse the authority's `.`-separated labels (`contoso.org` becomes `org`,
    `contoso`), appending the port, where present, as a further label.
@@ -669,8 +667,8 @@ and as a file name in the [file-system representation][xRegistry primer].
    Letter case is preserved.
 5. Join the surviving labels with `.`. If no label survives, the identifier is
    `_`.
-6. If the result is longer than 128 characters, drop trailing labels — never
-   the first — until it is at most 119 characters long; if that first label is
+6. If the result is longer than 128 characters, drop trailing labels (never
+   the first) until it is at most 119 characters long; if that first label is
    itself longer than 119 characters, truncate it to 119 and strip any trailing
    `-` or `.`. Then append the disambiguator of step 7.
 7. Where step 6 truncated the result, or where the result would collide
@@ -698,16 +696,16 @@ For example, in container `fabrikam.plant-01`:
 
 Conflating the identifier with the id would break relative resolution. A
 Consumer that caches artifacts locally places each one at the relative path
-given by its `assetidentifier`, which is precisely what makes an authored
-reference such as `@./pump.usda@` resolve from its sibling layer. Caching by
-`usdassetid` would not.
+given by its `assetidentifier`. This lets a sibling layer resolve an authored
+reference such as `@./pump.usda@`. A cache organized by `usdassetid` does not
+preserve that layout.
 
 ### 5.2. The Dependency Closure
 
 An Asset Container Group's membership is determined by composition, not by
 convention. A Group SHOULD contain the artifact named by `rootlayer` together
-with every artifact transitively reachable from it — every sublayer, referenced
-layer, payload, texture, MaterialX document and volume — so that a Consumer
+with every artifact transitively reachable from it (every sublayer, referenced
+layer, payload, texture, MaterialX document and volume) so that a Consumer
 holding the Group can compose the scene with no further asset resolution.
 
 Where `dependson` is present it MUST be consistent with that closure: every
@@ -737,11 +735,11 @@ that this registry describes but does not store is published with
 [`xref`][xRegistry xref], or with a `usdasseturl` naming its location, instead
 of an inline document.
 
-This is what makes artifact registries composable, and it is the reason the
-identifier rules of [Section 5.1](#51-asset-identifiers-and-xids) are strict. A
-plant-level registry can describe a turbine supplied by a vendor and delegate
-the bytes to the vendor's own registry, without copying the vendor's content and
-without either party re-authoring the scene: the authored `@turbine.usda@`
+Federation relies on the identifier rules in
+[Section 5.1](#51-asset-identifiers-and-xids). A plant-level registry can
+describe a turbine supplied by a vendor and delegate the bytes to the vendor's
+own registry, without copying the vendor's content or requiring either party
+to re-author the scene: the authored `@turbine.usda@`
 resolves to the same `assetidentifier` in both registries, and only the hosting
 changes.
 
@@ -765,8 +763,8 @@ resolver in its chain, and MAY stop as soon as an artifact resolves.
 Sections [5.1](#51-asset-identifiers-and-xids) through
 [5.3](#53-federation) together mean that a registry **is** an addressable asset
 resolver backend. A USD asset resolver plugin holding a container context
-resolves an authored `@...@` reference to a Resource by computation alone —
-normalize, apply the symbolic identifier construction, append — and retrieves
+resolves an authored `@...@` reference to a Resource by computation alone
+(normalize, apply the symbolic identifier construction, append) and retrieves
 its bytes from the resulting URL, exactly as
 [Section 1.4](#14-document-store) describes. No lookup table, no index, and no
 xRegistry awareness in the authored scene are needed.
@@ -804,17 +802,33 @@ at runtime. Where that data is delivered by an endpoint managed by an xRegistry
 so that a Consumer retrieving a scene can also discover how to animate it. This
 specification defines no correlation mechanism.
 
+### 5.7. Descriptor Provisioning
+
+The [CloudEvents OpenUSD profile][Descriptor profiles] defines the portable
+`usdasset` property and asset selection. The
+[Descriptor Registry](../descriptor/spec.md) stores and versions that
+metadata. This artifact registry provides the linked asset representation.
+
+A Publisher linking an artifact from the `usdasset` property MUST supply its
+document-view URL; see [Section 1.4](#14-document-store). The Publisher
+MUST make REQUIRED assets available before releasing the description for
+use and retain the selected representations for the intended replay period.
+Descriptor and asset versioning remain separate.
+
+Asset dependencies follow this specification and the OpenUSD format.
+Consumers MUST apply their authorization and retrieval policies to those
+dependencies. Linking an asset does not change its composition or
+dependency-closure requirements.
+
 ## 6. Security
 
 Like the [xRegistry Core][xRegistry Core] specification, this specification
 does not explicitly address authentication or authorization levels of users,
 nor how to securely protect the APIs.
 
-It is expected that any implementation of this specification will use
-authentication and authorization mechanisms that are appropriate for the
-application domain and the deployment environment. This MAY include, but is not
-limited to, OAuth 2.0, OpenID Connect, API keys, or other mechanisms
-appropriate for the use case.
+Implementations are expected to use authentication and authorization
+mechanisms appropriate to the application domain and deployment environment.
+They MAY use OAuth 2.0, OpenID Connect, API keys, or other suitable mechanisms.
 
 For authorization, the `usdassetgroup` and `usdschemaplugingroup` concepts
 provide a natural boundary, where users can be granted access to specific
@@ -854,3 +868,4 @@ Operators SHOULD be aware of three domain-specific considerations:
 [xRegistry version-ids]: https://xregistry.io/xreg/xregistryspecs/core-v1/docs/spec.html#version-ids
 [xRegistry hasdocument]: https://xregistry.io/xreg/xregistryspecs/core-v1/docs/spec.html#hasdocument
 [xRegistry xref]: https://xregistry.io/xreg/xregistryspecs/core-v1/docs/spec.html#xref-attribute
+[Descriptor profiles]: https://github.com/cloudevents/spec/pull/1421
