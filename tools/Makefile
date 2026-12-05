@@ -1,11 +1,11 @@
 all: docker models
-	@git diff --name-status --exit-code */schemas > /dev/null 2>&1 || \
+	@git diff --name-status --exit-code -- ':(glob)**/schemas/**' > /dev/null 2>&1 || \
 		( echo "schema files have been updated, make sure you commit them" ; \
 		  exit 1 )
 	@echo "All good!"
 
 verify: spellcheck ticks badhrefs tabcheck errorcheck hrefs \
-	testpython links website makeschema
+	samplescheck testpython links website makeschema
 
 spellcheck:
 	@echo "Checking for spelling mistakes:"
@@ -32,6 +32,13 @@ errorcheck:
 	tools/errorcheck core/spec.md core/model.md core/http.md
 	@echo
 
+samplescheck:
+	@echo "Check for too verbose samples:"
+	tools/samplescheck */model.json workingdrafts/models/*/model.json \
+		*/samples/*json */samples/*/*json \
+		workingdrafts/models/*/samples/*.json
+	@echo
+
 hrefs:
 	@if which go > /dev/null ; then \
 	  echo "Verifying links in our docs:" ; \
@@ -46,7 +53,7 @@ loadpython:
 
 testpython: loadpython
 	@echo "Testing our python tools:"
-	@pytest tools/
+	@python -m pytest
 
 links: loadpython
 	@echo "Verifying links in our docs:"
@@ -103,8 +110,13 @@ makeschema: loadpython
 	@python tools/schema-generator.py --type json-structure --schema-id https://xregistry.io/xreg/xregistryspecs/cloudevents-v1/schemas/document-schema.struct.json --schema-name CloudEventsRegistryDocument --output cloudevents/schemas/document-schema.struct.json endpoint/model.json message/model.json schema/model.json
 	@python tools/schema-generator.py --type avro-schema --output cloudevents/schemas/document-schema.avsc endpoint/model.json message/model.json schema/model.json
 	@python tools/schema-generator.py --type openapi --output cloudevents/schemas/openapi.json endpoint/model.json message/model.json schema/model.json
+	@python workingdrafts/tools/generate_schemas.py
 	@echo
 
 docker:
-	@docker run -t -v $(PWD):/tmp/spec -w /tmp/spec python:3.11 \
+	@# The container runs as root, but the mounted checkout is owned by the host user.
+	@# Limit Git's ownership exception to this checkout and container invocation.
+	@docker run -t -v $(PWD):/tmp/spec -w /tmp/spec \
+	    -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory \
+	    -e GIT_CONFIG_VALUE_0=/tmp/spec python:3.11 \
 	    make -f tools/Makefile verify
