@@ -30,6 +30,37 @@ the publisher advances or rolls back the channel. Pinning does not extend
 retention. Compatibility is checked separately. Neither a channel nor a
 snapshot asserts compatibility.
 
+## Table of Contents
+
+- [Overview](#overview)
+- [Scope and Terminology](#scope-and-terminology)
+- [Model and Placement](#model-and-placement)
+  - [Responsibilities and Prepared Content](#responsibilities-and-prepared-content)
+  - [Storage Boundary](#storage-boundary)
+  - [Resource Types](#resource-types)
+- [Manifest and Integrity](#manifest-and-integrity)
+  - [Byte Descriptors](#byte-descriptors)
+  - [Manifest Format](#manifest-format)
+  - [Registry JSON and Document Associations](#registry-json-and-document-associations)
+  - [Capture Classification](#capture-classification)
+- [Publishing and Opening a Channel](#publishing-and-opening-a-channel)
+  - [Publishing a Snapshot](#publishing-a-snapshot)
+  - [Head Update Rules](#head-update-rules)
+  - [Opening a Channel](#opening-a-channel)
+- [Open Context and Discovery](#open-context-and-discovery)
+  - [Open Record](#open-record)
+  - [OPC UA Access](#opc-ua-access)
+  - [HTTP Projection](#http-projection)
+- [Export, Federation and Binding Equivalence](#export-federation-and-binding-equivalence)
+  - [Export](#export)
+  - [Offline Packages](#offline-packages)
+  - [Reference Comparison](#reference-comparison)
+  - [Binding Equivalence](#binding-equivalence)
+  - [Federated Sources](#federated-sources)
+- [Domain Closure and Compatibility](#domain-closure-and-compatibility)
+- [Workflows and Lifecycle](#workflows-and-lifecycle)
+- [Conformance and Examples](#conformance-and-examples)
+
 ## Overview
 
 Publication allows a publisher to replace a reviewed Registry state without
@@ -234,7 +265,7 @@ Group types using Core
 It MUST preserve the shared Resource definitions. Group IDs identify neither
 channels nor publication scopes.
 
-The [generated model schemas](../tools/README.md) describe the Registry
+The generated model schemas describe the Registry
 metadata in JSON Schema, JSON Structure, Avro, and OpenAPI. These schemas are
 separate from the manifest and open-record schema below. Model loading and
 schema validation do not enforce channel updates or snapshot retention.

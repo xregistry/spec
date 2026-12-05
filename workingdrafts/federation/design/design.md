@@ -22,6 +22,35 @@ behavior and wire formats; this guide illustrates them.
 | [Downstream deployment](#downstream-deployment) | Grants, staged writes, retries, and synchronization. |
 | [Trust and conformance](#trust-and-implementation-boundaries) | Security boundaries and implementation examples. |
 
+## Table of Contents
+
+- [One Registry view, two directions](#one-registry-view-two-directions)
+- [Read resolution and view ownership](#read-resolution-and-view-ownership)
+  - [Source discovery and binding selection](#source-discovery-and-binding-selection)
+  - [Resource selection and shadowing](#resource-selection-and-shadowing)
+  - [Identity, navigation, and origin](#identity-navigation-and-origin)
+- [Snapshots, packages, and Publication](#snapshots-packages-and-publication)
+- [Downstream deployment](#downstream-deployment)
+  - [Deployment to one downstream Registry](#deployment-to-one-downstream-registry)
+  - [Destination configuration and sender authorization](#destination-configuration-and-sender-authorization)
+  - [Staging and committing one exact Version](#staging-and-committing-one-exact-version)
+    - [Transfer, limits, and expiration](#transfer-limits-and-expiration)
+    - [Destination preconditions at commit](#destination-preconditions-at-commit)
+    - [Core write semantics at the destination](#core-write-semantics-at-the-destination)
+    - [Recovery without duplicate writes](#recovery-without-duplicate-writes)
+  - [One-way synchronization](#one-way-synchronization)
+    - [Policy configuration](#policy-configuration)
+    - [Conflict resolution](#conflict-resolution)
+    - [Signaling and run results](#signaling-and-run-results)
+  - [Deployment operations by transport](#deployment-operations-by-transport)
+    - [HTTPS](#https)
+    - [OPC UA](#opc-ua)
+    - [MQTT](#mqtt)
+  - [A pinned Publication as a source](#a-pinned-publication-as-a-source)
+  - [Deployment trade-offs](#deployment-trade-offs)
+- [Trust and implementation boundaries](#trust-and-implementation-boundaries)
+- [Implementation and conformance examples](#implementation-and-conformance-examples)
+
 ## One Registry view, two directions
 
 Federation lets a consumer read across independently managed Registries

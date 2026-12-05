@@ -29,19 +29,6 @@ The [closure schema](schemas/publication-closure.schema.json) and
 [fixture checks](tests/test_wot_examples.py) check structural examples,
 not deployed resolver conformance.
 
-The [generated model schemas](../../tools/README.md) describe selected Registry
-metadata in JSON Schema, JSON Structure, Avro and OpenAPI. Reproduction and
-syntax checks do not establish complete model coverage; the generated
-descriptions do not validate the Thing Model's Meta compatibility field.
-
-The [33 representative vectors](tests/resolution/README.md) exercise version
-assignment and reference resolution, including floors, caller pins, sticky
-defaults and prerelease selection. Run
-`python workingdrafts/models/wot/tests/resolution/check_vectors.py` from the
-repository root. The [vector guide](tests/resolution/README.md#running-the-checker)
-also gives the pytest command for running them with schema validation.
-The vectors do not provide exhaustive regression coverage.
-
 [Manifest]: ../../publication/spec.md#manifest-and-integrity
 [Channel]: ../../publication/spec.md#publishing-and-opening-a-channel
 [Export]: ../../publication/spec.md#export-federation-and-binding-equivalence
