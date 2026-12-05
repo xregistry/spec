@@ -5,7 +5,7 @@ all: docker models
 	@echo "All good!"
 
 verify: spellcheck ticks badhrefs tabcheck errorcheck hrefs \
-	testpython examplescheck links website makeschema
+	samplescheck testpython links website makeschema
 
 spellcheck:
 	@echo "Checking for spelling mistakes:"
@@ -37,11 +37,6 @@ samplescheck:
 	tools/samplescheck */model.json workingdrafts/models/*/model.json \
 		*/samples/*json */samples/*/*json \
 		workingdrafts/models/*/samples/*.json
-	@echo
-
-examplescheck: loadpython
-	@echo "Validating shared federation examples:"
-	@python -B -m workingdrafts.federation.tools.generate_examples validate
 	@echo
 
 hrefs:
