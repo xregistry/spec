@@ -64,9 +64,11 @@ for fn in `find . -name \*model.json`; do
     if [[ "$list" != "" ]]; then
         echo "  # Deleting group instances: $list"
         $XR delete $list
-        echo "  # Deleting group models: $list"
-        $XR model group delete $list
     fi
+
+    # Replace the Registry to clear its attribute values as well as its model.
+    echo "  # Resetting Registry metadata and model"
+    $XR update / --replace -d '{"modelsource":{}}'
 
 echo
 done
