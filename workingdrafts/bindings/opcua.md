@@ -1,5 +1,12 @@
 # xRegistry OPC UA API - Version 1.0-rc4
 
+<!-- words: capabilitiesdatatype capabilitiessnapshotdatatype metadatadatatype numbervaluedatatype origindatatype -->
+<!-- words: structuredaccesstype structureddocuments readregistrystate readrequestdatatype readresultdatatype -->
+<!-- words: authorizationview -->
+<!-- words: writemetadata writerequestdatatype changerequestdatatype mutationresultdatatype iregistryentitytype -->
+<!-- words: opensnapshot readsnapshotpart closesnapshot snapshotopenrequestdatatype snapshotopenresultdatatype -->
+<!-- words: snapshotreadrequestdatatype snapshotreadresultdatatype snapshotcloseresultdatatype -->
+
 <!-- words: bytestrings compatibilityvalidated firstregistry formatvalidated identifiertype methodid modellingrules namespaces namespaceversion objectid qualifiedname readme referencetype reserializing standalone -->
 <!-- words: baseobjecttype federationdeploymenttype getlimits inspectstage inspecttarget nextoffset stageid targetxid -->
 
@@ -19,7 +26,7 @@
 <!-- words: filehandle filternotallowed getorcreategroup getorcreateresource -->
 <!-- words: getposition groupnodeid identitychangenotsupported indexrange -->
 <!-- words: initlock invalidargument invalidstate lastmodifiedtime -->
-<!-- words: callmethodresult lockingservicestype marcschier methodinvalid namespace -->
+<!-- words: callmethodresult lockingservicestype methodinvalid namespace -->
 <!-- words: nodeidexists nodeidunknown nodeset notfound notreadable -->
 <!-- words: notsupported notwritable opcfoundation opcua outofmemory -->
 <!-- words: outofrange registrycapabilitiesdatatype removeattribute -->
@@ -263,8 +270,9 @@ capabilities. Support for native reads establishes neither.
   canonical xRegistry event types, fields and emission rules. Section 9.1
   describes their native mapping.
 - OPC 30460-1, *OPC UA — xRegistry*, Version 1.0.0 Release Candidate 2
-  (RC2), unpublished draft. This is the governing source for the OPC UA
-  binding; no public link is available.
+  (RC2), unpublished draft. The mapping refers to companion text blob
+  `12dea9a3debc292d8cfb3ba8cfa332d6fb1b7b65` and profile definitions blob
+  `89d7bb535ca160e2ba5566bc79a68dde1276873a`.
 - [xRegistry Federation](../federation/spec.md) — common read resolution,
   advertisements, selectors, identity and resolver errors.
 - [xRegistry Publication](../publication/spec.md) — OPTIONAL
@@ -315,9 +323,9 @@ document uses the names defined by Annex A of *OPC UA — xRegistry* and its
 NodeSet: `RegistryType`, `GroupType`,
 `ResourceType`, `ResourceVersionsType`, `MetadataResourceType`,
 `GroupCollectionType`, `ResourceCollectionType`, `AttributesType`,
-`RegistryCapabilitiesDataType`,
+`CapabilitiesDataType`,
 `RegistryId`, `SpecVersion`, `Capabilities`, `CapabilitiesSnapshot`,
-`CapabilitiesInfo`, `RegistryCapabilitiesSnapshotDataType`, `Model`,
+`CapabilitiesInfo`, `CapabilitiesSnapshotDataType`, `Model`,
 `GroupId`, `ResourceId`, `VersionId`, `Format`, `ContentType`,
 `ExternalReference`, `OriginRegistry`, `ResourceUrl`, `Xid`, `Epoch`, `Name`,
 `Description`, `Documentation`, `Labels`, `<Attribute>`, `CreatedAt`,
@@ -331,12 +339,12 @@ The event model additionally defines `EventSourceUrl`, `SourceUrl`, `Subject`,
 
 This API uses the following OPC UA Services:
 
-- Browse, for collection enumeration.
-- BrowseNext, for continuation points.
-- Read, for Properties and node metadata.
-- Write, for writable Properties.
-- Call, for FileTransfer and xRegistry Methods including `Delete`.
-- TranslateBrowsePathsToNodeIds, for path resolution.
+- `Browse`, for collection enumeration.
+- `BrowseNext`, for continuation points.
+- `Read`, for Properties and node metadata.
+- `Write`, for writable Properties.
+- `Call`, for FileTransfer and xRegistry Methods including `Delete`.
+- `TranslateBrowsePathsToNodeIds`, for path resolution.
 - The FileTransfer Methods inherited from `FileType` by `ResourceType`.
 
 Pseudo-signatures identify FileTransfer Methods by BrowseName, not numeric
@@ -357,22 +365,26 @@ document-backed Resource, its
 Versions use the same domain resource file subtype. Their hierarchy,
 BrowseName and `Xid` permanently distinguish their roles.
 
-These collection entry points are REQUIRED even for a single collection
-or an empty collection. Section 4.2 defines their placement and §5.10
-defines metadata-only reads. Local xrefs and unmaterialized proxies
-follow §10 rather than implying locally stored Versions.
+OPC 30460-1, *RegistryType* (`sec-registrytype`) and *GroupType*
+(`sec-grouptype`), require these collection entry points for servers
+supporting `XREG-Registry`, including for a single or empty collection.
+[Section 4.2](#42-resolving-xregistry-xids-to-opc-ua-nodes) summarizes their
+placement, and §5.10 describes metadata-only reads. Local xrefs and
+unmaterialized proxies follow §10 rather than implying locally stored Versions.
 
 String-valued Property Variables under `Labels` represent labels for
 Registries, Groups and exact Versions. Resource Meta labels use `MetaLabels`
 on the logical Resource. Typed extension attributes use the native-document
 capability or a domain mapping.
 
-The logical Resource provides two views with different owners. Its
-`FileType` interface, normal Version Properties and `Labels` delegate to the
-selected default Version. Its Resource Meta Properties and `MetaLabels`
-are authoritative on the logical Resource itself. A default-Version change
-therefore changes the delegated values and the target of future file opens,
-but no NodeId, `Xid` or deletion role changes.
+The logical Resource's `FileType` interface, delegated Version Properties
+and `Labels` use the selected default Version. Its Resource Meta Properties
+and `MetaLabels` are authoritative on the logical Resource itself.
+[Section 4.6](#46-attribute-mapping) distinguishes `Description` and
+`Documentation` from Properties that delegate by default. Selecting a
+different default Version changes which Version supplies delegated
+values and services future file opens, but no NodeId, `Xid` or deletion
+role changes.
 
 ```mermaid
 flowchart TD
@@ -461,8 +473,8 @@ The baseline operation model is:
   nodes it owns, not the targets of references it exposes.
 - Call `AddAttribute` or `RemoveAttribute` on `Labels` or `MetaLabels` for
   supported string labels.
-- Use `NativeRegistryAccessType` or a domain mapping for typed extension
-  attributes.
+- Read typed extension attributes through `TypedAccess` or a domain mapping.
+  For changes, use the applicable Method described in §4.5.
 
 [Section 11](#11-error-handling) maps unsupported operations, access
 denials, targets that cannot be written, invalid input and unresolved
@@ -508,17 +520,23 @@ substitute offered capabilities for the enabled view or the effective
 model for its source.
 
 The effective model declares the collection keys `<GROUPS>` and
-`<RESOURCES>`. A server MUST expose a `GroupCollectionType` folder per
-supported Group collection and a `ResourceCollectionType` folder per
-supported Resource collection of each Group, including empty collections.
-Each folder's `CollectionName` MUST equal its exact plural model key.
+`<RESOURCES>`. Under OPC 30460-1's *RegistryType* and *GroupType* clauses,
+a server supporting `XREG-Registry` MUST expose a `GroupCollectionType`
+folder or subtype per supported Group collection and a
+`ResourceCollectionType` folder or subtype per supported Resource collection
+of each Group, including empty collections. The companion's
+*Group and Resource collection layout* (`sec-group-collection-layout`)
+maps each folder's `CollectionName` to its exact plural model key.
 Its declared or discovered qualified BrowseName selects the UA folder;
 it need not have the same spelling as that key. Clients MUST resolve the
 namespace URI through the Session's `NamespaceArray` before using it.
 
-The owner uses `Organizes` or the domain's declared forward hierarchical
-Reference to the collection folder; the folder uses `Organizes` to its
-entries. Direct hierarchical shortcuts from owner to entry are not allowed.
+The companion's *GroupCollectionType* (`sec-groupcollectiontype`) and
+*ResourceCollectionType* (`sec-resourcecollectiontype`) clauses govern
+the browse path. The owner uses `Organizes` or the domain's declared forward
+hierarchical Reference to the collection folder; the folder uses `Organizes`
+to its entries. Direct hierarchical shortcuts from owner to entry are
+not allowed.
 An authorized identity read MUST have a browsable owning route and readable
 `CollectionName`. Policy MAY hide a collection with no visible entries.
 Hiding it from a caller does not remove the folder from the AddressSpace.
@@ -547,7 +565,8 @@ These are not separate Properties. On a document-backed logical Resource,
 the `VersionId` Property reports the selected default, not the identity
 of the logical Resource. The local `XREG-Resource` requirements in
 [§12](#12-conformance) distinguish those two identifiers. Updating the default
-uses the domain mechanism in [§5.14](#514-reading-and-updating-resource-metadata).
+uses the domain mechanism in
+[§5.14](#514-reading-and-updating-resource-metadata).
 A metadata-only Resource
 retains its declared `ResourceId` and OPTIONAL `VersionId` Properties.
 To obtain a document-backed Resource ID from an exact Version, a client
@@ -563,10 +582,10 @@ entity's domain source identity, never from a document. OPC 30460-1 specifies
 the entity-identifier construction that makes these identifiers readable and
 safe in a URL, on a command line and as a file name.
 
-A Browse result includes BrowseName, DisplayName, NodeClass, TypeDefinition
+A `Browse` result includes BrowseName, DisplayName, NodeClass, TypeDefinition
 and the target NodeId. A client can select and filter entities by identity
 and collection and render a readable list directly from those results,
-without a Read for each candidate. Filters on a dynamic label value or
+without a `Read` for each candidate. Filters on a dynamic label value or
 another attribute absent from the result require reads of the applicable
 `Labels` or `MetaLabels` container or Properties.
 
@@ -621,9 +640,15 @@ model. An empty document is valid only if the model admits it. If the
 server cannot establish a valid initial state separately, it MUST use a
 supported atomic creation mapping or reject the create before visibility.
 
-For omitted mutable Properties, `Labels` entries and Resource Meta
-`MetaLabels` entries, the server MUST delete, reset to default or leave
-unchanged only as xRegistry Core or server-managed semantics specify.
+For mutable Properties and entries in `Labels` or Resource Meta
+`MetaLabels`, the treatment of omissions follows the Core HTTP binding's
+[replacement and partial-update rules](https://github.com/xregistry/spec/blob/v1.0-rc4/core/http.md#creating-or-updating-entities).
+In a full replacement, the Server interprets an omission as a request to
+delete the corresponding attribute. Core's
+[default and reset rules](https://github.com/xregistry/spec/blob/v1.0-rc4/core/http.md#adherence-to-http-standards)
+govern when the Server resets a value instead. In a partial update, the
+Server leaves omitted attributes unchanged unless an applicable Core or
+server-managed rule changes them as a consequence of the update.
 
 For a partial update, the Server applies changes only to explicitly named
 mutable attributes. In a representation that supports Core null processing,
@@ -634,8 +659,10 @@ removal for a typed Property.
 Clients Write writable Properties and use `Labels.AddAttribute` or
 `Labels.RemoveAttribute` only for string-valued labels. Resource Meta labels
 use the corresponding Methods on `MetaLabels` with `ExpectedEpoch` matched
-against `MetaEpoch`. Typed extension values use `NativeRegistryAccessType`
-or a domain mapping; they do not pass through `AttributesType`. Success or
+against `MetaEpoch`. Typed extension values do not pass through
+`AttributesType`. The client uses a supported structured Method for Group
+or metadata-only Resource updates and a domain mapping for other targets.
+Success or
 failure is conveyed by the Service StatusCode or the Method result
 StatusCode, as described in §4.5.
 
@@ -659,18 +686,23 @@ parent. The preferred client sequence is:
 3. Write mandatory and mutable Properties, update the applicable `Labels`
    or `MetaLabels` container, and write any supplied document bytes.
 
-A server MUST apply xRegistry Core's entity-level atomicity rule. A native
-`WriteDocument` or `ApplyChanges` validates the complete resulting entity
-before committing it. Separate create operations, Property Writes and file
-Calls are individual interactions, not one atomic replacement.
+Under Core's
+[Error Processing](https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#error-processing)
+rules, the Server MUST undo the effects of the failed request. This does
+not undo separate create operations, Property Writes or FileTransfer
+Calls that already committed. In the native mapping, the Server validates
+the complete resulting entity before committing a `WriteMetadata` or
+`ApplyChanges` operation on a Group or metadata-only Resource.
 If an implementation cannot provide the requested atomic entity operation,
 it MUST reject it rather than advertise a weaker equivalent. Atomicity
 across separate entities follows xRegistry Core and the declared batch contract.
 
-[Nested collection processing](https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#updating-nested-registry-collections)
-MUST process only the nested collection entries. It MUST NOT apply
-client-supplied changes to the owning entity's Properties. The server
-still updates its counters and timestamps under the membership rules below.
+For an operation that targets only nested collection entries, the Server
+MUST process only those entries under
+[Core's nested collection rules](https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#updating-nested-registry-collections).
+The Server MUST NOT apply client-supplied changes to the owning entity's
+Properties. It updates membership counters and timestamps as specified
+below.
 
 To [delete an entity](https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#deleting-entities), the client calls
 `Delete(ExpectedEpoch: UInt32)` on its `GroupType`, `ResourceType` or
@@ -685,7 +717,7 @@ To [delete an entity](https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.
   that Resource atomically.
 
 Separate `Delete(ExpectedEpoch)` Calls on selected children are independent
-deletes. Placing several Calls in one Call Service request does not make
+deletes. Placing several Calls in one `Call` Service request does not make
 them atomic. A single Core collection delete requires a documented atomic
 mapping that rejects the entire request if any check fails. If no such
 mapping is supported, the client MUST report the Core operation as
@@ -741,18 +773,26 @@ An absent or null document `epoch` supplies no precondition, and a document
 of an operation's `ExpectedEpoch` argument: `ExpectedEpoch = 0` disables that
 comparison, while a document `epoch` of zero is compared as a value.
 
-When the supported representation accepts `createdat`, a supplied value
-replaces the existing value; a supplied null selects the request's current
-time. If `createdat` is absent, an update retains its value and creation uses
-the request's current time. A supplied `modifiedat` selects the request's
-current time when it is null or equals the existing value; a different
-supplied value is used. An absent `modifiedat` also selects the current
-time. All entities assigned the current time during one atomic request MUST
-use the same time. Returned timestamps MUST represent UTC. The Server MAY
-reject a timestamp outside its documented limits, but MUST NOT silently
-round a supplied value. This specification defines no ordering between
-`createdat` and `modifiedat`; the current time MAY equal or precede the
-previous `modifiedat`.
+Core's
+[`createdat`](https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#createdat-attribute)
+and
+[`modifiedat`](https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#modifiedat-attribute)
+rules govern omitted and null timestamp inputs. When the supported
+representation accepts `createdat`, a supplied value replaces the existing
+value; a supplied null selects the request's current time. If `createdat`
+is absent, an update retains `createdat` and creation uses the request's
+current time. The Server uses a supplied non-null `modifiedat` when it
+differs from the existing value. If `modifiedat` is absent, null, or equal
+to the existing value, the Server uses the request's current time.
+
+Under OPC 30460-1 RC2, *IRegistryEntityType* (`sec-iregistryentitytype`),
+the Server MUST reject the operation without committing a change if it
+cannot represent a supplied timestamp exactly within its documented
+limits. When assigning the current time in an atomic request, the Server
+MUST use the same time for all such assignments. The Server MUST return
+timestamps in UTC. `createdat` can be earlier than, equal to, or later
+than `modifiedat`. The current time can equal or precede the previous
+`modifiedat`.
 
 On creation, the Server MUST initialize the applicable `CreatedAt`,
 `ModifiedAt`, `Epoch`, `MetaCreatedAt`, `MetaModifiedAt`, `MetaEpoch`, `Xid`
@@ -765,17 +805,17 @@ OPC UA represents fixed metadata as typed Property Values: strings use
 `ExpandedNodeId`, and `Epoch` and `MetaEpoch` use `UInt32`. The xRegistry
 `labels` are string-valued Property Variables under `Labels`, or under
 `MetaLabels` for Resource Meta. Extension attributes are not labels: a native
-document view preserves their JSON kinds and values through
-`RegistryValueDataType` subtypes, while a domain mapping uses its declared UA
-DataTypes. In either mapping, the Server MUST NOT convert typed values to
-strings to fit an `AttributesType` container.
+document view preserves their JSON kinds and values using the generic
+`Variant` encoding or a named record, while a domain mapping uses its
+declared UA DataTypes. In either mapping, the Server MUST NOT convert
+typed values to strings to fit an `AttributesType` container.
 
-An xRegistry `epoch` is an unsigned integer in the range 0 through
-4,294,967,295. Before a mutation increments one or more `Epoch` or `MetaEpoch`
-values, the Server MUST check every affected counter. If any counter is at
-the maximum, the Server MUST reject the mutation with `Bad_OutOfRange`,
-make no state change and emit no event. This check is atomic across all
-affected entities.
+Under OPC 30460-1, *Epochs* (`sec-entity-epochs`), `Epoch` and `MetaEpoch`
+range from 0 through 4,294,967,295. The Server MUST check every counter
+that an atomic update would increment. If any is at the maximum, the
+Server MUST reject that update with `Bad_OutOfRange`, commit none of its
+changes and emit no event for it. This failure does not roll back
+independently committed operations in the same `Write` request.
 A counter MUST NOT wrap, reset or saturate.
 
 For a Resource document read, clients obtain accompanying metadata from the
@@ -803,7 +843,7 @@ The creation and mutation Method signatures used by this API are:
 - The `Delete` Method on `GroupType`, `ResourceType`, and
   `MetadataResourceType`.
 - The `AddAttribute` and `RemoveAttribute` Methods on `AttributesType`.
-- The OPTIONAL native-document Methods on `NativeRegistryAccessType` as
+- The structured document Methods on `StructuredAccessType` as
   defined by OPC 30460-1.
 - The inherited `Open` / `Read` / `Write` / `Close` Methods of `ResourceType`,
   whose exact argument definitions are normative in OPC 10000-20.
@@ -816,22 +856,23 @@ The creation and mutation Method signatures used by this API are:
 |---|---|---|
 | Create group | `RegistryType.CreateGroup(GroupId) -> (GroupNodeId)` | `GroupId` is the groupid of the `GroupType` (or subtype) to create. The server creates the group folder and bootstraps its xRegistry attributes. The call fails if the group already exists. |
 | Get or create group | `RegistryType.GetOrCreateGroup(GroupId) -> (GroupNodeId, Created)` | `GroupId` is the groupid to resolve. The server returns the existing group with `Created = false` or creates, bootstraps and returns a new group with `Created = true`. |
-| Create Resource or Version | `GroupType.CreateResource(ResourceId, VersionId, RequestFileOpen) -> (ResourceNodeId, AssignedVersionId, FileHandle)` | A Version is identified by `(ResourceId, VersionId)`. A new `ResourceId` atomically creates the logical Resource, `Versions` container and first exact Version, while an existing `ResourceId` with a new `VersionId` creates only an exact Version under `Versions`. An empty input `VersionId` lets the server assign `AssignedVersionId`. `ResourceNodeId` identifies the exact Version NodeId. Setting `RequestFileOpen = true` returns a write handle for that Version. The call fails with `Bad_NodeIdExists` if that exact pair already exists. |
-| Get or create Resource or Version | `GroupType.GetOrCreateResource(ResourceId, VersionId, RequestFileOpen) -> (ResourceNodeId, AssignedVersionId, FileHandle, Created)` | Resolves the exact `(ResourceId, VersionId)` Version. An empty input `VersionId` selects the existing default Version or creates the first Version for a new Resource. `ResourceNodeId` identifies the exact Version NodeId, `AssignedVersionId` is the assigned Version identifier, and `RequestFileOpen = true` returns a write handle for that Version. |
-| Delete group, Resource or Version | `Delete(ExpectedEpoch: UInt32)` on the selected entity | Supply `0` to disable the check. A Group, exact Version or Metadata Resource matches against `Epoch`, while a document-backed logical Resource matches against `MetaEpoch`. A mismatch fails with `Bad_InvalidState` and deletes nothing. The Method has no output arguments. |
+| Create Resource or Version | `GroupType.CreateResource(ResourceId, VersionId, RequestFileOpen) -> (ResourceNodeId, AssignedVersionId, FileHandle)` | A Version is identified by `(ResourceId, VersionId)`. A new `ResourceId` atomically creates the logical Resource, `Versions` container and first exact Version, while an existing `ResourceId` with a new `VersionId` creates only an exact Version under `Versions`. An empty input `VersionId` lets the Server assign `AssignedVersionId`. `ResourceNodeId` identifies the exact Version NodeId. On success, `RequestFileOpen = true` yields a write handle for that Version. The Server returns `Bad_NodeIdExists` if that exact pair already exists. See [§5.12](#512-creating-and-updating-resources) for write-open failures. |
+| Get or create Resource or Version | `GroupType.GetOrCreateResource(ResourceId, VersionId, RequestFileOpen) -> (ResourceNodeId, AssignedVersionId, FileHandle, Created)` | An explicit `VersionId` identifies the exact Version within the Resource selected by `ResourceId`. An empty `VersionId` selects a usable default on an existing Resource or creates the first Version on a new one. `ResourceNodeId` and `AssignedVersionId` identify the exact Version. On success, `RequestFileOpen = true` yields a write handle for that Version. See [§5.12](#512-creating-and-updating-resources) for default selection and write-open failures. |
+| Delete group, Resource or Version | `Delete(ExpectedEpoch: UInt32)` on the selected entity | Supply `0` to disable the check. A Group, exact Version or Metadata Resource matches against `Epoch`, while a document-backed logical Resource matches against `MetaEpoch`. If a nonzero `ExpectedEpoch` does not match the applicable counter, `Delete` fails with `Bad_InvalidState` and deletes nothing. The Method has no output arguments. |
 | Read document | `ResourceType.Open(mode)` -> `Read(fileHandle, length)` -> `Close(fileHandle)` | The mode is read-only. Apply server and caller limits, and use reliable `Size` or EOF as specified in [§5.13.1](#5131-filetransfer-read-lifecycle). |
-| Replace document | `ResourceType.Open(mode = 6)` -> `Write(fileHandle, data)` -> `Close(fileHandle)` | Write or EraseExisting stages a complete replacement, including truncation. A successful `Close` after either action updates Version `ModifiedAt` and increments `Epoch` once, even when the final bytes are unchanged. |
-| Read metadata | Read Service on Properties | Property BrowseNames map to xRegistry attribute names by the tables in this document and the domain model |
-| Replace scalar metadata | Write Service on Properties | Value DataTypes are those in Annex A of the base model |
-| Add/update registry, group or version label | `Labels.AddAttribute(Key: String, Value: String, ExpectedEpoch: UInt32)` | `Labels` is the entity or version's `AttributesType` object. `ExpectedEpoch` is matched against its `Epoch`. Success increments `Epoch` and updates `ModifiedAt`. |
-| Remove registry, group or version label | `Labels.RemoveAttribute(Key: String, ExpectedEpoch: UInt32)` | `Labels` is the entity or version's `AttributesType` object. `ExpectedEpoch` is matched against its `Epoch`. Success increments `Epoch` and updates `ModifiedAt`. |
-| Add/update Resource Meta label | `MetaLabels.AddAttribute(Key: String, Value: String, ExpectedEpoch: UInt32)` | `MetaLabels` is on the logical Resource. `ExpectedEpoch` is matched against `MetaEpoch`. Success increments `MetaEpoch` and updates `MetaModifiedAt`. |
-| Remove Resource Meta label | `MetaLabels.RemoveAttribute(Key: String, ExpectedEpoch: UInt32)` | `MetaLabels` is on the logical Resource. `ExpectedEpoch` is matched against `MetaEpoch`. Success increments `MetaEpoch` and updates `MetaModifiedAt`. |
-| Read or mutate typed extension attributes | `NativeRegistryAccessType.ReadDocument`, `WriteDocument` or `ApplyChanges` | OPTIONAL native-document capability. Values retain their RegistryValueDataType subtype and do not pass through string-valued `AttributesType` labels. |
+| Replace document | `ResourceType.Open(mode = 6)` -> `Write(fileHandle, data)` -> `Close(fileHandle)` | Under OPC 30460-1, *Document access* (`sec-resourcetype-document-access`), `Write` and `Open` with `EraseExisting` stage the replacement. On a successful committing `Close`, the Server updates the Version's `ModifiedAt` and increments its `Epoch` once, even when the final bytes are unchanged. |
+| Read metadata | `Read` Service on Properties | Property BrowseNames map to xRegistry attribute names by the tables in this document and the domain model |
+| Replace scalar metadata | `Write` Service on Properties | Use the DataType declared for the target Property in the applicable OPC 30460-1 RC2 type definition or domain subtype. |
+| Add/update an entity label | `Labels.AddAttribute(Key: String, Value: String, ExpectedEpoch: UInt32)` | The Server uses the owning entity's `Epoch` and `ModifiedAt`. Delegated `Labels` use the selected default Version's fields. See [§4.5.1](#451-concurrency-and-locking) for eligible owners and preconditions. |
+| Remove an entity label | `Labels.RemoveAttribute(Key: String, ExpectedEpoch: UInt32)` | The Server uses the same owner, counters and preconditions as for `Labels.AddAttribute`. |
+| Add/update Resource Meta label | `MetaLabels.AddAttribute(Key: String, Value: String, ExpectedEpoch: UInt32)` | The Server uses the logical Resource's `MetaEpoch` and `MetaModifiedAt` under [§4.5.1](#451-concurrency-and-locking). |
+| Remove Resource Meta label | `MetaLabels.RemoveAttribute(Key: String, ExpectedEpoch: UInt32)` | The Server uses the same owner, counters and preconditions as for `MetaLabels.AddAttribute`. |
+| Read typed extension attributes | `TypedAccess.ReadRegistryState(Request: ReadRequestDataType) -> ReadResultDataType` | Read a named record or paged generic view. Values do not pass through string-valued `AttributesType` labels. |
+| Create, replace or update typed metadata | `TypedAccess.WriteMetadata(Request: WriteRequestDataType)` or `TypedAccess.ApplyChanges(Request: ChangeRequestDataType)` -> `MutationResultDataType` | The base Methods target a Group or a metadata-only Resource. `WriteMetadata` registers or replaces the record; `ApplyChanges` applies an ordered set of changes atomically. |
 
-A new Resource and its first Version are created in the same xRegistry
-operation, never independently. Before returning, `CreateResource` and
-`GetOrCreateResource` with `Created = true` commit both structural
+The Server creates a new Resource and its first Version in the same
+xRegistry operation. Before returning from `CreateResource` or
+`GetOrCreateResource` with `Created = true`, the Server commits both structural
 identities, the `Versions` container, their `Xid` values, initial epochs
 and timestamps, subject to the initial-state rule in
 [§4.3](#43-entity-processing-rules).
@@ -850,36 +891,44 @@ Registries, Groups and exact Versions MAY expose `Labels`. Resource Meta
 owns `MetaLabels`, which is authoritative on the logical Resource. Clients
 call attribute Methods on the container that owns the attribute.
 
-The OPTIONAL native-document capability is separate from label Methods.
-`ReadDocument` returns a typed native view; `WriteDocument` and
-`ApplyChanges` update typed values through the same validation, authorization,
-precondition, update and failure-atomicity rules as raw compatibility
-operations. The Server MUST validate the full resulting state before commit.
-`OpenDocument`,
-`ReadDocumentPart` and `CloseDocument` provide a pinned bounded view when
-`XREG-NativeSnapshots` is supported. These Methods do not replace the raw
-`Capabilities` or `Model` FileType interfaces.
+The Registry exposes structured document access through its `TypedAccess`
+component of `StructuredAccessType`. OPC 30460-1 defines the Method
+signatures and results in its *StructuredAccessType* clause
+(`sec-nativeregistryaccesstype`). The base Methods access Registry state
+as OPC UA values. They neither fetch referenced domain payloads nor
+replace the raw `Capabilities` and `Model` FileType interfaces.
 
-The owning Registry exposes this capability as `TypedAccess`.
-`ReadDocument` takes one `RegistryReadRequestDataType` and returns one
-`RegistryReadResultDataType`. `TargetXid` selects the entity, `DocumentKind`
-selects metadata, model or capabilities, and `View` selects the complete
-generic value (`0`) or named fields (`1`). A client MUST check the returned
-`StatusCode` and `Issues` as well as the Call result. Metadata reads return
-the selected entity's epoch; Registry, model and capability reads return
-the Registry epoch. Missing entity revision information MUST NOT be replaced
-by the Registry epoch.
+`ReadRegistryState` accepts `ReadRequestDataType` and returns
+`ReadResultDataType`. `DocumentKind` chooses metadata, effective model
+or capabilities; `TargetXid` identifies the metadata target. For Registry
+metadata, an empty `TargetXid` or `/` selects the root. For the effective
+model or capabilities, `TargetXid` is empty. `View` selects a generic
+root page (`0`) or a complete named record (`1`). The result carries the
+selected committed epoch: the Registry's `Epoch` for its own metadata,
+model and capabilities, `MetaEpoch` for a logical document-backed
+Resource, and the entity's `Epoch` for a Group, exact Version or
+metadata-only Resource. The Server cannot use the Registry's epoch as
+a substitute for a missing target epoch.
+
+`WriteMetadata` registers or replaces a Group or metadata-only Resource.
+`ApplyChanges` updates one such entity. Both require the exact `TargetXid`
+and check a nonzero `ExpectedEpoch` independently of any applicable
+document epoch. Other mutation targets, including Registry metadata,
+capabilities and document-backed Resource Meta, need a documented
+mapping beyond the base structured Methods.
 
 Native records preserve authored presence through `PresentFields`, and
 unknown members through `AdditionalFields`. An absent member differs from
 explicit null, false or an empty collection. Generic numbers retain their
 exact coefficient and exponent rather than rounding through Double.
-`ApplyChanges` uses native member/array path elements, not JSON Pointer
-strings. A missing parent path is an error. Native identity comparison
-protects exact values and detects the fields whose values differ, but does
+`ApplyChanges` uses native member and array path elements. A missing
+parent path is an error. A `Set` with a null Variant stores an explicit
+null where the source field allows it. A `Remove` uses a null Variant
+as its unused value and deletes the member or array element. Native
+identity comparison detects the fields whose values differ, but does
 not suppress a successful update or its epoch increment. The Server MAY
 retain an unchanged raw representation when document values have not
-changed. An empty `ApplyChanges` array is still an update.
+changed. An empty `ApplyChanges` array is an update.
 Raw FileType access preserves committed document bytes, and native reads
 MUST NOT rewrite raw documents.
 
@@ -889,26 +938,40 @@ epoch: updating an existing child can change an aggregate document without
 incrementing its parent epoch. A client MUST NOT treat a partial named record
 as a complete document.
 For documents that cannot fit in one response, including one oversized
-nested value, complete native access uses `OpenDocument`,
-`ReadDocumentPart` and `CloseDocument`. A successful Open returns a
-Session-bound `SnapshotId`, `TargetEpoch` and `RegistryEpoch`.
-`ReadDocumentPart` traverses native fields or array indexes and reads bounded
-leaf ranges under `SnapshotLimits`; it does not require reconstructing JSON.
+nested value, complete native access uses `OpenSnapshot`,
+`ReadSnapshotPart` and `CloseSnapshot`. `OpenSnapshot` accepts
+`SnapshotOpenRequestDataType` and returns `SnapshotOpenResultDataType`,
+including `SnapshotId`, `TargetEpoch` and `RegistryEpoch` on success.
+`ReadSnapshotPart` accepts `SnapshotReadRequestDataType` and returns
+`SnapshotReadResultDataType`. It traverses native fields or array
+indexes and reads bounded ranges under `SnapshotLimits`. `CloseSnapshot`
+takes the `ByteString` snapshot ID and returns `SnapshotCloseResultDataType`.
 Clients MUST check each result, use positive item/byte limits and release
-the snapshot when finished. Authorization changes invalidate snapshots.
-An invalid handle or token fails with `Bad_InvalidState`; capacity and
-encoding failures remain explicit. This pinned native view is not a retained
-publication or a snapshot of remote providers or domain file bytes.
+the snapshot when finished. Under the RC2 *OpenSnapshot* clause
+(`sec-nativeregistryaccesstype-opendocument`), if the caller's
+*AuthorizationView* changes, the Server invalidates that caller's
+snapshots before returning another value from them.
+Under OPC 30460-1 RC2, the Server reports `Bad_InvalidState` for an invalid
+snapshot ID in *ReadSnapshotPart*
+(`sec-nativeregistryaccesstype-readdocumentpart`) or *CloseSnapshot*
+(`sec-nativeregistryaccesstype-closedocument`). That code
+also applies to an invalid continuation point in `ReadSnapshotPart`.
+*OpenSnapshot* (`sec-nativeregistryaccesstype-opendocument`) and
+*ReadSnapshotPart* define snapshot capacity and encoding limit outcomes,
+including the fallback when a failure result cannot be encoded. This
+pinned native view is not a retained publication or a snapshot of remote
+providers or domain file bytes.
 
 The Client MUST check the Call result before reading a Method's operation
 result. A Good Call means that the Server invoked the Method and returned its
 declared outputs; it does not mean that the registry operation succeeded.
 For a Method whose output is a Structure containing `StatusCode` and `Issues`,
 the Client MUST also check the embedded `StatusCode` before using result data.
-After a structured-result Method accepts a well-typed invocation, document
-selection, authorization, validation, revision and retained-handle failures
-MUST be reported in `Result.StatusCode`, with the Call's
-`CallMethodResult.StatusCode` set to Good. An invalid combination of decoded
+After a structured-result Method accepts a well-typed invocation, the
+Server reports an operation failure in `Result.StatusCode` with a Good
+`CallMethodResult.StatusCode` if it can encode the failed result within
+the applicable limits. Otherwise it reports the applicable Service or
+Call failure without a usable result. An invalid combination of decoded
 selectors is an operation error, not an input-argument type error. A failed
 result MUST contain at least one issue, and its first issue MUST have the
 same StatusCode as the result. A Bad mutation result guarantees that no state
@@ -930,31 +993,33 @@ original.
 
 #### 4.5.1. Concurrency and locking
 
-FileTransfer controls concurrent document access at the exact Version.
-Opening an exact Version for write reserves that Version incarnation:
-the lifetime of that particular Version Object, even if its identity is
-later reused.
-Opening a logical Resource for write selects its current default Version
-and acquires the same reservation as an exact-node open. While that Version
-is open for writing, a second write `Open` through either path returns
-`Bad_NotWritable` and a read `Open` returns `Bad_NotReadable`. Content
-concurrency observations use the exact Version's `Epoch`.
+OPC 30460-1 RC2, *Default Version* (`sec-resourcetype-default-version`),
+binds a logical Resource's file handle to the exact Version selected at
+`Open`. [OPC 10000-20 §4.2.2](https://reference.opcfoundation.org/specs/OPC-10000-20/v1.05.06/4.2.2)
+defines contention for an open file. When a logical Resource `Open` and
+an exact-Version `Open` target the same Version, both access the same
+file and follow the same contention rules. While the file is open for
+writing, the Server returns `Bad_NotWritable` for another write `Open` and
+`Bad_NotReadable` for a read `Open` on that file. Clients use the exact
+Version's `Epoch` to observe committed content changes.
 
-To mutate Registry, Group or Version labels through `Labels.AddAttribute`
-and `Labels.RemoveAttribute`, the client supplies that entity's current
-`Epoch` as `ExpectedEpoch`, under the
-[Core epoch precondition](https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#epoch-flag).
-If the supplied value is non-zero and unequal, the Method MUST fail with
-`Bad_InvalidState` and make no change. On success, `Epoch` increments and
-`ModifiedAt` is updated.
+OPC 30460-1 RC2, *AttributesType* (`sec-attributestype`), defines the
+owner and epoch for `AddAttribute` and `RemoveAttribute`:
 
-To mutate Resource Meta labels through `MetaLabels.AddAttribute` and
-`MetaLabels.RemoveAttribute`, the client supplies the current `MetaEpoch`
-as `ExpectedEpoch`. If the supplied value is non-zero and unequal, the
-Method MUST fail with
-`Bad_InvalidState` and make no change. On success, `MetaEpoch` increments and
-`MetaModifiedAt` is updated. For either container, `ExpectedEpoch = 0`
-disables the check.
+- For `Labels` on a Registry, Group, exact Version or metadata-only
+  Resource, the Server uses the owning entity's `Epoch` and `ModifiedAt`.
+  A metadata-only Resource exposes these Methods only if the domain
+  model explicitly supports them and the Resource exposes `Epoch`.
+- For delegated `Labels` on a document-backed logical Resource, the
+  Server uses the selected default Version's `Epoch` and `ModifiedAt`.
+- For `MetaLabels` on a document-backed logical Resource, the Server
+  uses that Resource's `MetaEpoch` and `MetaModifiedAt`.
+
+The Server compares a nonzero `ExpectedEpoch` with the applicable
+committed epoch. If that epoch is unavailable or differs, the Server
+returns `Bad_InvalidState` without changing state. `ExpectedEpoch = 0`
+disables the comparison. On success, the Server increments the
+applicable epoch and updates the associated modification time.
 
 For document replacement, exclusive `Open(write)` serializes file writers,
 but FileType has no `ExpectedEpoch` argument. Separate epoch Reads and an
@@ -964,20 +1029,23 @@ that precondition MUST use a documented operation or lock that enforces it
 at commit, or report the requested operation as unsupported. It MUST NOT
 present an unchecked file replacement as an epoch-matched one.
 
-`Write` and `EraseExisting` stage bytes without committing them. One
-successful `Close` after either action commits the staged content and
-increments the exact Version's `Epoch` once, updating `ModifiedAt` even when
-the resulting bytes equal the committed bytes. A `Close` without a write or
+OPC 30460-1 RC2, *Document access* (`sec-resourcetype-document-access`),
+defines when FileTransfer commits a write. `Write` and `EraseExisting`
+stage bytes without committing them. A successful `Close` after either
+action commits the staged content, increments the exact Version's `Epoch`
+once and updates `ModifiedAt`, even when the resulting bytes equal the
+committed bytes. A `Close` without a write or
 truncation action, a rejected `Close`, or an abandoned handle makes no
 committed change. If a dispatched `Close` has no usable response, its outcome
 is uncertain; the Client MUST reconcile committed state before repeating a
 non-idempotent request.
 
-Every logical Resource handle MUST remain pinned to the exact Version selected
-at `Open`. A later default-Version switch affects only later opens. Logical and
-exact opens MUST share the same exact-Version writer reservation and an
-incarnation safeguard, so deletion and recreation of the same Version identity
-cannot let a stale handle commit into the replacement Object.
+A later default-Version switch affects only later opens. RC2 directs the
+Server to commit to the exact Version bound to the handle. As implementation
+guidance, a Server can associate the handle with the lifetime of the Version
+Object it opened. If that Object is deleted and its identity reused, the
+stale handle cannot commit into the replacement Object. RC2 does not
+prescribe a writer reservation or a mechanism for tracking Object lifetimes.
 
 For guarded deletion, `ExpectedEpoch` compares against `Epoch` for Groups,
 exact Versions, and metadata-only Resources. For a document-backed logical
@@ -1007,8 +1075,8 @@ The base model Properties map to xRegistry attributes as follows.
 |---|---|---|
 | `registryid` | `RegistryId` | `RegistryType` |
 | `specversion` | `SpecVersion` | `RegistryType` |
-| `capabilities` | Mandatory `Capabilities` Object (`FileType`) for the complete authoritative JSON document; `CapabilitiesSnapshot` (`RegistryCapabilitiesSnapshotDataType`) is the canonical typed view for standard fields, while `CapabilitiesInfo` is a partial convenience view | `RegistryType` |
-| `model` | Mandatory `Model` Object (`FileType`) for the JSON document; `NativeRegistryAccessType` MAY additionally expose its typed native document view | `RegistryType` |
+| `capabilities` | Mandatory `Capabilities` Object (`FileType`) for the complete authoritative JSON document; `CapabilitiesSnapshot` (`CapabilitiesSnapshotDataType`) is the canonical typed view for standard fields, while `CapabilitiesInfo` is a partial convenience view | `RegistryType` |
+| `model` | Mandatory `Model` Object (`FileType`) for the JSON document; `TypedAccess.ReadRegistryState` provides a structured view when supported | `RegistryType` |
 | `<GROUP>id` | Name component of the xRegistry-qualified BrowseName | `GroupType` |
 | `<RESOURCE>id` | Name component of the logical Resource's xRegistry-qualified BrowseName; `ResourceId` Property for a metadata-only Resource | logical Resource or `MetadataResourceType` |
 | `versionid` | Name component of the exact Version's xRegistry-qualified BrowseName; `VersionId` Property for a metadata-only Resource | exact Version or `MetadataResourceType` |
@@ -1019,8 +1087,8 @@ The base model Properties map to xRegistry attributes as follows.
 | `xid` | `Xid`. A Version uses the Resource `Xid` plus `/versions/<VID>`, and Resource Meta uses the Resource `Xid` plus `/meta` | `RegistryType`, `GroupType`, Resource, Version and Resource Meta entities |
 | `epoch` | delegated `Epoch` for a Resource representation, exact `Epoch` for a Version and `MetaEpoch` for Resource Meta | `RegistryType`, `GroupType`, Resource, Version and Resource Meta entities |
 | `name` | `Name` | all base entity types |
-| `description` | `Description` | all base entity types |
-| `documentation` | `Documentation` | all base entity types |
+| `description` | `Description` | all base entity types, where exposed; see the ownership rule below |
+| `documentation` | `Documentation` | all base entity types, where exposed; see the ownership rule below |
 | `labels` | delegated `Labels` object (`AttributesType`) for a Resource representation, exact `Labels` for a Version and `MetaLabels` for Resource Meta; string values only | `RegistryType`, `GroupType`, Resource, Version and Resource Meta entities |
 | `createdat` | delegated `CreatedAt` for a Resource representation, exact `CreatedAt` for a Version and `MetaCreatedAt` for Resource Meta | `RegistryType`, `GroupType`, Resource, Version and Resource Meta entities |
 | `modifiedat` | delegated `ModifiedAt` for a Resource representation, exact `ModifiedAt` for a Version and `MetaModifiedAt` for Resource Meta | `RegistryType`, `GroupType`, Resource, Version and Resource Meta entities |
@@ -1031,6 +1099,13 @@ The base model Properties map to xRegistry attributes as follows.
 | `compatibility` | `MetaCompatibility` (`String`) | Resource Meta |
 | `deprecated` | `MetaDeprecated` (`DeprecationDataType`) with typed OPTIONAL fields | Resource Meta |
 | event `source` URL | `EventSourceUrl` | `RegistryType`, REQUIRED only for event-capable server conformance (§9.3) |
+
+Under OPC 30460-1 RC2, *Default Version*
+(`sec-resourcetype-default-version`), `Description` and `Documentation`
+describe the entity that exposes them. On the logical Resource, they
+delegate to the default Version only when the domain companion
+specification explicitly defines that delegation. This rule does not
+change which Properties are exposed.
 
 The table in §4.6 is authoritative for fixed and system Properties. A client
 mapping a model-defined Property BrowseName to an xRegistry attribute name
@@ -1082,18 +1157,20 @@ typed `CapabilitiesSnapshot`
 or raw `Capabilities` `FileType` content. `CapabilitiesInfo` is not a
 substitute for a missing canonical field.
 
-A server MUST NOT require a side-effecting operation for discovery. If a
+Under OPC 30460-1, *RegistryType* (`sec-registrytype`), a server MUST NOT
+require a client to change Registry state to discover capability support. If a
 FileTransfer Method, `CreateGroup`, `GetOrCreateGroup`, `CreateResource`,
 `GetOrCreateResource`, an applicable `Labels` or `MetaLabels` object, or its
-`AddAttribute` /`RemoveAttribute` Method is absent or non-executable, the
+`AddAttribute` / `RemoveAttribute` Method is absent or non-executable, the
 corresponding xRegistry write capability is not available to that client.
 If the server returns `Bad_UserAccessDenied` when the client requests a
-write, that operation is not available to the client. Do not invoke the
-operation just to check access.
+write, that operation is not available to the client. A client checks
+access using the advertised capabilities and access indicators above,
+without invoking a write solely for discovery.
 
-Browse uses continuation points and `BrowseNext` to paginate large child
-sets. To obtain a page of collection entries, a client calls Browse with a
-requested maximum reference count. A Browse batch and its continuation
+`Browse` uses continuation points and `BrowseNext` to paginate large child
+sets. To obtain a page of collection entries, a client calls `Browse` with a
+requested maximum reference count. A `Browse` batch and its continuation
 point are distinct from a client-selected logical page. Use `BrowseNext`
 to obtain further references, or release the continuation point on early
 termination.
@@ -1137,15 +1214,17 @@ A client reads the selected `RegistryType` root by:
   ([Section 5.4](#54-reading-capabilities-and-model-documents)).
 - Browsing its Group collection folders and their Group entries.
 
-The base Properties include `RegistryId`, `SpecVersion`, `CapabilitiesSnapshot`,
-`CapabilitiesInfo`, `Xid`, `Epoch`, `CreatedAt` and `ModifiedAt`. `Name`,
-`Description` and `Documentation` are OPTIONAL. `Capabilities` is a Mandatory
-`FileType` component Object, as is the effective `Model`. Both MUST expose
-all Mandatory FileType children and be readable to an authorized user,
+The base Properties include `RegistryId`, `SpecVersion`, `Xid`, `Epoch`,
+`CreatedAt` and `ModifiedAt`. `Name`, `Description` and `Documentation`
+are OPTIONAL. The OPC 30460-1 RC2 `XREG-Capabilities` conformance unit
+requires `CapabilitiesSnapshot`; `CapabilitiesInfo` is an OPTIONAL
+partial view.
+
+`Capabilities` and the effective `Model` are Mandatory `FileType`
+component Objects. Both MUST expose all Mandatory FileType children
+and be readable to an authorized user,
 even when the Registry has no entries. `Labels` is an
-`AttributesType` Object. `CapabilitiesSnapshot` is REQUIRED only for the
-corresponding OPC 30460-1 conformance unit; `CapabilitiesInfo` is an
-OPTIONAL partial convenience view.
+`AttributesType` Object.
 
 To serialize the Registry, the client applies §8. Collection counts require
 complete Browse results; document-local navigation needs no fabricated API
@@ -1154,33 +1233,32 @@ xRegistry collection contains each browsed Group.
 
 ### 5.2. Creating and updating the registry
 
-A full Registry replacement writes the complete set of replacement mutable
-`RegistryType` Properties. It requires the atomic entity operation in
-[§4.3](#43-entity-processing-rules); separate Property Writes and file
-Calls cannot provide that guarantee. The full replacement follows the rules
-for omitted mutable attributes in the xRegistry Core HTTP binding,
-[Creating or Updating Entities](https://github.com/xregistry/spec/blob/v1.0-rc4/core/http.md#creating-or-updating-entities).
-The `Capabilities` and `Model` components
-are Mandatory `FileType` Objects. The Server MUST NOT require a client to
-change either component because the client omitted its document from a
-Registry update. When a client updates either component separately
+Core's
+[entity replacement rules](https://github.com/xregistry/spec/blob/v1.0-rc4/core/http.md#creating-or-updating-entities)
+govern the full set of mutable `RegistryType` Properties and the treatment
+of omissions. In the native mapping, the client uses one atomic entity
+operation as described in [§4.3](#43-entity-processing-rules). Separate
+Property Writes and FileTransfer Calls cannot provide that guarantee.
+
+The `Capabilities` and `Model` components are Mandatory `FileType`
+Objects. The Server MUST NOT require a client to change either component
+because the client omitted its document from a Registry update. When a
+client updates either component separately
 through FileTransfer, it uses `Open(write)` / `Write` / `Close` to replace
-that complete document, unless the server supports finer-grained updates.
+that complete document, unless the Server supports finer-grained updates.
 When raw `Capabilities` JSON changes, the Server MUST publish any typed
 capabilities view from the same committed revision and authorization view.
 It MUST NOT use `CapabilitiesInfo` to replace fields absent from that
 partial view.
 
 A partial Registry update writes only included Properties. Included label
-changes use `Labels.AddAttribute` or `Labels.RemoveAttribute`; typed extension
-changes use `NativeRegistryAccessType.ApplyChanges` or the domain mapping.
-For null and removal, the Server applies Core's attribute-specific deletion
-or reset semantics. It removes a label with `Labels.RemoveAttribute` or a
-typed extension with a native `Remove` change. It MUST fail with
-`Bad_NotSupported` if the attribute is mandatory or cannot be removed.
-A native `Set` change containing `RegistryNullValueDataType` stores an
-explicit null member, while a native `Remove` deletes it. A native `Set`
-MUST NOT reinterpret that value as xRegistry Core's removal request.
+changes use `Labels.AddAttribute` or `Labels.RemoveAttribute`. Typed
+extension changes use a documented domain mapping; the base `ApplyChanges`
+Method does not target the Registry root. For an operation supporting Core
+null processing, the Server applies the attribute-specific deletion or
+reset rules. A label is removed through `Labels.RemoveAttribute`; a typed
+extension is removed through its domain mapping. If the attribute is
+mandatory or cannot be removed, the Server reports `Bad_NotSupported`.
 
 The base `RegistryType` does not directly define `AddAttribute` or
 `RemoveAttribute`. Clients call those Methods on the Registry's `Labels`
@@ -1223,10 +1301,10 @@ calls `Open` for read, repeats `Read` until it has the complete byte stream,
 then calls `Close`. `CapabilitiesSnapshot`, when present, is the companion's
 canonical typed view of standard Core fields; it preserves field presence and
 values without coercion and is read as one
-`RegistryCapabilitiesSnapshotDataType` Variant. Vendor and extension keys
+`CapabilitiesSnapshotDataType` Variant. Vendor and extension keys
 remain available only in the raw document or the native generic view.
 
-`CapabilitiesInfo` uses the `RegistryCapabilitiesDataType` layout as an
+`CapabilitiesInfo` uses the `CapabilitiesDataType` layout as an
 OPTIONAL, application-supplied partial convenience view. It is not a
 mapping of Core's canonical capabilities schema. A resolver MUST NOT infer
 an enabled capability from an old field name or treat an absent convenience
@@ -1239,10 +1317,15 @@ from a typed one. Every FileType read in this section follows §5.13.1.
 Raw and typed observations MUST describe the same committed revision and
 authorization view when presented as a matching pair. A raw capabilities
 Open pins that revision and view for the handle. Independently sampled
-reads do not prove correspondence. If a consistent typed observation is
-unavailable, the server MUST report that explicitly. It MUST NOT fill absent
-standard fields with defaults, truncate an oversized typed value or make
-the raw file unreadable because the typed value exceeds an encoding limit.
+reads do not prove correspondence. Under OPC 30460-1, *RegistryType*
+(`sec-registrytype`), the server reports `CapabilitiesSnapshot` as
+unavailable if it cannot retain the revision and authorization view that
+the value represents. Losing an earlier pinned revision does not, by itself,
+make the current typed value unavailable. If the typed value cannot fit
+within the encoding limits, the server returns a Bad StatusCode for the
+`Read`, such as `Bad_EncodingLimitsExceeded`, and leaves the raw
+`Capabilities` file readable. It MUST NOT fill absent standard fields with
+defaults or truncate an oversized typed value.
 
 The [resolution-owner signal](../federation/spec.md#signaling-who-performs-resolution)
 is an extension in enabled capabilities. A consumer reads it before
@@ -1252,10 +1335,15 @@ rather than discarding the field and treating it as absent.
 
 A view declaring `federation.resolution: "producer"` supplies the combined
 view. Consumers read it directly, without repeating catalog resolution or
-using that catalog as fallback for a failed read. An absent signal defaults
-to consumer resolution.
+using that catalog as fallback for a failed read. Consumer resolution is the
+default only when the `federation` capability is absent. The consumer
+reports `invalid_package` if the present capability is malformed, including
+when it is `null` or its `resolution` field is missing, null or not a
+string. The consumer reports `unsupported_operation` if a well-formed
+extension contains an unrecognized owner or unsupported field. Neither
+error allows fallback to consumer resolution.
 
-The base model defines no separate `CapabilitiesOffered` Property. A server
+The base model defines no separate `CapabilitiesOffered` Property. A Server
 supporting mutable capabilities MUST expose offered-capabilities information
 inside `Capabilities` JSON, in a domain subtype Property, or through domain
 documentation referenced by `Model`. If the Server exposes no target for
@@ -1269,9 +1357,9 @@ A client reads the full xRegistry model definition through the
 repeats `Read` until it has the complete JSON byte stream, then calls
 `Close`. Before browsing entities, clients MAY use this definition to map
 domain collection names to `GroupType` and `ResourceType` subtype
-BrowseNames. OPC 30460-1 also defines typed named and generic native-document
-views through `NativeRegistryAccessType`; those views complement rather than
-replace the raw FileType document.
+BrowseNames. OPC 30460-1 also defines typed named and generic
+native-document views through `TypedAccess.ReadRegistryState`. These
+views complement the raw FileType document.
 
 The base model defines no distinct `ModelSource` Property. If a server
 distinguishes the effective model from the client-provided source, it MUST
@@ -1290,15 +1378,16 @@ that `FileType` component Object through
 `Open(mode = 6)`/`Write`/`Close`. Full replacement writes the complete
 capabilities JSON byte stream and truncates previous content. FileTransfer
 does not define a JSON patch operation. Partial capability updates need a
-supported native `ApplyChanges` or documented domain operation. Otherwise,
+documented domain operation. Otherwise,
 the client uses read-modify-write of the complete document, subject to the
 concurrency limitation in §4.5.1, or reports the partial operation as
 unsupported.
 
 The Server MUST reject unsupported capability changes with
-`Bad_InvalidArgument` or `Bad_NotSupported`. It stages file writes until a
-successful committing `Close`. It MUST keep the capabilities governing an
-interaction unchanged while processing that interaction.
+`Bad_InvalidArgument` or `Bad_NotSupported`. In this native mapping, the
+Server stages writes to the `Capabilities` file and applies the changes
+only after a successful committing `Close`. The Server MUST keep the
+capabilities governing an interaction unchanged while processing it.
 
 Model-source updates need a domain-defined target or operation; the base API
 defines no writable `ModelSource` node. A server accepting these updates
@@ -1341,7 +1430,7 @@ Group shares the supplied ID.
 
 The client then writes Group Properties and updates the Group's `Labels`
 container. Those steps are separate interactions unless the supported
-operation provides entity-level atomicity under [§4.3](#43-entity-processing-rules).
+operation provides [entity-level atomicity](#43-entity-processing-rules).
 Partial updates write only named attributes. Full replacements reset or
 remove omitted mutable attributes under xRegistry rules.
 
@@ -1404,10 +1493,11 @@ without deleting the Group. A separate epoch Read is not such a guard.
 Each document-backed Resource collection entry is a logical `ResourceType`
 with delegated Version state and authoritative Resource Meta, as shown in the
 [ownership diagram in §4.1](#41-addressspace-root-and-service-model).
-Its normal Version Properties, `Labels` and inherited FileTransfer Methods
-delegate to the selected default Version under `Versions`. Its `MetaEpoch`,
-`MetaCreatedAt`, `MetaModifiedAt`, domain meta Properties and `MetaLabels`
-belong to Resource Meta and do not delegate.
+Delegated Version Properties, `Labels` and inherited FileTransfer Methods
+use the selected default Version under `Versions`. For `Description` and
+`Documentation`, see [§4.6](#46-attribute-mapping). The logical Resource's
+`MetaEpoch`, `MetaCreatedAt`, `MetaModifiedAt`, domain meta Properties and
+`MetaLabels` belong to Resource Meta and do not delegate.
 
 An exact Version is a separate `ResourceType` under `Versions`. A client
 reads its identifiers through its own and its logical Resource's qualified
@@ -1454,9 +1544,17 @@ numeric precision. Raw-originated metadata retains its bytes;
 native-originated metadata uses deterministic compatibility serialization.
 The server MUST reject malformed UTF-8, duplicate JSON member names and
 non-finite numbers rather than coerce them into another admitted value.
-An oversized typed read MUST fail explicitly without making raw metadata
-unavailable. The same representation rules apply to Group metadata in
-that domain.
+The same representation rules apply to Group metadata in that domain.
+
+Under OPC 30460-1 RC2, *ReadRegistryState*
+(`sec-nativeregistryaccesstype-readdocument`), if an otherwise valid,
+authorized read cannot return a complete record, scalar, null, empty
+container, or next complete generic member or element within the encoding
+limits, the Server reports `Bad_EncodingLimitsExceeded` in
+`Result.StatusCode` with a Good Call status if the failure result fits.
+Otherwise, the Server reports a Service or Call failure without usable
+output. This failure does not make raw metadata unavailable.
+Domain-specific Methods follow their declared result contracts.
 
 A domain mapping that instead uses `ResourceType` for metadata-only state
 MUST document its representation. Inherited FileType members follow their
@@ -1505,10 +1603,12 @@ their sole-Version contract. Unmaterialized proxies and local xrefs follow
 The owning `GroupType` provides Resource creation and update. For structural
 creation or lookup of each Resource key, the preferred call is
 `GetOrCreateResource(ResourceId, VersionId, RequestFileOpen)` on `GroupType`.
-It returns the exact Version NodeId and `AssignedVersionId`, with
-`Created = false` for an existing Version or `Created = true` for a new one.
-If `RequestFileOpen = true`, the returned write handle is pinned to that
-exact Version and MAY be used immediately. Subsequent attribute updates and
+On success, the Server returns the exact Version NodeId and
+`AssignedVersionId`, with `Created = false` for an existing Version or
+`Created = true` for a new one. For a successful Call to either Resource
+creation Method, `FileHandle` is a write handle pinned to the exact
+Version if `RequestFileOpen = true`, and `0` otherwise. The client MAY
+use a returned write handle immediately. Subsequent attribute updates and
 file commits are separate interactions unless the supported operation
 provides entity-level atomicity under [§4.3](#43-entity-processing-rules).
 
@@ -1531,12 +1631,22 @@ NodeId and the requested `FileHandle`. A client discovers the logical Resource
 separately by Browsing the domain resource collection for the child whose
 BrowseName is `ResourceId`.
 
-If an otherwise valid and authorized get-or-create Call uses an empty
-`VersionId` for an existing Resource with no selected default Version,
-it MUST fail with `Bad_NotFound`, returning no usable Version outputs or
-file handle and making no change. It MUST NOT select or create another
-Version.
-Failure to access a selected Version does not establish that it is absent.
+Under OPC 30460-1 RC2, *Default Version*
+(`sec-resourcetype-default-version`), a usable default resolves to an
+existing exact Version of the Resource and meets the domain model's
+documented selection criteria. If an otherwise valid and authorized
+`GetOrCreateResource` Call uses an empty `VersionId` for an existing
+Resource with no usable default, the Server MUST return `Bad_NotFound`
+without usable Version outputs, a file handle or a committed change.
+The Server MUST NOT select or create another Version.
+
+If the Server selects a Version but cannot open it for writing when
+`RequestFileOpen = true`, it returns the applicable write-open failure
+without a usable handle or a committed change. The RC2 result rules for
+*CreateResource* (`sec-grouptype-createresource`) and
+*GetOrCreateResource* (`sec-grouptype-getorcreateresource`) govern this
+failure. Failure to access the selected Version does not establish that
+the Version is absent.
 
 For mutable default-Version metadata updates, the client MAY use the logical
 Resource's delegated Properties and `Labels` or target the selected exact
@@ -1549,7 +1659,8 @@ Writes from guarded label Methods.
 To create or replace a document, the client writes its complete byte stream
 and sets `ContentType`, `Format`, and a mapped Version document `ResourceUrl`
 on the exact Version as applicable. `ExternalReference` for federation is
-owned by the logical Resource under [§10.3](#103-three-distinct-reference-mechanisms).
+owned by the logical Resource under
+[§10.3](#103-three-distinct-reference-mechanisms).
 An exact-Version remote locator requires an explicit domain mapping under
 [§10.2](#102-structured-reference-resolution); this binding does not
 assign that role to the logical Resource's `ExternalReference`.
@@ -1569,11 +1680,12 @@ For Federation result provenance, also apply
 [§10.1](#101-advertisement-and-registry-selection). A native live read does
 not by itself identify the Version bound to a logical handle.
 
-If that Resource still exposes its file but has no selected default Version,
-an otherwise valid and authorized `Open` MUST return `Bad_NotFound` without
-a usable handle. It MUST NOT select or create another Version.
-If the default Version exists but the file is inaccessible or locked, report
-the applicable failure rather than `Bad_NotFound` for a missing default.
+If the Resource exposes its file but has no usable default Version under
+[§5.12](#512-creating-and-updating-resources), the Server MUST return
+`Bad_NotFound` for an otherwise valid and authorized `Open`, without a
+usable handle or a substitute Version. Once the Server selects a usable
+default, it reports the applicable file access failure if the file is
+inaccessible or locked.
 
 The client MAY reproduce Resource response metadata by reading the logical
 Resource's delegated `Size`, `Writable`, `MimeType`, `LastModifiedTime`,
@@ -1691,14 +1803,19 @@ the delegated normal Properties and the target of future logical Resource
 opens. The change MUST NOT alter the logical Resource NodeId or `Xid`, any
 exact Version NodeId or `Xid`, or any node's deletion role.
 
-`MetaDefaultVersionSticky` maps Core `defaultversionsticky`. When true,
-creating or removing another Version does not automatically replace the
-selected default; when false or absent, the Core `versionmode` rule selects
-the default. Core rejects a true value when the Resource type sets
-`maxversions` to `1`; the OPC UA Property does not weaken that constraint.
-If a sticky selected Version is deleted, the Server selects the newest
-remaining Version as REQUIRED by OPC 30460-1. A default change
-updates Resource Meta only, not either Version's `Epoch`.
+`MetaDefaultVersionSticky` maps Core's
+[`defaultversionsticky` attribute](https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#defaultversionsticky-attribute).
+When true, creating or removing another Version does not automatically
+replace the selected default. When false or absent, `versionmode` governs
+[Core default Version selection](https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#default-version-of-a-resource).
+The Server follows Core's restriction against setting the attribute to
+true when the Resource type sets `maxversions` to `1`.
+Under OPC 30460-1 RC2, *ResourceType* (`sec-resourcetype`), if the Server
+deletes the sticky default Version and the request does not select a
+replacement, the default ceases to be sticky and becomes the newest
+remaining Version under the Resource type's `versionmode`. See
+[§5.21](#521-deleting-versions) for the failed deletion case. A default
+change updates Resource Meta only, not either Version's `Epoch`.
 
 `MetaReadonly` maps Core `readonly`, whose default is false. It is read-only
 to non-admin clients; the binding does not define how a Server identifies an
@@ -1722,7 +1839,7 @@ Event outcomes apply only to event-capable implementations.
 | --- | --- |
 | Changed `MetaLabels.AddAttribute` with matching `MetaEpoch` and a usable default Version | `MetaEpoch` increases. Exact Version `Epoch` is unchanged. The Resource updated event carries both final epochs. |
 | The same call with a stale nonzero expected epoch | Fails with `Bad_InvalidState`, with no state change or event. |
-| Open, write bytes, write the original bytes back, Close | The staged bytes equal the bytes at Open, but the successful Close still commits the write intent, increments the exact Version `Epoch` once and emits its update event. |
+| Open, write bytes, write the original bytes back, Close | Even when the staged bytes equal the bytes at `Open`, the Server commits the write intent on successful `Close`, increments the exact Version `Epoch` once and emits its update event. |
 | Successful Close after Write or EraseExisting on the currently selected default Version | Exact Version `Epoch` increases once. `VersionUpdatedEventType` occurs, with `ResourceUpdatedEventType` also occurring because the Version is the default. No created events repeat. Resource `MetaEpoch` is unchanged unless Meta also changes. |
 | Switch the default from existing `v1` to existing `v2` | `MetaEpoch` increases. Delegated values and future opens use `v2`. Exact Version epochs, node identities and already-open handle targets do not change. |
 
@@ -1757,8 +1874,9 @@ Partial patching of document bytes is not defined. A client that wants to change
 document content MUST provide a complete replacement document.
 
 The FileTransfer `Write` Calls and `EraseExisting` open mode only stage the
-replacement. The logical handle pins the default Version selected at `Open` and
-uses that exact Version's writer reservation and incarnation safeguard.
+replacement. The logical handle pins the default Version selected at
+`Open`. See [§4.5.1](#451-concurrency-and-locking) for contention and
+handle lifetime.
 
 A successful `Close` after `Write` or `EraseExisting` commits once, even when
 the final staged bytes equal the committed bytes at `Open`. It increments
@@ -1775,7 +1893,8 @@ Resource's current `MetaEpoch`, not its delegated Version `Epoch`.
 The Method deletes the Resource and all its contents, including exact
 Versions and owned `Labels` and `MetaLabels`, depending on the server's
 Version representation and xRegistry model configuration. A Resource
-collection subset follows the [atomicity rules in §4.3](#43-entity-processing-rules).
+collection subset follows the
+[atomicity rules in §4.3](#43-entity-processing-rules).
 Each independent `Delete(ExpectedEpoch)` Call targets one logical Resource.
 
 For `MetadataResourceType`, `Delete(ExpectedEpoch)` compares a nonzero
@@ -1783,7 +1902,6 @@ argument against its metadata `Epoch`, not a delegated Version counter.
 It deletes the metadata Resource atomically. It neither terminates a
 native Session nor revokes credentials.
 
-Each `Delete(ExpectedEpoch)` Call targets one selected logical Resource.
 A server MUST NOT retain any exact Version from a deleted Resource as a
 detached or group-level alias.
 
@@ -1816,7 +1934,7 @@ full version representations, omitted mutable attributes are reset or removed
 according to xRegistry rules. String labels on `ResourceType` MAY be managed
 through `Labels.AddAttribute` and `Labels.RemoveAttribute` on the exact
 Version's `Labels` `AttributesType` object where supported. Typed extension
-attributes use `NativeRegistryAccessType` or a domain mapping.
+attributes on a document-backed Version use a domain mapping for updates.
 
 For document-bearing Versions, the client writes the Version document if
 supplied and validates the Resource and Version identities from their
@@ -1859,11 +1977,11 @@ strict `CreateResource`, followed by `Open(mode = 6)`, `Write` and
 Partial patching of version document bytes is not defined.
 
 The FileTransfer `Write` Calls and `EraseExisting` open mode only stage the
-replacement. Exact and logical opens share the same writer reservation and
-incarnation safeguard for this Version. A successful `Close` after either
-action commits once, even when the final staged bytes equal the committed
-bytes at `Open`. It increments that Version's `Epoch` and updates its
-`ModifiedAt`. A `Close` without either action, a rejected `Close` or an
+replacement. See [§4.5.1](#451-concurrency-and-locking) for contention and
+handle lifetime. A successful `Close` after either action commits once,
+even when the final staged bytes equal the committed bytes at `Open`. It
+increments that Version's `Epoch` and updates its `ModifiedAt`. A `Close`
+without either action, a rejected `Close` or an
 abandoned handle makes no committed change.
 
 ### 5.21. Deleting versions
@@ -1875,10 +1993,15 @@ Only that exact Version is removed. A Versions collection subset follows
 the [atomicity rules in §4.3](#43-entity-processing-rules). Each independent
 `Delete(ExpectedEpoch)` Call targets one exact Version selected by `VersionId`.
 
-A Server MUST reject deletion of an exact Version if removal would leave its
-Resource with no Version. If the Version is the default, the Server MUST
-either select a new default according to xRegistry Core in the same operation
-or return `Bad_InvalidState` without deleting it.
+Under OPC 30460-1 RC2, *Delete* (`sec-resourcetype-delete`), the Server MUST
+reject deletion of the Resource's only Version with `Bad_InvalidState`.
+When the Server deletes the default Version, it MUST select a new default
+in the same operation under the
+[Core default Version rules](https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#default-version-of-a-resource),
+including the sticky-default case in
+[§5.14](#514-reading-and-updating-resource-metadata). If the Server does
+not select a new default, it MUST return `Bad_InvalidState` without
+deleting the Version.
 
 Removing a Version from a surviving Resource MUST increment the Resource's
 `MetaEpoch` and update `MetaModifiedAt`. This applies whether or not deletion
@@ -1898,21 +2021,21 @@ ignore it if unknown or unsupported. If the flag is needed for safe write
 semantics, the server MUST reject an unknown or unsupported value with
 `Bad_NotSupported` or `Bad_InvalidArgument`.
 
-| xRegistry flag | OPC UA realization |
+| Flag, mode, or operation | OPC UA realization |
 |---|---|
 | [`inline`](https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#inline-flag) | Browse and Read the named child collections or Properties in the same client operation sequence. A domain export MAY inline server-side |
 | [`filter`](https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#filter-flag) | Filter collection Browse results by BrowseName, NodeClass, TypeDefinition and target NodeId. Read Properties or `Labels` only for predicates on values not present in the Browse result |
 | [`sort`](https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#sort-flag) | Client-side ordering of Browse results by a chosen attribute such as BrowseName or `CreatedAt`, plus any additional Properties used as sort keys. OPC UA collection nodes remain unordered |
 | pagination | Browse continuation points and `BrowseNext` for collections. |
 | [`doc`](https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#doc-flag) | Serialize using document shape, omitting redundant URL/count metadata as defined by xRegistry |
-| `meta` | Read metadata Properties rather than document bytes. |
-| `export` | Serialize the selected subtree as an xRegistry document |
+| [Metadata mode (`meta`)](#65-document-and-metadata-modes) | Read metadata Properties rather than document bytes. |
+| Export operation (HTTP counterpart: [`GET /export`](https://github.com/xregistry/spec/blob/v1.0-rc4/core/http.md#get-export)) | Serialize the selected subtree as an xRegistry document. |
 | [`epoch`](https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#epoch-flag) | Pass a nonzero `ExpectedEpoch` against the selected entity's counter where supported. The zero sentinel disables comparison. An operation subject to an exact-zero precondition MUST use a supported atomic representation or fail without mutation. File replacement requires the commit-time guarantee in §4.5.1, not a read-then-write substitute. |
 | [`ignore`](https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#ignore-flag) | Server-side write processing option advertised in `Capabilities`. Unsupported ignore values fail with `Bad_NotSupported` or `Bad_InvalidArgument`. |
 | [`setdefaultversionid`](https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#setdefaultversionid-flag) | Domain-defined default-version update, normally a meta Property or Method |
 | [`specversion`](https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#specversion-flag) | Compare requested version against `SpecVersion` and `Capabilities`. Reject incompatible processing with `Bad_InvalidArgument` |
 | [`binary`](https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#binary-flag) | Prefer raw `Open`/`Read` bytes for documents. Metadata remains OPC UA typed Properties |
-| `collections` | Include or omit collection members by Browse depth and serialization rules |
+| [`collections`](https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#collections-flag) | Include or omit collection members by Browse depth and serialization rules. |
 
 ### 6.1. Filtering
 
@@ -1991,10 +2114,10 @@ The `doc` flag selects document serialization, including the omission of
 derived URL/count attributes where the xRegistry document shape omits them.
 It selects a serialization mode, not a different OPC UA node.
 
-The `meta` flag selects Property access for Resources and Versions. The
-logical Resource supplies Resource and Resource Meta views; an exact Version
-supplies the Version view. A client MUST NOT use metadata mode to attempt
-byte-level partial document updates.
+The binding's `meta` mode selects Property access for Resources and
+Versions. The logical Resource supplies Resource and Resource Meta views;
+an exact Version supplies the Version view. A client MUST NOT use metadata
+mode to attempt byte-level partial document updates.
 
 ### 6.6. Pagination and ranges
 
@@ -2025,8 +2148,8 @@ The Server MUST expose labels as `String` Property Variables under `Labels`
 or Resource Meta `MetaLabels`. Federation targets are `ExpandedNodeId`,
 and document bytes are `ByteString` chunks returned by `Read` on `FileType`.
 Native-document numeric fields retain their declared exact numeric types.
-In particular, an authored epoch in `RegistryMetadataDataType` uses
-`RegistryNumberValueDataType`. The Server validates the native encoding and
+In particular, an authored epoch in `MetadataDataType` uses
+`NumberValueDataType`. The Server validates the native encoding and
 declared types. It applies the integer and `UInt32` range checks only to a
 document `epoch` it compares under [§4.3](#43-entity-processing-rules). An
 ignored epoch, an epoch supplied on creation, or a null or absent epoch
@@ -2045,9 +2168,10 @@ attribute, it MUST reject the update.
 
 ## 8. Serialization / export-import
 
-Serialization uses native Browse/Read and FileTransfer results to construct
-the [Core document view](https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#doc-flag) of the selected
-AddressSpace subtree. Those native results do not define another JSON schema.
+The exporter uses native `Browse`, `Read`, and FileTransfer results to
+construct the [Core document view](https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#doc-flag)
+of the selected AddressSpace subtree. Those native results do not define
+another JSON schema.
 
 ### 8.1. Native metadata and navigation
 
@@ -2097,11 +2221,12 @@ are `#` and `#/meta`. Here `#` denotes the empty
 The XID remains `/documents/main/assets/item` in either result.
 
 Every emitted local pointer MUST resolve within that returned document.
-Use JSON Pointer escaping for path components. Convert `metaurl`,
-`defaultversionurl` and collection URLs to local pointers when their
-targets are included, and never append `$details`. Core permits collection
-URL/count attributes to be omitted in document view. Where a selected Core
-shape requires a navigation target, the exporter MUST include that target
+The exporter uses JSON Pointer escaping for path components. When the
+targets are included, the exporter converts `metaurl`, `defaultversionurl`
+and collection URLs to local pointers. The exporter does not append
+`$details` to local pointers. Core permits omitting collection URL and count
+attributes in document view. Where a selected Core shape requires a
+navigation target, the exporter MUST include that target
 or use a defined API URL. If neither is available, it MUST report
 `unsupported_operation`, not fabricate an `opc.tcp` URL or dangling pointer.
 
@@ -2228,19 +2353,24 @@ event type.
 `ResourceDeprecatedEventType` and `ResourceUndeprecatedEventType` MUST NOT
 include `Changed`.
 
-A deprecation transition also generates `GroupUpdatedEventType` or
-`ResourceUpdatedEventType`, unless the event precedence rules in §9.4 select
-`created` or `deleted` for that subject. The companion updated EventType's
-`Changed` field, when present, MUST include `deprecated` or `meta.deprecated`,
-respectively. The transition EventTypes have no `Changed` field.
+Under the xRegistry Events
+[`group`](https://github.com/xregistry/spec/blob/0033de13b291b73f9067b54da0e586dfb88a62b7/core/events.md#group-events)
+and
+[`resource`](https://github.com/xregistry/spec/blob/0033de13b291b73f9067b54da0e586dfb88a62b7/core/events.md#resource-events)
+event rules, the Server generates the corresponding update event for a
+deprecation transition. In the native mapping, the Server emits
+`GroupUpdatedEventType` or `ResourceUpdatedEventType` unless the precedence
+rules in [§9.4](#94-interaction-and-emission-rules) select `created` or
+`deleted` for that subject. When present, the update event's `Changed` field
+MUST include `deprecated` or `meta.deprecated`, respectively. The transition
+EventTypes have no `Changed` field.
 
 For multiple committed deprecation changes to the same `Subject` within
 one interaction, the Server MUST report one transition, selected by the
 last committed change. For example, setting and then removing the object
 reports the removal transition, even if the initial and final state match.
 Use actual commit order, not request order. Apply the rule independently
-for each interaction. The other applicable xRegistry Events requirements
-are in force.
+for each interaction.
 
 A server claiming `XREG-Events` conformance MUST implement every event that
 the xRegistry Events specification says MUST be
@@ -2296,26 +2426,30 @@ the interaction. It MUST be absent from `deleted`, `deprecated` and
 `undeprecated` events, and from `model.updated`, `modelsource.updated` and
 `capabilities.updated`.
 
-On `resource.created` and `resource.updated`, a document-backed Resource
-with a selected default Version MUST report the final `Epoch` of that Version
-and its distinct Resource Meta `MetaEpoch`, even when only one changed.
-After a default-Version switch, `Epoch` comes from the new default.
-`MetaEpoch` MUST be absent from all other event types. Adding or removing a
-Version changes `MetaEpoch`; modifying an existing Version does not, unless
-the interaction also changes Resource Meta.
+For a document-backed Resource with a selected default Version, the Server
+MUST report the final `Epoch` of that Version and the distinct Resource
+Meta `MetaEpoch` on `resource.created` and `resource.updated`, even when
+only one changed. OPC 30460-1, *ResourceUpdatedEventType*
+(`sec-resourceupdatedeventtype`), specifies the epoch of the Version
+selected as default at the end of the interaction, even if the Server
+exposes no exact Version Object for it. The Server uses zero only if
+the committed epoch is zero. In the base mapping, `MetaEpoch`
+MUST be absent from the other event types. Adding or removing a Version
+changes `MetaEpoch`; modifying an existing Version does not, unless the
+interaction also changes Resource Meta.
 
-For a metadata-only Resource, where the companion model defines the event
-`Epoch`, it MUST come from the sole Version. If a document-backed Resource
-has no selected default at the end of the interaction, the server MUST NOT
-fabricate an `Epoch` or substitute `MetaEpoch` for it. The exact native event
-representation for these cases is outside this public description and
-depends on the companion model. The availability of a conforming native
-representation for either case is unverified without RC2. This dependency
-does not waive a REQUIRED event. If a supported mutation cannot emit an
-applicable REQUIRED event, the server MUST NOT claim `XREG-Events`
-conformance. The first-Version-created
-rules in [§9.4](#94-interaction-and-emission-rules) remain applicable where
-defined.
+OPC 30460-1, *Event sources and delivery* (`sec-event-sources-delivery`),
+limits the base Resource and Version event mappings to document-backed
+Resources. A domain model can specify the event identity and fields for
+metadata-only Resources.
+
+If a document-backed Resource has no selected default at the end of the
+interaction, the Server MUST NOT fabricate an `Epoch` or use `MetaEpoch`
+as a substitute. This description does not specify a native representation
+for that case. An unspecified mapping does not waive a REQUIRED event.
+If a supported mutation cannot emit an applicable REQUIRED event, the
+Server MUST NOT claim `XREG-Events` conformance. The first-Version-created
+rules in [§9.4](#94-interaction-and-emission-rules) apply where defined.
 
 Only concrete `updated` EventTypes define `Changed`. If present, it MUST
 contain canonical xRegistry attribute names, not OPC UA BrowseNames or
@@ -2398,8 +2532,8 @@ usable response has an uncertain outcome; the Client MUST reconcile committed
 state before repeating a non-idempotent request.
 
 A logical Resource handle pins the exact Version selected at `Open`. A later
-default-Version switch affects only later opens. Logical and exact paths share
-the same writer reservation and Version-incarnation safeguard.
+default-Version switch affects only later opens. See
+[§4.5.1](#451-concurrency-and-locking) for contention and handle lifetime.
 
 When `CreateResource` or `GetOrCreateResource` creates a logical Resource,
 the interaction atomically commits the Resource, `Versions` container
@@ -2538,8 +2672,9 @@ The [common federation contract][federation] uses this binding's addressing
 and read operations for native federation, without an HTTP facade. OPC
 30460-1 defines `OriginRegistry`, `ExternalReference` and
 `ResourceUrl` Properties as inputs. The following clauses describe their use
-in Federation reads. The [downstream deployment proposal](#107-downstream-deployment)
-describes a separate set of Methods.
+in Federation reads. The
+[downstream deployment proposal](#107-downstream-deployment) describes a
+separate set of Methods.
 
 ### 10.1. Advertisement and Registry selection
 
@@ -2569,11 +2704,14 @@ The `registryroot` value MUST use the
 [Part 6 portable NodeId string form][ua-string]. Nonstandard namespaces use
 `nsu=` rather than a stored `ns=` index; namespace zero uses only the
 identifier, such as `i=85`. Namespace URI semicolons MUST be percent encoded
-under Part 6. Because application selection is separate, a root NodeId has
-no `svr=` or `svu=` prefix. The resolver MUST reject a null advertised
-`registryroot` as `invalid_package` before lookup. It MUST NOT select a
-different root or fall back to another advertisement. An unknown selected
-parameter yields `unsupported_operation`.
+in the Part 6 NodeId string. The resolver parses that form and compares the
+resulting namespace URI value exactly, without URI normalization. Because
+application selection is separate, a root NodeId has no `svr=` or `svu=`
+prefix. The resolver MUST reject an omitted `registryroot` or an explicit
+`null` value as `invalid_package` before lookup. It MUST NOT select a
+different root or fall back to another advertisement. The resolver MUST
+report `unsupported_operation` for an unknown parameter in the selected
+advertisement.
 
 Under caller policy, the resolver MUST select a supported transport and
 endpoint, use OPC UA discovery where needed, and validate the application
@@ -2593,10 +2731,11 @@ starting node, qualified elements and namespace-URI remapping. This version
 does not define it as an additional advertisement parameter.
 
 Before interpreting entities, the resolver reads `SpecVersion` and the
-necessary model/capabilities. An incompatible Core version yields
-`unsupported_version`; a missing usable model or REQUIRED mapping yields
-an explicit unsupported operation. The root's `RegistryId`, a catalog
-entry's Resource ID and the Application URI identify different scopes.
+necessary model and capabilities. It reports `unsupported_version` if the
+Core version is incompatible, or `unsupported_operation` if the selected
+Registry lacks a usable model or the mapping needed for the request.
+The root's `RegistryId`, a catalog entry's Resource ID and the Application
+URI identify different scopes.
 
 Section 4.2 maps common `entity`, `collection`, `model`, `capabilities` and
 `document` requests. Resource document reads select the documented Core
@@ -2620,17 +2759,17 @@ the actual supplier. Matching `VersionId` or other samples before and after
 locator, verify that it belongs to the exact supplying Version. Preserve
 the selected Registry and view and any revision pin.
 
-In this mapping, an otherwise valid result without exact supplier evidence
-reports `unsupported_operation`. The resolver preserves more specific
-failures and verified conflicts. Missing evidence establishes neither
-absence nor grounds for fallback. The evidence identifies the supplying
-Version; it does not establish a wider snapshot guarantee.
+In this mapping, the resolver reports `unsupported_operation` if an
+otherwise valid result lacks exact supplier evidence and no more specific
+failure or verified conflict applies. The resolver neither infers absence
+nor falls back when this evidence is missing. The evidence identifies the
+supplying Version; it does not establish a wider snapshot guarantee.
 
 ### 10.2. Structured reference resolution
 
 When a server claims `XREG-Federation` for a logical proxy or mirror, the
 resolver first reads the logical Resource's read-only `OriginRegistry`. Its
-`RegistryOriginDataType` has three scalar fields in order: `OriginUri`
+`OriginDataType` has three scalar fields in order: `OriginUri`
 (`UriString`), `ServerUri` (`UriString`) and `RegistryNodeId`
 (`ExpandedNodeId`). Exactly one form MUST be authoritative:
 
@@ -2691,12 +2830,14 @@ For an `ExpandedNodeId` received from a source Server, a resolver MUST:
    handle under §5.13.1 only after these checks succeed.
 
 A table index has meaning only in its captured context. The resolver remaps
-indexes after reconnecting or selecting another Server. A missing namespace
-produces a specific failure, never a substitution of namespace zero.
+indexes after reconnecting or selecting another Server. If the URI is
+absent from the target Server's namespace table, the resolver reports
+`not_found` without substituting namespace zero.
 For storage without table context, Part 6 provides `nsu=` and, for an
 application-specific reference, `svu=`. The `svu=` value is an Application
-URI, not a connectable endpoint. Namespace and Application URIs MUST be
-compared as exact opaque strings, without URL normalization.
+URI, not a connectable endpoint. The resolver parses the Part 6 string
+form before comparing the resulting namespace and Application URI values.
+It MUST compare those values exactly, without URI normalization.
 
 For example, source `ServerArray[2] = "urn:example:ua:remote"` and source
 `NamespaceArray[3] = "urn:example:registry"` can identify
@@ -2754,8 +2895,10 @@ Reading `ExternalReference` does not import remote metadata or Versions.
 `ResourceUrl` is not an encoded NodeId either: this binding defines no generic
 `opc.tcp` endpoint-plus-path or fragment syntax for document access.
 
-An unsupported retrieval scheme or undocumented convention MUST fail
-explicitly. Implementations MUST NOT assume `ResourceUrl` and
+The resolver rejects retrieval under an unsupported scheme or undocumented
+convention and reports the outcome under the
+[locator error mapping in §11.1](#111-federation-resolver-outcomes).
+Implementations MUST NOT assume `ResourceUrl` and
 `ExternalReference` are interchangeable spellings of one target. If both
 are present, a declared mapping and policy determine their relationship
 and selection. Arbitrary precedence does not resolve conflicting or
@@ -2798,10 +2941,11 @@ a remote Server by implication. After a policy, integrity or version
 failure, the resolver MUST NOT weaken security or silently try another
 advertisement.
 
-The server MUST persist immutable origin selection and portable remote
-identity with the owning logical Resource's federation record. Restore MUST
-validate the exclusive origin form, agreement with its trusted binding,
-XID, target role and portable Node identities. It MUST NOT silently repair
+Under OPC 30460-1, *Federated Resources* (`sec-resourcetype-federation`),
+the Server MUST retain the selected origin and portable remote identity
+with the owning logical Resource's federation record. On restore, the
+Server MUST validate the exclusive origin form, agreement with its trusted
+binding, XID, target role and portable Node identities. It MUST NOT repair
 contradictory records, persist Session-local indexes as identity pins or
 reinterpret an origin change as relocation. Restoring pins does not
 authenticate a peer; fresh provider and Session checks precede use.
@@ -2861,8 +3005,7 @@ substitute the default Version or a live view.
 
 Native write support is a separate capability. `head` is a structured Meta
 extension, not a string label, so `MetaLabels.AddAttribute` cannot replace it.
-An adapter can use a supported native `ApplyChanges` targeting the Meta
-entity, or a documented domain operation, only if it atomically replaces
+An adapter can use a documented domain operation only if it atomically replaces
 the complete head against the expected `MetaEpoch` and meets the adapter's
 [head update rules](../publication/spec.md#head-update-rules). Ordinary
 native-write support alone does not establish those publication guarantees.
@@ -2915,13 +3058,13 @@ defines the model mappings used here:
 | Names and identity | `Name` is OPTIONAL; the role-specific identifier supplies `DisplayName` when it is absent. |
 | Capabilities | Raw `Capabilities` is authoritative; `CapabilitiesSnapshot` is the canonical typed view, while `CapabilitiesInfo` remains a partial convenience view. |
 | Labels and extensions | `AttributesType` carries string labels. The generic native view preserves extension JSON kinds and values; domain mappings use their declared UA DataTypes. |
-| Native documents | `XREG-NativeDocuments`, `XREG-NativeWrite` and `XREG-NativeSnapshots` separately govern typed reads, writes and bounded snapshots; none replaces FileType access. |
+| Structured document access | `XREG-StructuredDocuments` governs structured reads; `XREG-NativeWrite` adds Group and metadata-only Resource mutations. `XREG-NativeSnapshots` adds bounded snapshots and is REQUIRED by `XREG-StructuredDocuments` if any admitted document cannot fit in one `ReadRegistryState` response. These units complement FileType access. |
 | Events and epochs | xRegistry `deprecated` events map to the OPC UA state-transition EventTypes under §9.1; UInt32 counter exhaustion fails atomically with `Bad_OutOfRange`. |
 
 OPC 30460-1 defines the members REQUIRED for each conformance unit a server
 claims. Its units govern `Name` optionality and the representation of
-metadata-only Resources. The native-document and snapshot capabilities are
-OPTIONAL unless the server claims their respective units. The operation
+metadata-only Resources. The structured document units define when typed
+reads, typed mutations, and snapshots are available. The operation
 and transport mappings here describe how the cited drafts can be used
 together.
 
@@ -2972,8 +3115,10 @@ deployment namespace and are components of the `Deployment` Object.
 | `commit` | `Commit(StageId: String, Token: String, Metadata: String)` |
 | `abort` | `Abort(TargetXid: String, StageId: String)` |
 
-An empty `Fields` array requests no fields. An empty `StageId` in
-`InspectStage` means the OPTIONAL `stage` argument is absent.
+An empty `Fields` array requests no fields. The sender supplies `StageId`
+as a String argument to `InspectStage`. An empty `StageId` represents
+an omitted `stage` member in the
+[Federation `inspectStage` request](../federation/spec.md#deployment-operation-data).
 `Descriptor` and `Metadata` carry the respective JSON values in strings;
 `Descriptor` carries the four-character JSON literal `null` for a
 metadata-only Version. `Offset` and `Chunk` carry the native value
@@ -3012,7 +3157,7 @@ FileType `Close` do not satisfy conditional deployment commit.
 
 The Server reports OPC UA errors as StatusCodes on Service, Operation or
 Method Call results, or as individual input/output argument diagnostics.
-If an xRegistry error includes structured details, the server SHOULD
+If an xRegistry error includes structured details, the Server SHOULD
 include additional information in OPC UA DiagnosticInfo or an available
 domain-specific error payload.
 
@@ -3037,7 +3182,7 @@ OPC UA specification takes precedence.
 | unsupported metadata mode | `Bad_NotSupported` or `Bad_InvalidArgument` |
 | partial update attempted on document bytes | `Bad_NotSupported` |
 | unsupported flag or ignore value | `Bad_NotSupported` or `Bad_InvalidArgument` |
-| `ExpectedEpoch` does not match `Epoch` for a Group, exact Version, Metadata Resource or `Labels` Method, or does not match `MetaEpoch` for a document-backed logical Resource deletion or `MetaLabels` Method | `Bad_InvalidState` |
+| For `Delete` or a label Method, `ExpectedEpoch` is nonzero and the applicable epoch is unavailable or does not match | `Bad_InvalidState`; see [§4.5.1](#451-concurrency-and-locking) for the counter and its owner |
 | delete would violate version/default-version constraints | `Bad_InvalidState` |
 | filter not supported | `Bad_FilterNotAllowed` or `Bad_NotSupported` |
 | continuation point invalid or expired | `Bad_ContinuationPointInvalid` |
@@ -3095,12 +3240,12 @@ A declared external-document locator is a separate retrieval path under
 [§10.3](#103-three-distinct-reference-mechanisms). Neither `Bad_NotReadable`
 nor `Bad_InvalidState` supplies a locator or authorizes following one. If
 the resolver uses a declared locator, it applies the retrieval and policy
-rules for that mapping: a known unsupported mapping produces
-`unsupported_operation`, actual denial produces `policy_denied`, and an
-authorized, supported path that cannot supply the bytes produces
-`unavailable` unless a more specific outcome applies. The presence of a
-locator that the resolver does not follow does not change a known access,
-lock or retrieval failure. A retrieval failure is not an empty document
+rules for that mapping. The resolver reports `unsupported_operation` for
+a known unsupported mapping, `policy_denied` for an actual denial, and
+`unavailable` for an authorized, supported path that cannot supply the bytes
+unless a more specific outcome applies. A locator that the resolver does
+not follow does not change a known access, lock or retrieval failure.
+A retrieval failure is not an empty document
 or evidence that the Resource is absent.
 
 The resolver reports a known cause before classifying its effect as incomplete
@@ -3183,9 +3328,10 @@ OPC 30460-1's Writable profile adds
 baseline units. Full additionally includes `XREG-Events` and
 `XREG-Federation`. Metadata-only, Group-federation and
 native-document units are independent additions, not implicit requirements
-of those existing profile URIs. Native Registry requires
-`XREG-NativeDocuments` and `XREG-NativeSnapshots` with `XREG-Registry` and
-`XREG-Identity`; Native Writable Registry also requires `XREG-NativeWrite`.
+of those profile URIs. The xRegistry Structured Document Access Profile
+requires `XREG-StructuredDocuments` and `XREG-NativeSnapshots` with
+`XREG-Registry` and `XREG-Identity`. The xRegistry Writable Structured
+Document Access Profile also requires `XREG-NativeWrite`.
 A profile name alone is not evidence that operations are available or
 authorized.
 
@@ -3193,15 +3339,14 @@ In addition to read-only access, the writable mapping uses:
 
 - The applicable creation and mutation operations (`CreateGroup`,
   `GetOrCreateGroup`, `CreateResource`, `GetOrCreateResource`, `Delete`, and
-  `AddAttribute` /`RemoveAttribute` with `ExpectedEpoch` on each applicable
+  `AddAttribute` / `RemoveAttribute` with `ExpectedEpoch` on each applicable
   `Labels` or `MetaLabels` container).
 - Writable Properties.
-- `Open` /`Write`/`Close` on `ResourceType`, `Capabilities` and `Model` where
-  document replacement is mutable.
+- `Open`, `Write`, and `Close` on `ResourceType`, `Capabilities` and
+  `Model` where document replacement is mutable.
 
-Logical and exact Version opens MUST share exact-Version writer reservations
-and incarnation safeguards, and logical handles MUST remain pinned to the
-Version selected at `Open`.
+For FileTransfer handle binding and contention, see
+[§4.5.1](#451-concurrency-and-locking).
 
 All mutating capabilities MUST enforce the `SignAndEncrypt` and
 authorization rules in §4.1.

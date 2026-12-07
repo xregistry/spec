@@ -116,7 +116,8 @@ applies to the storage root locator, not to Core entity IDs.
 }
 ```
 
-An unknown selected parameter MUST produce `unsupported_operation`.
+The resolver MUST report `unsupported_operation` for an unknown parameter
+in the selected advertisement.
 Authentication and endpoint authorization are supplied by caller policy,
 never by embedded metadata credentials.
 
@@ -129,8 +130,10 @@ MUST be explicit, bounded, and complete for the requested operation.
 
 The resolver MUST resolve `revision` once. Lightweight tags and branches
 select their referenced object. The resolver MUST peel annotated tags to a
-commit. A reachable object that is neither a commit nor an annotated tag
-that resolves to a commit is `invalid_package`, not a missing ref.
+commit. If the selected reachable object is neither a commit nor an
+annotated tag that resolves to one, the resolver MUST report
+`invalid_package`. See [Errors and Security](#errors-and-security) for an
+unknown ref or unavailable initial commit.
 
 The resolver MUST record the resulting complete commit OID and retain that
 pin for the entire operation, including model, label and document reads
@@ -191,8 +194,9 @@ serialization.
 
 The mapped Registry's enabled capabilities identify
 [who performs federation resolution](../federation/spec.md#signaling-who-performs-resolution).
-Consumers read a `producer` view directly. They use consumer-side resolution
-when the signal is absent or explicitly `consumer`.
+Consumers read a `producer` view directly. They use `consumer` resolution
+when the entire `federation` capability is absent. A present capability
+follows the linked rules.
 
 Explicit XID traversal MUST NOT retrieve unrelated domain documents.
 Collection selection MUST apply the common literal label comparison and
@@ -234,7 +238,8 @@ paths.
 
 ## Errors and Security
 
-An unknown ref or unavailable initial commit selection is `not_found`.
+The resolver reports `not_found` for an unknown ref or unavailable
+initial commit selection.
 Missing `registry.json` at the selected root is `not_found`. A selected
 internal reference missing from an otherwise readable Git tree is an
 `invalid_package`. A tree entry whose pinned object is unavailable is

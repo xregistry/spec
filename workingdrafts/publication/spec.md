@@ -127,7 +127,11 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHOULD", "SHOULD NOT",
 "MAY", and "OPTIONAL" are interpreted as described in
 [RFC2119](https://www.rfc-editor.org/rfc/rfc2119).
 
-Core defines entities, model interpretation, IDs, and conditional writes.
+[xRegistry Core](../../core/spec.md#registry-model) defines Registry entities.
+The [Core model](../../core/model.md#registry-model) defines model
+interpretation, the [ID attribute](../../core/spec.md#singularid-id-attribute)
+defines entity IDs, and the [epoch flag](../../core/spec.md#epoch-flag)
+defines write preconditions.
 [Federation](../federation/spec.md) defines Registry contexts, source selection,
 reference bases, snapshot completeness, and package interpretation.
 This extension adds publication descriptors and updates to named channels.
@@ -137,9 +141,10 @@ The examples use one local Registry, `publication-example`. Its `set` Group
 `manual` holds the `document` Resource `intro`, whose Version `7` is a
 36-byte `text/plain` document. The publisher releases this state under the
 scope `urn:example:manual-publication` and selects it with the channel
-`stable`. The [sample files](samples/README.md) are authoritative for the
-bytes and digests shown here. Inline JSON examples use UTF-8 and LF line
-endings, including a final LF after the closing brace, for these byte checks.
+`stable`. The document contains the UTF-8 text
+`Exact bytes of authored revision 7.` followed by one LF. Inline JSON
+examples use UTF-8 and LF line endings, including a final LF after the
+closing brace, for the size and digest checks.
 
 A generic snapshot fixes bytes without interpreting them. The example
 snapshot captures the 36 bytes of `intro` without inspecting its references.
@@ -314,9 +319,9 @@ for every release.
 A channel's `head` can select an existing manifest in another Registry that
 the caller is authorized to access, provided the manifest has the channel's
 scope. Forking in this way does not require copying the snapshot's document
-revisions. A manifest MAY also reference a manifest in another authorized
-Registry in its `parent` field, which records preparation history rather
-than channel selection.
+revisions. The current manifest's `parent` descriptor MAY reference a
+predecessor manifest in another authorized Registry. The descriptor
+records preparation history rather than channel selection.
 
 The following graph distinguishes references from storage layout. Only the
 channel's `head` moves; an open context retains the selected manifest and
@@ -357,7 +362,8 @@ Its `reference` MUST contain `registry` and `version`:
 
 - `registry` contains the selected `binding`, credential-free absolute
   `endpoint`, and OPTIONAL `parameters`. Their meanings and validation follow
-  Federation's [binding definitions](../federation/spec.md#discovery-and-binding-selection).
+  the Federation
+  [binding definitions](../federation/spec.md#discovery-and-binding-selection).
   This is one selected access context, not a catalog advertisement list.
   Priority and implicit HTTP access are not part of this reference.
 - `version` is an exact Version XID in that Registry. A consumer MUST NOT
@@ -412,11 +418,14 @@ HTTP:
 }
 ```
 
-An unsupported binding, unavailable Version, denied destination, or failed
-integrity check MUST fail the read explicitly. A consumer MUST NOT retry
-through another binding, a live export, or a newer channel head as automatic
-repair. Authorization and trust are supplied under caller policy, not by
-the descriptor.
+The consumer MUST report a read failure if the binding is unsupported,
+the Version is unavailable, access to the destination is denied, or the
+integrity check fails. The selected binding's error rules govern failures
+in that binding. For a federated read, the consumer reports the applicable
+[Federation outcome](../federation/spec.md#errors). The consumer MUST NOT
+retry through another binding, a live export, or a newer channel head as
+automatic repair. Authorization and trust are supplied under caller policy,
+not by the descriptor.
 
 ### Manifest Format
 
@@ -530,9 +539,10 @@ are available offline. An authored link inside a Version document remains
 part of its bytes; generic completeness does not require retrieving the
 link's target. If the publication captures the target's bytes, the publisher
 stores them as a Version document too. Metadata-only types do not acquire
-documents by appearing in a manifest. Domain bytes MUST be captured through
-raw reads or byte-preserving Core [binary representation](../../core/spec.md#binary-flag),
-not JSON parsing and reserialization.
+documents by appearing in a manifest. The publisher MUST capture domain
+bytes through raw reads or the byte-preserving
+[Core binary representation](../../core/spec.md#binary-flag), not by parsing
+JSON and serializing it again.
 
 A change to the model, captured metadata, document selection, or extensions
 changes the manifest's checked graph and therefore its ID. A parent records
@@ -576,9 +586,8 @@ An authorized publisher MUST perform these steps:
 3. Construct a snapshot with a complete internal graph for the selected view.
    Validate its Core graph and applicable
    domain requirements, and store the necessary content as Version
-   documents. Construct and store the manifest referencing that content as
-   described under
-   [Responsibilities and Prepared Content](#responsibilities-and-prepared-content).
+   documents. Construct and store the manifest referencing that content
+   under the [prepared content rules](#responsibilities-and-prepared-content).
 4. Atomically replace `head` through a conditional update to the same Meta,
    supplying the `epoch` from step 1.
 
@@ -661,24 +670,28 @@ to `head`, not to the underlying API's document-write retry semantics.
 
 An authorized reader opens a channel by reading its Meta once, verifying the
 manifest at `head`, and establishing the immutable context described in
-[Open Context and Discovery](#open-context-and-discovery). Every subsequent
-read and page request uses that selected snapshot. It MUST NOT reread the
-channel to fill missing members. Refresh is a new open operation.
+[Open Context and Discovery](#open-context-and-discovery). The reader uses
+that snapshot for every subsequent read and page request. The reader
+MUST NOT reread the channel to fill missing members. Refresh is a new
+open operation.
 
-When checking a manifest, verify its size and digest against the descriptor.
-The exact Version reference MUST identify the `manifest` Version of a
-snapshot Resource whose ID is the digest without the `sha256:` prefix.
-Check the manifest format and the semantics of its `requiredExtensions` under
-[Manifest and Integrity](#manifest-and-integrity). For an open through a
-channel, compare the manifest's `scope` with the channel Meta's `scope`.
+The reader MUST verify the manifest's size and digest against the
+descriptor. The exact Version reference MUST identify the `manifest`
+Version of a snapshot Resource whose ID is the digest without the
+`sha256:` prefix. The reader MUST check the manifest format and the
+semantics of the manifest's `requiredExtensions` under
+[Manifest and Integrity](#manifest-and-integrity). When opening a channel,
+the reader MUST compare the manifest's `scope` with the channel Meta's
+`scope`.
 
 A reader opening `stable` after step 4 reads `head` S13 and epoch 17. It fetches
 the manifest through the exact Version reference in `head` and checks its
-size, digest, snapshot identity, and scope. It then fetches and checks the
-Registry JSON through the
-manifest's `registry` descriptor, and the document bytes it needs through
-their `content` descriptors. If any of these bytes are missing or fail their
-check, the read fails. The reader does not reopen the channel to repair it.
+size, digest, snapshot identity, and scope. The reader then retrieves and
+verifies the Registry JSON using the manifest's `registry` descriptor and
+the document bytes it needs using each document association's `content`
+descriptor. If bytes are missing or fail verification, the reader reports
+the applicable retrieval or integrity failure without reopening the
+channel.
 
 For a direct open, the caller supplies the exact manifest descriptor instead
 of obtaining it from a channel. The reader checks the manifest and Registry
@@ -808,10 +821,10 @@ the selected channel Resource through the
 [binding's Meta representation](../bindings/opcua.md#514-reading-and-updating-resource-metadata).
 The adapter MUST return a coherent selection: a mixed `head` or a `head`
 paired with another update's epoch is not an open result. The reader then
-resolves the retained references through the selected bindings. The component that
-provides publication-context access returns the checked open record to its
-caller. No HTTP Link, standard UA context node, or new companion Method is
-implied.
+resolves the retained references through the selected bindings. The
+component that provides publication-context access returns the checked open
+record to its caller. No HTTP Link, standard UA context node, or new
+companion Method is implied.
 
 An adapter that supports publication writes over UA MUST atomically replace
 the complete `head` under the expected Meta epoch and enforce this extension's
@@ -862,9 +875,11 @@ Here the response is from a snapshot-specific Core root such as
 `https://publisher.example.test/views/manual-12`. The context target
 returns the open record above. Its `registry` descriptor fixes the captured
 graph. A second collection page follows the snapshot-specific response's
-navigation rather than reopening `stable`. The API's navigation URLs belong to
-the selected projection. Original document identities and bases remain in the
-manifest associations.
+navigation rather than reopening `stable`. The API's navigation URLs
+belong to the selected projection. The manifest's document associations
+retain the original Registry and Version identities and the base for
+relative references. A domain extension can record original document
+URIs separately.
 
 ## Export, Federation and Binding Equivalence
 
@@ -908,7 +923,7 @@ JSON, associated documents, and extensions needed for the manifest's
 completeness classification. Parent manifests are not needed merely to read
 the selected snapshot.
 
-The checked [sample bundle](samples/publication-package.json) consists of
+The [sample bundle](samples/publication-package.json) consists of
 five files. It includes both HTTP and UA manifest examples over the same
 Registry JSON and document bytes. The local map does not replace the
 original references or provide either network binding.
@@ -1104,14 +1119,17 @@ result. Raw exact retrieval remains distinct from validated consumption.
 - **Fork.** Create another channel pointing to S12 without creating snapshots
   or document revisions.
 - **Promotion.** Conditionally move `stable` to the reviewed snapshot.
-  Concurrent change produces conflict, not overwrite.
+  If the supplied epoch is stale, the adapter rejects the update with
+  `mismatched_epoch` and leaves `head` unchanged.
 - **Reconciliation.** Produce another complete snapshot after explicit
   conflict resolution. No automatic JSON merge is specified.
 - **Rollback.** Conditionally point the channel back to S12 and advance its
   epoch. Existing operations keep their previously selected snapshot
   identities.
-- **Replay.** Open an exact manifest descriptor without consulting a channel.
-  Missing or corrupt content fails and never refreshes automatically.
+- **Replay.** The reader opens an exact manifest descriptor without
+  consulting a channel. If content is missing or corrupt, the reader
+  reports the applicable retrieval or integrity failure without reopening
+  the channel or selecting another snapshot.
 - **Export and offline use.** Retain the checked manifest, Registry graph and
   necessary bytes. Without domain closure, the export cannot satisfy the
   requested profile.
@@ -1126,8 +1144,9 @@ does not ensure immutable content.
 A pin fixes the snapshot's identity, not its lifetime. It grants no
 retention lease, including to a read already in progress. If the bytes a
 read needs are no longer available because normal retention ended or
-because of an emergency revocation, the read MUST fail explicitly. The
-reader MUST NOT follow a newer channel head or substitute another snapshot.
+because of an emergency revocation, the reader MUST report the applicable
+access or retrieval failure for the selected snapshot. The reader MUST NOT
+follow a newer channel head or substitute another snapshot.
 
 Access authorization and retention are deployment policy. Integrity does not
 grant access or authenticate a publisher. Readers MUST apply Federation's

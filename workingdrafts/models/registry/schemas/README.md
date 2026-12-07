@@ -10,6 +10,8 @@ schema and API descriptions from the [authoritative model](../model.json).
 [Core](../../../../core/spec.md) and the [domain specification](../spec.md)
 remain authoritative. The generated artifacts describe an unreleased working
 draft; their identifiers are not published schema identifiers.
+The repository does not maintain a separate full Resource schema that
+duplicates the authoritative model.
 
 | Format | Generated file |
 | --- | --- |

@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "http://opcfoundation.org/UA/WoT-Binding/publication-document-identities/1",
+  "title": "WoT publication document identities",
+  "type": "object",
+  "required": ["format", "identities"],
+  "properties": {
+    "format": {"const": "wot-publication-document-identities/1"},
+    "identities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["uri"],
+        "properties": {
+          "uri": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:",
+            "not": {"pattern": "[#\\s]"}
+          },
+          "resource": {
+            "type": "string",
+            "pattern": "^/[^/?#]+/[^/?#]+/[^/?#]+/[^/?#]+$"
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^/[^/?#]+/[^/?#]+/[^/?#]+/[^/?#]+/versions/[^/?#]+$"
+          }
+        },
+        "oneOf": [
+          {"required": ["resource"]},
+          {"required": ["version"]}
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

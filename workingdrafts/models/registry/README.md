@@ -13,8 +13,10 @@ OPTIONAL. Labels, `registrytypes` and `federationprofiles` are
 also OPTIONAL. A website-only entry is valid catalog data; it does not provide
 a federation endpoint.
 
-See the [full examples](samples/README.md) for base entries, multiple
-bindings and descriptive relationships. [Derived schemas](schemas/README.md)
+The [full examples](samples/README.md) show complete Core document views
+with inlined Categories, Resources, Meta entities, and Versions. They
+illustrate base entries, multiple bindings, distinct description Versions,
+and descriptive relationships. [Derived schemas](schemas/README.md)
 include JSON Schema, JSON Structure, Avro and HTTP OpenAPI descriptions,
 with reproducible generation commands and current generator limitations.
 

@@ -23,8 +23,7 @@ Nested standard image indexes describe its Registry, Group, Resource and
 collection containment. Image manifests reference portable metadata configs
 and independently addressable Version document blobs. Ordinary OCI
 descriptor edges reach all REQUIRED content. A descriptor names a child
-object by its media type, digest, and byte length. It is not the child
-object itself.
+object by its media type, digest, and byte length.
 
 ## Table of Contents
 
@@ -39,7 +38,6 @@ object itself.
 - [7. Production and Publication](#7-production-and-publication)
 - [8. Errors and Security](#8-errors-and-security)
 - [9. Conformance and Examples](#9-conformance-and-examples)
-  - [Example Inventory and Pins](#example-inventory-and-pins)
 - [10. References](#10-references)
 
 ## 1. Scope and Notation
@@ -264,9 +262,12 @@ Descriptor roles have these exact meanings:
 | `empty` | Manifest to the unused-layer placeholder |
 
 `root` MAY annotate a layout entry, but is not an internal containment
-role. A descriptor's role, media
-type, XID, and target kind MUST agree. An unknown internal role is an
-invalid role, not an edge that a reader can elect to skip.
+role. Producers MUST use a descriptor role, media type, and XID that
+agree with the target and its kind. The resolver MUST report
+`invalid_package` for an unknown internal role or a supported target
+that disagrees with the descriptor or containment role. See
+[Errors and Security](#8-errors-and-security) for unsupported artifact
+kinds and format versions.
 
 Only the seven annotation suffixes `version`, `kind`, `xid`, `role`,
 `mode`, `lower`, and `upper` are defined in `io.xregistry.oci.`.
@@ -364,12 +365,12 @@ Core version, the ID grammar makes these keys ASCII. Consequently, `A`
 precedes `a` and `v10` precedes `v2`. Labels do not determine routing keys.
 
 Before this byte comparison, the serialized keys MUST use the following
-canonical URI-component encoding. Validate percent escapes and decode each
-component exactly once as strict UTF-8, then validate the decoded Core type,
-identifier and hierarchy.
+canonical URI-component encoding. To derive the routing key, the resolver
+MUST validate percent escapes and decode each component exactly once as
+strict UTF-8, then validate the decoded Core type, identifier and hierarchy.
 
-Emit ASCII unreserved characters literally and percent-encode every other
-allowed component character using uppercase
+The canonical encoding uses literal ASCII unreserved characters and
+percent-encodes every other allowed component character using uppercase
 hexadecimal. Under the current Core ID grammar, `:` is therefore `%3A` and
 `@` is `%40`. Type names and the fixed `meta` and `versions` components are
 emitted literally. Case-sensitive entity identity MUST be preserved. No
@@ -531,21 +532,23 @@ Schema alone does not establish them.
 ### 5.2. Model preservation
 
 The Registry config MUST also contain `snapshot` with value
-`linked` or `offline-complete`, and `modelresolved`. Its `entity` MUST
-include `specversion`, `registryid`, `model`, `modelsource` and
-`capabilities`.
+`linked` or `offline-complete`, and `modelresolved`. The config's `entity`
+object MUST include `specversion`, `registryid`, `model`, `modelsource`
+and `capabilities`.
 
 Capabilities MUST describe access to this read-only snapshot, not advertise
 the source server's write operations or unsupported
 HTTP flags as native OCI features. Other Registry metadata preserves the
 captured identity and state. Capability mapping does not change its XIDs.
 
-The config's capabilities carry the shared
-[resolution-owner signal](../federation/spec.md#signaling-who-performs-resolution).
-A combined view declares `federation.resolution: "producer"` so consumers read
-it directly instead of repeating catalog resolution. An absent signal
-defaults to `consumer`. This value describes the supplied view, independently
-of the root digest and linked/offline-complete class.
+The config's capabilities use the shared
+[resolution-owner rules](../federation/spec.md#signaling-who-performs-resolution).
+A combined view declares `federation.resolution: "producer"` so consumers
+read it directly instead of repeating catalog resolution. Consumers default
+to `consumer` resolution only when the entire `federation` capability is
+absent. The shared rules govern malformed or unsupported values for a
+present capability. Resolution ownership describes the supplied view,
+independently of the root digest and linked/offline-complete class.
 
 `entity.model` contains the full resolved Core model, including Core
 attributes. `entity.modelsource` preserves the original model-source value.
@@ -736,8 +739,11 @@ standard index and image-manifest media types in `Accept`. The response's
 media type, ignoring HTTP parameters, MUST agree with the JSON `mediaType`
 and with the selecting descriptor when one is available.
 `HEAD` MAY be used for existence checks but does not replace byte
-verification. Unsupported REQUIRED artifact kinds or format versions
-are reported explicitly rather than mistaken for empty collections.
+verification. The resolver reports `unsupported_version` if a REQUIRED
+artifact uses a kind or format version it does not support. If the target
+has a supported kind that disagrees with its descriptor or containment
+role, the resolver reports `invalid_package`. Neither case returns an
+empty collection.
 
 A direct Version lookup reads the routing path, the selected Version manifest
 and its config. It reads the payload only for a document operation and
@@ -823,8 +829,11 @@ For the same selected Version, the operations retrieve different data:
 | Version document | The same selected Version context plus its verified document layer. |
 | Full validation | Every referenced descendant, including unrelated Version documents. |
 
-The [example inventory](#example-inventory-and-pins) identifies the
-documents that these operations can select.
+For example, an offline-complete layout embeds the bytes of both `v1`
+and `v2`. A linked layout can embed the default Version `v1` and
+provide an external locator for `v2`. Reading `v2`'s bytes from the
+linked layout requires a separately authorized fetch; an offline-only
+reader reports `unavailable`.
 
 ## 7. Production and Publication
 
@@ -861,10 +870,16 @@ descendants. A compatible artifact copier MUST support nested indexes,
 typed artifact configs, opaque layers and zero-byte document blobs.
 Normal containment copy does not require a referrers operation.
 
+An OCI copy can change the destination's layout index without changing the
+pinned Registry graph. If the copied entry lacks the REQUIRED `artifactType`,
+it is ineligible for tag or unqualified selection. A reader can select the
+root by digest and verify the stored Registry index and its closure under
+the [root selection rules](#22-image-layout-selection).
+
 ## 8. Errors and Security
 
-Use the [abstract resolver outcomes](../federation/spec.md#errors) defined
-by the Federation specification:
+The resolver MUST report the following
+[Federation outcomes](../federation/spec.md#errors):
 
 | Condition | Outcome |
 | --- | --- |
@@ -873,7 +888,7 @@ by the Federation specification:
 | A document is requested from a metadata-only Resource | `unsupported_operation` |
 | More than one eligible tag entry, unqualified root digest, or label match | `ambiguous` |
 | Unsupported advertised binding | `unsupported_binding` |
-| Unsupported format version | `unsupported_version` |
+| Unsupported REQUIRED artifact kind or format version | `unsupported_version` |
 | Unsupported operation, view or parameter | `unsupported_operation` |
 | Bad digest or byte size | `integrity_error` |
 | An index, manifest, config, embedded document or placeholder in the containment graph is missing | `invalid_package` |
@@ -887,13 +902,15 @@ by the Federation specification:
 Consumers MUST reject duplicate JSON keys, invalid UTF-8 and non-JSON
 numbers.
 
-Consumers MUST detect cycles and impose finite resource budgets. Exhausting
-a budget causes failure, not successful enumeration of a truncated result.
+Consumers MUST detect cycles and impose finite resource budgets. If a
+budget prevents completion, the resolver MUST report `limit_exceeded`
+rather than return a truncated result as complete.
 Verifying the selected path does not establish that unvisited shards are
 well formed.
 
-Use authenticated HTTPS and repository-scoped credentials under caller
-policy. OCI metadata MUST NOT contain credentials. Redirect destinations,
+Clients accessing a remote OCI repository MUST use authenticated HTTPS
+and repository-scoped credentials under caller policy. OCI metadata MUST
+NOT contain credentials. Redirect destinations,
 external document URLs, and filesystem roots require independent policy
 checks. Opening a local layout does not authorize an external request.
 A layout reader making a separately authorized HTTP request MUST use only
@@ -926,53 +943,6 @@ The [graph schema](schemas/oci-graph.schema.json) supplements the
 [standard OCI schemas][oci-schemas]. Both sets apply. JSON Schema alone
 does not validate exact encoded sizes, digests, sorted non-overlapping
 ranges, model semantics or graph completeness.
-
-### Example Inventory and Pins
-
-The two Registry contexts have colliding XIDs but independent complete
-containment graphs. Each root contains 44 indexes, 25 manifests and 25
-entity configs. The offline root has four document blobs. The linked root
-has three and one external document URL. Both include the two-byte OCI
-empty-layer placeholder.
-
-| Example reference | Class | Closure |
-| --- | --- | --- |
-| `offline` | `offline-complete` | 99 objects |
-| `linked` | `linked` | 98 objects |
-
-The expected root digests are:
-
-- `offline`: `sha256:c937f902c54ca9c63e510bab3b4ec07ec3775ad338ac030ac93d916a736efba6`.
-- `linked`: `sha256:dff871378d2678ee851fb7d97bae5a6b69b05c3d668f224a2f97127e8e8dee88`.
-
-Different page sizes change the graph and its digest without changing
-Registry content. JSON serialization remains a producer choice, not a
-global semantic digest definition.
-
-| XID under the offline Registry | Purpose |
-| --- | --- |
-| `/dirs/main/files/sample` | Two Versions, explicitly defaulting to older `v1`. |
-| `/dirs/main/files/sample/versions/v1` | `{"type":"string"}` followed by one LF, with labels and nested extension metadata. |
-| `/dirs/main/files/sample/versions/v2` | `{"type":"number"}` followed by one LF, read as an independent Version. |
-| `/dirs/main/files/binary` | Seven exact bytes: `00 01 7f 80 ff 0d 0a`. |
-| `/dirs/main/files/empty` | Zero document bytes, distinct from the OCI placeholder. |
-| `/dirs/main/notes/info` | Metadata-only Resource with Version metadata. |
-| `/dirs/main/files/alias` | One-hop local reference to `sample`. |
-| `/imports/shared/files/alias` | Same-type reference across Group model types through `ximportresources`. |
-| `/dirs/main/files/dangling` | Target Group instance does not exist. |
-| `/dirs/main/files/chain` | Target is itself an alias and is not expanded transitively. |
-| `/dirs/empty/files` | Empty Resource collection. |
-| `/emptygroups` | Empty Group collection. |
-
-The linked Registry leaves `v2` at
-`https://documents.example.org/sample-v2.json` as an external document
-locator. The layout embeds the bytes of the default Version `v1`.
-
-An OCI copy can change the destination's layout index without changing the
-pinned Registry graph. If the copied entry lacks the REQUIRED `artifactType`,
-it is ineligible for tag or unqualified selection. A reader can select the
-root by digest and verify the stored Registry index and its closure under
-the [root selection rules](#22-image-layout-selection).
 
 ## 10. References
 

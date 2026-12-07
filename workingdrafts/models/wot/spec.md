@@ -17,9 +17,9 @@
 <!-- words: lifecycles modbus opc tds tms ua matchversions wotid wotids -->
 <!-- words: derivedfrom canonicalurl standardsbody submodel spdx openusd -->
 <!-- words: toolchain byom contoso maturity publisher nosniff validateformat -->
-<!-- words: shortself documenturl -->
+<!-- words: shortself documenturl REQUIREDEXTENSIONS -->
 <!-- words: allowprerelease contentdigest minversion prereleases unversioned versionorigin -->
-<!-- words: marcschier namespace sourcename uav viewversion iri jsonld -->
+<!-- words: namespace sourcename uav viewversion iri jsonld -->
 <!-- words: percent dereferenceable affordanceselector -->
 <!-- words: compatibilityline wotversionprofile wotversion vn -->
 <!-- words: curated observedat observerid sourcekey -->
@@ -35,6 +35,9 @@ This specification extends the xRegistry document format and API
 storing, managing, and discovering W3C
 [WoT Thing Description (WoT-TD)][WoT-TD-1.1] and
 [WoT Thing Model (WoT-TM)][WoT-TM-1.1] documents.
+
+This draft uses xRegistry Core and its HTTP binding at revision `4966096`,
+which defines `documenturl` for HTTP document retrieval.
 
 ## Table of Contents
 
@@ -178,16 +181,20 @@ apply only to the SemVer profile. The incremental profile uses
 document, identity and retrieval rules.
 
 Each Version of a `thingdescription` or `thingmodel` Resource holds a complete
-WoT document, stored without rewriting its bytes. A Resource's `wotid` and
-Registry Resource id are stable across compatible revisions. `wotid` is
-declared with [`matchversions`][xRegistry matchversions]. In both profiles,
-a registry MUST compare `wotid` across Versions exactly, including case,
-and reject a Version that supplies a different value. In the SemVer
-profile, a Thing Model's major version MUST be part of its `wotid`.
+WoT document, stored according to the byte-preservation rules in
+[Section 5.2](#52-preserving-customer-documents). The Resource ID and the
+`wotid` in Version metadata remain stable across compatible revisions.
+The models declare `wotid` with Core's
+[`matchversions`][xRegistry matchversions], which compares strings
+case-insensitively. In both WoT profiles, the Registry MUST also compare
+the decoded `wotid` strings exactly across Versions of the same
+Resource and reject a Version whose value differs, including a
+case-only difference. In the SemVer profile, a Thing Model's major
+version MUST be part of its `wotid`.
 [Section 5.1.1](#511-breaking-changes-and-successor-identifiers) defines how a
 Producer publishes a breaking Thing Model change.
 
-Thing Model Resources and Thing Description Resources MUST use Core
+In the SemVer profile, Thing Model and Thing Description Resources MUST use Core
 [`versionmode`][Core versionmode] `semver` and
 [`singleversionroot`][Core singleversionroot] `true`. Core orders each
 Resource's [`ancestorid`][Core ancestorid] lineage by SemVer precedence and
@@ -236,8 +243,7 @@ even when the target Version is absent.
 
 A TD's `version.model` describes a model dependency, not the TD's instance
 version. [Section 5.4](#54-versioned-reference-resolution) defines when it
-sets an implicit floor and how floors apply to TD, TM, and projection
-source references.
+sets an implicit floor and how floors apply to TD and TM references.
 
 These pseudo-JSON fragments show the authored version and the Version
 attributes the registry assigns. Ellipses mark omitted members. The TM
@@ -341,17 +347,21 @@ Resources use the xRegistry Core default of
 [`hasdocument`][xRegistry hasdocument] `true`; [model.json](model.json)
 therefore does not declare it.
 
-Such a Resource is exposed through two views. The applicable protocol binding
-defines how they are selected. The xRegistry HTTP Binding uses these URL
-forms:
+Clients can read the Resource metadata or retrieve its domain document.
+The applicable protocol binding defines how clients request each
+representation. The [xRegistry HTTP binding][Core HTTP views] uses these
+URL forms:
 
-| URL form | View | Representation |
+| URL form | Target | Representation |
 | --- | --- | --- |
 | [`self`][xRegistry self] | Metadata | xRegistry attributes. |
 | [`documenturl`][xRegistry documenturl] | Document | Stored document bytes. |
 | [`shortself`][xRegistry shortself], when enabled | Document | Alternative document URL. |
 
-The document view serves stored JSON-LD bytes under their media type:
+The Core [`doc` flag][Core document view] selects an entity metadata
+representation, separate from retrieval of the domain document.
+
+The Registry serves the stored JSON-LD bytes under their media type:
 [`application/td+json`][WoT-TD media] for TDs and
 [`application/tm+json`][WoT-TM media] for TMs, or an explicitly registered
 deployment media type under [Section 4.2](#42-thing-description-resources)
@@ -374,16 +384,9 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD",
 "SHOULD NOT", "RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be
 interpreted as described in [RFC 2119](https://tools.ietf.org/html/rfc2119).
 
-For clarity, OPTIONAL attributes (specification-defined and extensions) are
-OPTIONAL for clients to use, but the servers' responsibility will vary.
-In writes, the server MUST silently store server-unknown extension
-attributes in the backing datastore. If a client supplies a
-specification-defined or server-known extension attribute whose feature
-is unsupported or disabled, the server MUST report an error.
-
-However, as with all attributes, if accepting the attribute results in a bad
-state (such as exceeding a size limit or resulting in a security issue), then
-the server MAY choose to reject the request.
+Clients can omit OPTIONAL attributes.
+[Core's attribute and extension rules][Core attributes] govern when the
+server stores supplied attributes or rejects the write.
 
 In the pseudo JSON format snippets `?` means the preceding attribute is
 OPTIONAL, `*` means the preceding attribute MAY appear zero or more times,
@@ -695,15 +698,15 @@ The `contenttype` of a `thingdescription` document MUST be
 [`application/td+json`][WoT-TD media] or another media type that the
 deployment has explicitly registered for WoT documents.
 
-`contenttype` is client-supplied and determines the media type used to serve
-the stored bytes through the document view
-([Section 1.4](#14-document-store)). A Registry MUST NOT serve a stored
-document under a client-supplied media type that would interpret it as active
-content, such as `text/html`, `image/svg+xml`, or `application/xhtml+xml`.
+The client supplies `contenttype`, which determines the media type the
+Registry uses for [document retrieval](#14-document-store). A Registry
+MUST NOT serve a stored document under a client-supplied media type that
+would interpret it as active content, such as `text/html`, `image/svg+xml`,
+or `application/xhtml+xml`.
 A Registry MUST either reject such a write or serve the document under the
 media type this section requires.
 
-WoT tooling dereferences a Version's document-view URL directly. When serving
+WoT tooling dereferences a Version's document URL directly. When serving
 a document it did not author over HTTP, a Registry SHOULD return
 `X-Content-Type-Options: nosniff` or serve that document from an HTTP origin
 separate from any Registry user interface. See [Section 7](#7-security).
@@ -735,8 +738,8 @@ Thing Description Version. Both are OPTIONAL and describe the stored TD:
 | `manufacturer` | One inline Organization under [`https://schema.org/manufacturer`][Schema.org manufacturer], with one plain string value for `https://schema.org/name`. |
 | `modelname` | One plain string value for [`https://schema.org/model`][Schema.org model]. |
 
-Use the expanded terms under the applicable JSON-LD context. The
-manufacturer object MUST explicitly have the type
+The Registry matches the expanded terms under the applicable JSON-LD
+context. The manufacturer object MUST explicitly have the type
 `https://schema.org/Organization`. A Registry that exposes these attributes
 MUST take each value verbatim from the bytes of that Version. It MUST omit
 the corresponding attribute if the source is missing, empty or ambiguous,
@@ -790,14 +793,12 @@ The `wotid` attribute is REQUIRED on a `thingmodel` and holds the document's
 authored WoT identifier, which is distinct from the `thingmodelid`. Where a
 Thing Model extends another through a `tm:extends` link relation, references
 one through `tm:ref`, or composes one through `tm:submodel`, the referenced
-Thing Models' `wotid`s SHOULD be listed in `derivedfrom`. For the proposed
-versioned-reference vocabulary, see the [proposal][WoT reference proposal].
+Thing Models' `wotid`s SHOULD be listed in `derivedfrom`.
 
 ### 4.5. Formats
 
 Both Thing Descriptions and Thing Models are serialized as JSON-LD 1.1
-documents, so both use the
-[core specification's `format`](../../../core/spec.md#format-attribute) identifier
+documents, so both use the [Core `format`][Core format] identifier
 `JSON-LD/1.1`. The Resource type (`thingdescription` versus `thingmodel`) and
 the `contenttype` attribute distinguish the two document classes; `format`
 does not.
@@ -880,9 +881,8 @@ agree, or that their WoT identities differ because those attributes differ.
 `wotid` identifies the Thing or model, not an exact Version's bytes or
 a unique Resource across Groups.
 
-Each Version carries these attributes alongside the document they describe,
-just as it carries `format` and `wotid`. The xRegistry Core rules for writing
-and updating Version attributes apply.
+A Version MAY carry these attributes alongside the document they describe.
+The xRegistry Core rules for writing and updating Version attributes apply.
 
 ### 4.7. Discovery Provenance
 
@@ -932,8 +932,9 @@ automatically change a curated Version or its Resource's default Version.
 ### 5.1. WoT Identifiers and Registry Ids
 
 xRegistry gives every entity an id — a `thingdescriptionid` or
-`thingmodelid` for a Resource — and an [`xid`][xRegistry Core], the stable
-path those ids form within the registry. Each entity id is constrained to
+`thingmodelid` for a Resource — and an [`xid`][Core XID], the stable path
+those ids form within the Registry. Under
+[Core's ID rules][Core id constraints], each entity id is constrained to
 [RFC 3986][RFC3986] `unreserved` characters plus `:` and `@`, starting with a
 letter, a digit, or `_`, at most 128 characters long, and unique
 case-insensitively within its parent. A WoT identifier is a URI, such as
@@ -967,9 +968,9 @@ a Group id:
   Core rules.
 
 This specification does not dictate this choice, and later resolution does not
-depend on it. A Consumer holding a WoT identifier queries the first-party
-`wotid` attribute ([Section 5.3](#53-lookup)) to find the Resource rather than
-reconstructing its path.
+depend on it. A Consumer holding a WoT identifier queries the Registry's
+`wotid` attribute ([Section 5.3](#53-lookup)) to find matching Resources
+rather than reconstructing their paths.
 
 A deployment MAY derive its Resource ids from `wotid` values by a convention
 of its own. The [OpenUSD Artifact Registry][OpenUSD Draft] working draft
@@ -985,12 +986,14 @@ stable identity, for example `urn:fabrikam:lamp:v1` or
 spelling of the major-version token
 is mandated.
 
-When a document is revised compatibly, its `wotid` and Resource id MUST
-remain unchanged, and a new Version is created under the same Resource. A
-SemVer Thing Model breaking revision uses a distinct major-version `wotid` as
-specified in [Section 5.1.1](#511-breaking-changes-and-successor-identifiers).
-A Thing Description major revision keeps its `wotid` and its `id`, if
-present. A new TD identifier names a different concrete Thing.
+When a document is revised compatibly, the Registry creates a new Version
+under the same Resource. The Resource ID and the `wotid` in Version
+metadata MUST remain unchanged. A SemVer Thing Model breaking revision
+uses a distinct major-version `wotid` as specified in
+[Section 5.1.1](#511-breaking-changes-and-successor-identifiers).
+A major Thing Description revision preserves the `wotid` in Version
+metadata and the TD's authored `id`, if present. A new TD identifier
+names a different concrete Thing.
 
 A `wotid` is REQUIRED, and the rule for populating it depends on the document:
 
@@ -1010,10 +1013,6 @@ A `wotid` is REQUIRED, and the rule for populating it depends on the document:
   `wotid`, rather than inventing one, because an invented identifier is not
   stable across registries.
 
-[Decision 4](decisions.md#4-wotid-is-a-required-model-attribute)
-records that whether a future revision ought to define a derivation for the
-second case is not yet settled.
-
 #### 5.1.1. Breaking Changes and Successor Identifiers
 
 This subsection applies to SemVer. Incremental compatibility boundaries
@@ -1027,9 +1026,10 @@ document carries an `id`, it matches
 that `wotid`. A different `wotid` identifies a different concrete Thing,
 not a breaking revision of the existing one.
 
-The predecessor Resource MUST be marked with Core's
-[`deprecated`][xRegistry deprecated] attribute, whose `alternative` MUST be
-the successor Resource's URL. Its Versions MUST remain retrievable.
+The Producer publishing the breaking Thing Model successor MUST mark
+the predecessor Resource with Core's [`deprecated`][xRegistry deprecated]
+attribute. The attribute's `alternative` MUST be the successor Resource's
+URL. The Registry MUST keep the predecessor Resource's Versions retrievable.
 Deprecation alone MUST NOT cause the resolver to redirect a reference to the
 successor. A Consumer MAY inspect the successor and explicitly choose to adopt
 its different identity.
@@ -1043,18 +1043,19 @@ its different identity.
 
 ### 5.2. Preserving Customer Documents
 
-Registries store existing Thing Models and Thing Descriptions as authored.
+By default, Registries store Thing Models and Thing Descriptions as authored.
 A vendor, standards body, or toolchain can supply a document, and artifacts
 outside the Registry can already reference it.
 
-- A registry MUST store the WoT document byte-for-byte as supplied, apart
-  from transformations the client explicitly requested. Those transformations
-  do not authorize the identifier rewriting prohibited below.
+- The Registry MUST store the supplied document byte-for-byte unless the
+  client explicitly requests a transformation. If the Registry applies a
+  requested transformation, it stores the resulting bytes in the Version.
+  The prohibition on rewriting identifiers below applies in either case.
 - A registry MUST NOT rewrite the document's `id` member, its `links[].href`
   values, its `tm:extends` or `tm:ref` targets, or any other identifier
   internal to the document, into registry-specific identifiers.
-- A retrieval of a stored Version through the document view MUST return the
-  exact bytes supplied. Re-serializing the document on retrieval —
+- The Registry MUST return the exact stored bytes when a client retrieves
+  the Version's domain document. Re-serializing on retrieval —
   reordering members, re-indenting, or normalizing its JSON-LD — is not
   permitted.
 
@@ -1115,8 +1116,7 @@ GET /thingmodelgroups/Fabrikam.Lighting/thingmodels?filter=wotid=urn:fabrikam:la
 ```
 
 An implementation SHOULD avoid a full scan for each lookup, for example by
-indexing `wotid` on `thingdescriptions` and `thingmodels`. Returning the
-matching Resources still takes work proportional to the size of the result.
+indexing `wotid` on `thingdescriptions` and `thingmodels`.
 
 A `wotid` SHOULD be unique within a Group, so that a Group-scoped query for
 one identifies a single Resource. Across Groups a `wotid` MAY repeat — the
@@ -1212,9 +1212,7 @@ the existing closure extension and schema alone do not establish that such
 reconstruction is possible.
 
 The [Publication byte checks](../../publication/spec.md#byte-descriptors)
-apply to captured document bytes and the closure extension. They do not
-replace the authored projection source digest check in
-[Section 5.4.4](#544-publication-closure).
+apply to captured document bytes and the closure extension.
 
 The CloudEvents `type` identifies the payload contract, not the Registry
 Resource or TD Version; its revision is independent of `version.instance`,
@@ -1266,11 +1264,12 @@ operations MUST NOT delete that Version or remove or replace its document
 bytes. A server MUST reject an entire ordinary delete request
 that would remove a protected Version, including a request that names its
 owning Resource or Group or deletes multiple entities at once.
-See Core's [Deleting Entities](../../../core/spec.md#deleting-entities).
+See [Core's rules for deleting entities][Core delete].
 
 Retention does not grant discovery or read access and does not prevent an
-authorized emergency revocation. If a protected Version becomes unavailable,
-an exact read fails rather than returning a substitute Version. This policy
+authorized emergency revocation. If a protected Version becomes
+unavailable, the server reports the applicable exact-read failure
+without substituting another Version. This policy
 does not impose Registry-wide referential integrity or require reference
 checks during ordinary storage. Enrollment, release, retention periods and
 emergency revocation procedures are deployment policy; this section defines
@@ -1290,10 +1289,9 @@ used by the resolver. They do not define new document or Registry fields:
   its logical identity, stored `versionid`, authored version, profile,
   `versionorigin`, compatibility line when applicable, and byte digest.
   The authored version and the stored id can differ.
-- **Requirement:** what one reference asks for: its operator or source
-  media type, target and any fragment, effective minimum version
-  (floor), explicit line if applicable, and any declared projection source
-  byte digest.
+- **Requirement:** what one reference asks for: its operator, target and
+  any fragment, effective minimum version (floor), and explicit line if
+  applicable.
 - **Request:** how the caller wants to resolve the target: live selection,
   raw exact replay, or snapshot composition. Source authorization,
   prerelease policy, replay pins, and publication selection are caller inputs,
@@ -1305,16 +1303,17 @@ used by the resolver. They do not define new document or Registry fields:
 #### 5.4.1. Floors and Pins
 
 The table gives the permitted requirements for each authored occurrence.
+In snapshot composition, the scope column applies to captured URI
+matches. A match on `wotid` identifies a Resource.
 An author MAY supply a floor, but MUST NOT supply a version range. In the
 Incremental column, the line selector is `uav:compatibilityLine` and the only
 permitted floor term is `uav:minVersion`.
 
-| Authored occurrence | Target kind | SemVer requirement | Incremental requirement for live selection or snapshot composition |
-|---|---|---|---|
-| `tm:extends` or `tm:submodel` link, or object containing an ordinary `tm:ref` | TM | OPTIONAL `tm:minVersion` or `uav:minVersion`; no major cap. | Explicit line; OPTIONAL numeric floor. |
-| TD link with `rel: "type"` | TM | OPTIONAL `tm:minVersion` or `uav:minVersion`, combined with the TD's `version.model` as specified below; no major cap. | Explicit line; OPTIONAL numeric floor. `version.model` supplies no implicit floor. |
-| `td:extends` or `td:subthing` link, or object containing an ordinary `td:ref` | TD | OPTIONAL `td:minVersion` or `uav:minVersion`; the TD major cap applies only if there is a floor. | Explicit line; OPTIONAL numeric floor. |
-| Experimental projection source-manifest entry (Section 5.4.4) | TD or TM, from the entry's expected media type | OPTIONAL kind-correct `tm:minVersion` or `td:minVersion`, or `uav:minVersion`; the major cap applies only to a TD source with a floor. | Explicit line; OPTIONAL numeric floor. |
+| Authored occurrence | Target kind | Allowed target scope in snapshot composition | SemVer requirement | Incremental requirement for live selection or snapshot composition |
+|---|---|---|---|---|
+| `tm:extends` or `tm:submodel` link, or object containing an ordinary `tm:ref` | TM | Resource or exact Version | OPTIONAL `tm:minVersion` or `uav:minVersion`; no major cap. | Explicit line; OPTIONAL numeric floor. |
+| TD link with `rel: "type"` | TM | Resource or exact Version | OPTIONAL `tm:minVersion` or `uav:minVersion`, combined with the TD's `version.model` as specified below; no major cap. | Explicit line; OPTIONAL numeric floor. `version.model` supplies no implicit floor. |
+| `td:extends` or `td:subthing` link, or object containing an ordinary `td:ref` | TD | Resource or exact Version | OPTIONAL `td:minVersion` or `uav:minVersion`; the TD major cap applies only if there is a floor. | Explicit line; OPTIONAL numeric floor. |
 
 Consumers MUST recognize floor and line members by expanded IRI under the
 active [JSON-LD context][JSON-LD], including any term-scoped context. The
@@ -1322,11 +1321,11 @@ active [JSON-LD context][JSON-LD], including any term-scoped context. The
 example, a different prefix mapped to that same namespace does not change
 the expanded IRI of `uav:minVersion`. These terms do not add operators or
 change the allowed locations of the WoT links and reference members.
-An affordance selector is not a projection source entry. The root is not a
-reference: a root line describes the containing Incremental revision
-(Section 5.5.2) and is never inherited by its dependencies. The root does
-not take an explicit floor. Values inside opaque payloads such as `default`
-and `examples` are not reference occurrences.
+The root is not a reference: a root line describes the containing
+Incremental revision (Section 5.5.2) and is never inherited by its
+dependencies. The root does not take an explicit floor. Values inside
+opaque payloads such as `default` and `examples` are not reference
+occurrences.
 
 A floor MUST be a string and a line MUST be an absolute URI string.
 `null` is not omission. More than one explicit floor term on an occurrence
@@ -1349,8 +1348,8 @@ floor's major, even for major zero. For example, a TD floor of `0.3.0`
 admits `0.4.0` but excludes `1.0.0-rc.1` even if prereleases are allowed.
 A TD reference with no floor can cross majors. A TM floor has no such cap:
 a breaking TM major has a different `wotid`, not another candidate for the
-same reference. Neither version field of a referring TD or of a projection
-plan supplies a floor for TD-to-TD references or projection sources.
+same reference. Neither version field of a referring TD supplies a floor
+for TD-to-TD references.
 
 For TD type links, determine the target profiles before interpreting the
 TD's `version.model`. It is an implicit floor for the SemVer-target links
@@ -1365,9 +1364,7 @@ ambiguous. Incremental links independently require their own line.
 
 A Consumer MAY retain the resolution result outside the document and later
 supply a `versionid` or digest as a replay pin. A request MUST NOT supply
-both. Authored references MUST NOT carry Registry replay pins. A projection
-source's declared byte digest is a separate check on the selected source
-(Section 5.4.4), not a request to choose a Version by digest.
+both. Authored references MUST NOT carry Registry replay pins.
 
 When the resolver derives an implicit floor for a SemVer-target link from
 `version.model`, a present value MUST satisfy the SemVer floor rules above.
@@ -1406,23 +1403,46 @@ default in live selection bypasses this filter. The filter does not weaken
 the floor or TD major cap. An Incremental candidate MUST have an accepted claim
 for the requested line and meet any numeric floor.
 
-For `tm:ref` and `td:ref`, resolve the URI-reference against the
-containing document's base URI and remove the fragment before lookup.
-In snapshot composition, use the captured source base
+For `tm:ref` and `td:ref`, the resolver resolves the URI-reference
+against the containing document's base URI under [RFC 3986][RFC3986].
+In snapshot composition, the resolver uses the captured source base
 ([Section 5.4.4](#544-publication-closure)), not the URI of a local copy.
-If the result identifies the containing document, the reference is
-document-local. Check the containing revision itself, without a Resource
-lookup, pin, or substitution. For SemVer and a local floor, use that
-revision's authored `version.model` for `tm:ref` or `version.instance`
-for `td:ref`. A missing authored value is `unsatisfied` and an invalid
-one is `invalid-version`.
-The TD major cap still applies. For Incremental, use the containing
-Version's trusted line and Version ID. Apply a valid fragment after selecting
-the document.
+To identify a [same-document reference][RFC3986 same document], the
+resolver MUST compare the resolved URI and the selected base URI as
+exact strings, excluding fragments and without further normalization.
+If the strings match, the resolver selects the containing revision
+without a Resource lookup, pin, or substitution. For SemVer and a local
+floor, the resolver uses that revision's authored `version.model` for
+`tm:ref` or `version.instance` for `td:ref`. The resolver reports
+`unsatisfied` if the authored value is missing and `invalid-version`
+if the value is invalid.
+The TD major cap still applies. For the Incremental profile, the resolver
+uses the containing Version's trusted line and Version ID.
+
+For composition, the resolver evaluates any fragment in the original
+`tm:ref` or `td:ref` after selecting the Version. If the fragment is
+invalid or its target is absent from the selected Version's document, the
+resolver MUST fail reference resolution without trying another Version.
+
+For example, if the base is `https://example.com/models/%7E`,
+`#/properties/speed` selects the containing revision. The reference
+`https://example.com/models/~#/properties/speed` instead requires
+external matching; the resolver does not percent-decode `%7E` for the
+same-document comparison. If the selected document has no `speed`
+property, composition fails even if another Version has it.
 
 A successful resolution MUST return `(wotid, versionid, contentdigest, origin)`.
-`origin` identifies the Registry that supplied the stored bytes and
-`contentdigest` is their digest, not a manifest or closure digest.
+The tuple identifies the selected Version and its stored bytes, not an
+affordance selected by a fragment.
+`contentdigest` is the digest of the stored bytes, not a manifest or
+closure digest. `origin` is the supplying Registry's identity in the
+resolver's verified source context. For a federated read, that context
+is the [selected origin](../../federation/spec.md#read-operations).
+For a captured Version, the checked document association supplies the
+Registry identity in `originRegistry`. The `origin` result reports
+provenance without authorizing endpoint access or identifying a document
+location. It is distinct from the Version's `versionorigin` attribute.
+This result definition does not prescribe a wire encoding for `origin`.
 
 Raw replay does not validate the referring document. When validation or
 composition uses the retrieved content, it MUST still apply the document and
@@ -1442,7 +1462,7 @@ can satisfy the requirement without replacing it with `2.4.0`.
 | Error | Meaning |
 |---|---|
 | `not-found` | Resource, pinned Version, or sticky default is absent. |
-| `pin-mismatch` | No Version matches the caller's replay digest, or selected projection source bytes do not match their declared digest. |
+| `pin-mismatch` | No Version matches the caller's replay digest. |
 | `unsatisfied` | No live candidate is eligible, or the selected, containing, or bound revision fails an applicable floor, line, major cap, or prerelease check. |
 | `ambiguous-floor` | A TD has `version.model` and more than one SemVer-target type link, at least one without its own floor. |
 | `invalid-floor` | Competing floor terms appear on one occurrence, or the term is not valid for the target kind or profile. |
@@ -1456,6 +1476,7 @@ can satisfy the requirement without replacing it with `2.4.0`.
 
 These names identify domain outcomes, not replacements for Core's protocol
 error envelopes or its [`versionid`][Core versionid] constraints.
+This table does not assign a domain outcome to fragment evaluation failures.
 
 #### 5.4.4. Publication closure
 
@@ -1463,7 +1484,8 @@ The requirements below define WoT closure data and its reference mapping.
 The xRegistry Publication working draft defines
 [opening a channel](../../publication/spec.md#opening-a-channel),
 [manifest and byte integrity](../../publication/spec.md#manifest-and-integrity),
-and [domain closure](../../publication/spec.md#domain-closure-and-compatibility).
+and the
+[domain-closure rules](../../publication/spec.md#domain-closure-and-compatibility).
 The [publication design](../../publication/design/design.md#a-complete-wot-publication)
 is informative. Passing the closure schema alone does not establish that a
 pinned WoT view is reconstructible.
@@ -1499,7 +1521,6 @@ RFC 6901 JSON Pointer into the original captured JSON document, not a
 URI-fragment pointer or a pointer into expanded or resolved JSON-LD.
 For a `links` occurrence it MUST identify the link object. For an ordinary
 `tm:ref` or `td:ref` it MUST identify the object containing that member.
-For a projection source it MUST identify the source-manifest entry.
 JSON Pointer escaping applies to the actual authored member names, including
 an alternative JSON-LD prefix. Array indexes MUST use their RFC 6901 spelling.
 
@@ -1526,10 +1547,6 @@ closure document:
 | Link with `rel: "td:subthing"` | `td:subthing` |
 | Ordinary member expanding to `https://www.w3.org/2019/wot/td#ref` | `td:ref` |
 | TD link with `rel: "type"` | `type` |
-| Experimental projection source-manifest entry | `https://raw.githubusercontent.com/marcschier/wot-thing-description/main/proposals/wot-projections/context.experimental-v1.jsonld#projects` |
-
-The projection operator IRI is a label, not a URL a Consumer fetches.
-Use the context artifact from the pinned proposal below.
 
 A Consumer MUST compare canonical operators as exact strings and MUST reject
 unknown or mismatched operators. Member names MUST be interpreted under
@@ -1548,53 +1565,69 @@ Recording `model:ref` as the binding operator is invalid. Binding `/links/0`
 twice is also invalid even if both records name the same Version. Omitting
 `/links/1` because it references that same Version leaves closure incomplete.
 
-The experimental projection mapping selects the
-[Projection Plans proposal at commit `79ddf72`](https://github.com/marcschier/wot-thing-description/blob/79ddf72d70eff97d9541afc83e20631cc3ba3567/proposals/wot-projections/spec.md)
-and its context artifact at that revision. This is a repository-controlled
-experiment, not a W3C or OPC Foundation vocabulary assignment. A Consumer
-MUST identify its projection marker and `projects` member by the expanded
-IRIs defined there. The former placeholder namespace is not an alias.
 Consumers MUST use captured contexts or a supported immutable context set;
 opening a publication MUST NOT fetch live contexts.
 
-A projection plan describes a view composed from selected source documents.
-In a marked projection plan, each external source-manifest entry is a
-dependency occurrence, in its authored array order. Its binding MUST record
-that entry's `href` and the projection operator above. The entry's expected
-media `type` identifies the kind under the pinned proposal, for example
-`application/td+json` for a TD or `application/tm+json` for a TM.
-The Consumer MUST verify the captured target's actual kind. A `tm:ref`
-affordance selector matched to that source under the selected proposal MUST
-use the entry's binding and MUST NOT have a second binding of its own.
-Ordinary `td:ref` occurrences remain separate dependencies. An otherwise
-well-shaped closure binding MUST NOT be used to accept a marker, source
-entry, or selector that fails the selected proposal's rules.
-
-In live selection or snapshot composition, the Consumer MUST verify every
-declared `wotproj:sourceDigest` against the exact selected source bytes,
-including for sources that contribute nothing to the resolved view.
-A mismatch fails as `pin-mismatch`; the Consumer MUST NOT look for a
-different Version with matching bytes. Verifying an unused source's digest
-does not add a provenance link for it. If both the declared digest and an
-applicable floor or line check fail, the Consumer MUST reject the result;
-this specification does not assign priority between them.
-
-Before validating closure bindings, the Producer and Consumer MUST determine
-candidate targets from the captured Registry model, Registry view, and document
-associations. Target matching MUST use each candidate's Group and Resource
-identity, Resource kind, applicable `wotid`, original document URI base, and
-document-view URI from the captured Registry metadata. The Publication
+Before validating closure bindings, the Producer and Consumer MUST
+establish each candidate's identity, Resource kind, and any `wotid` from
+the captured Registry graph and model. The source Version's
 [document association](../../publication/spec.md#registry-json-and-document-associations)
-supplies `base` for relative references. Each URI identity MUST
-distinguish a Resource from an exact Version. `originRegistry` is provenance,
-not a document URI identity, and MUST NOT be used for target matching.
-Neither side MAY use closure binding targets, unrecorded retrieval locations,
-or requests to a live Registry to establish the candidate identities.
+supplies `base` for resolving its relative references. A base does not
+by itself establish a target document URI. `originRegistry` reports
+provenance and MUST NOT be used for target matching.
 
-For each external reference occurrence, the Producer and Consumer MUST resolve
-the authored `href` against the source document's captured base and remove its
-fragment before matching captured URI identities. The operator's rules
-determine whether the occurrence identifies a Resource or an exact Version.
+Core document-view metadata omits [`documenturl`][xRegistry documenturl].
+For every domain-complete WoT closure claim, the Producer MUST store the
+document identity artifact as a separate exact Version document. The
+Producer MUST put its byte descriptor in the manifest's `extensions`
+object under the key
+`http://opcfoundation.org/UA/WoT-Binding/publication-document-identities/1`.
+The Producer MUST also list the extension URI in `requiredExtensions`.
+
+The artifact's `format` is `wot-publication-document-identities/1`.
+When no document URI mappings apply, the Producer supplies an empty
+`identities` array. Each record in the array contains a fragment-free
+absolute document `uri` and exactly one of these target fields:
+
+| Field | Target in the captured Registry view |
+| --- | --- |
+| `resource` | Resource XID. The URI identifies the Resource, not a specific Version. |
+| `version` | Exact Version XID. The URI identifies that Version. |
+
+The Producer MUST obtain each original document URI and its scope from
+the source's document access mapping, then record the corresponding XID
+in the captured Registry view. For every resolved URI used to classify a
+reachable occurrence, the Producer MUST capture all applicable document
+URI mappings in that view, including mappings needed to recognize
+out-of-profile targets. The Producer and Consumer MUST NOT establish
+candidate identities from closure binding targets, unrecorded retrieval
+locations, or live lookups during closure validation.
+
+The Consumer MUST reject any domain-complete WoT closure claim if the
+manifest omits the identity extension or does not list it in
+`requiredExtensions`, even if the Consumer can match every occurrence
+by `wotid`. Before matching references, the Consumer MUST verify the
+artifact against the manifest's byte descriptor, validate its shape
+against the
+[document identity schema](schemas/publication-document-identities.schema.json),
+and check that each target exists at its recorded scope in the captured
+graph. In the
+[document identity example](samples/publication-document-identities.json),
+the Resource URL identifies `base`, while the exact Version URL identifies
+only Version `7` of that Resource. Neither record authorizes retrieval
+from its URI.
+
+The Producer and Consumer apply the same-document check in
+[Section 5.4.2](#542-resolver-algorithm) to `tm:ref` and `td:ref` before
+external matching. For each external reference occurrence, they MUST
+resolve the authored `href` against the source document's captured base
+and remove its fragment before comparing URI strings exactly, without
+further normalization. The matched identity establishes whether the
+target is a Resource or an exact Version. The Producer MUST bind only
+targets that match both the allowed scope and the Resource kind in
+[Section 5.4.1](#541-floors-and-pins). The Consumer MUST reject a binding
+if the matched target's scope or Resource kind is not permitted for that
+operator.
 For a Resource-level match, the bound Version MUST belong to that Resource.
 For an exact-Version match, the binding MUST name that Version. If no
 mapping is defined for the reference kind, the Consumer MUST reject the
@@ -1613,13 +1646,13 @@ included in WoT closure or validated by this profile.
 A `links` occurrence with `rel: "describedby"` that identifies a Schema
 Resource is also outside this profile and MUST NOT have a closure binding.
 
-For `td:ref`, `type`, and the other operators, the captured Resource kind
-MUST agree with the target kind defined for that operator. A `type` link MAY
-identify a Thing Model by its `wotid` or by a captured document-view URI,
-including an exact-Version URI. A captured document URI is usable only at the
-Resource or Version scope recorded for it. If the resolved URI identifies
-more than one distinct Resource or Version, the mapping is ambiguous.
-Duplicate records for the same identity do not create ambiguity.
+For example, a `type` link can identify a Thing Model Resource by
+`wotid` or its captured document URI, or identify an exact Thing Model
+Version by that Version's captured document URI. A captured document
+URI is usable only at its recorded Resource or Version scope. If the
+resolved URI matches multiple distinct targets, the mapping is ambiguous.
+A Resource and one of its Versions are distinct targets even if they
+share a URI. Duplicate records for the same target do not create ambiguity.
 
 If no captured identity matches or the match is ambiguous, the Producer MUST
 NOT claim domain-complete closure and the Consumer MUST reject such a claim.
@@ -1627,10 +1660,9 @@ The binding list cannot resolve the ambiguity. This profile does not include
 Schema Resource documents or OPC UA `uav:dataTypeDefinitions` materialization
 references; another closure profile is needed to cover those dependencies.
 
-The [closure schema](schemas/publication-closure.schema.json) checks the
-structure shown in the [closure example](samples/publication-closure.json).
-It does not verify that a publication covers every in-scope reference or
-binds it to the correct Version.
+The [closure schema](schemas/publication-closure.schema.json) checks
+closure-record structure. Reference coverage and correct Version binding
+are subject to the semantic validation rules above.
 
 #### 5.4.5. Payload Schema Capture
 
@@ -1640,16 +1672,17 @@ replay under an accepted publication profile. This option uses the
 It does not extend the closure bindings in Section 5.4.4 or make payload
 schemas part of baseline WoT closure.
 
-The Publisher and Consumer MUST apply the same immutable profile. It MUST
-identify the supported schema format and the authorized source Registry
-contexts, and specify when to use each applicable selection below. The
-caller identifies the exact captured Version that supplies the reference.
-One reference source does not serve as a fallback for another.
+The Publisher and Consumer MUST apply the same immutable profile. The
+profile MUST identify the supported schema format and the authorized
+source Registry contexts, and specify when to use each selection below.
+The caller identifies the exact captured Version that supplies the
+reference. One reference source does not serve as a fallback for another.
 
 - **Descriptor entry.** When a CloudEvent does not supply `dataschema`,
-  select the `schema` entry from the selected Descriptor Version's captured
-  metadata using the [CloudEvents WoT profile][CE WoT schema selection].
-  Use the entry's `url`. The Descriptor is metadata in the checked Registry
+  the Publisher and Consumer select the `schema` entry from the selected
+  Descriptor Version's captured metadata using the
+  [CloudEvents WoT profile][CE WoT schema selection]. They use that
+  entry's `url`. The Descriptor is metadata in the checked Registry
   JSON; it does not acquire a Version document. An event with `dataschema`
   uses that attribute as the sole schema input under the CloudEvents WoT
   profile. Capturing an event's `dataschema` is outside this option.
@@ -1658,25 +1691,28 @@ One reference source does not serve as a fallback for another.
   expanded IRI. For example, a binding profile can recognize a message
   schema URI in a Form for subscribing to one event. The profile MUST
   define how to select exactly one Form in the original TD, whether the
-  member is REQUIRED, and how to determine its reference base. Read the
-  member from the verified TD bytes using captured or supported immutable
-  contexts. Its value MUST be a single URI-reference string. For a
-  relative reference, use the original TD base under [WoT-TD 1.1][WoT-TD-1.1]
-  (the TD's `base`, or the TD document association's `base` if absent),
-  unless the profile defines a Form-specific base derived from captured
-  data. Resolve the URI-reference under [RFC 3986][RFC3986]. A Form's
-  `href` is not the reference base unless the profile says to use it.
-  Do not use the snapshot's retrieval URL as the base.
+  member is REQUIRED, and how to determine its reference base. The
+  Publisher and Consumer read the member from the verified TD bytes
+  using captured or supported immutable contexts. The member's value
+  MUST be a single URI-reference string. For a relative reference, they
+  use the original TD base under [WoT-TD 1.1][WoT-TD-1.1]: the TD's
+  `base`, or the TD document association's `base` if the TD omits it.
+  If the profile defines a Form-specific base derived from captured
+  data, they use that base instead. They resolve the URI-reference
+  under [RFC 3986][RFC3986]. A Form's `href` is not the reference base
+  unless the profile says to use it. The Publisher and Consumer MUST NOT
+  use the snapshot's retrieval URL as the reference base.
 
 The resulting URL MUST be fragment-free and identify the exact HTTP
 document URL of a non-alias [Schema Resource Version][xRegistry Schema].
 No default Version URL or metadata URL qualifies. In the captured Registry
 view, the Publisher and Consumer MUST find exactly one Schema Version
-whose document association identifies that source. Match the URL against
-the explicit Version document URL at the authorized HTTP Registry root
-named in the profile for that association's `originRegistry`, using the
-association's `originVersion`. Compare the URLs exactly. Neither an origin
-identifier nor a reference occurrence is an instruction to fetch content.
+whose document association identifies that source. They compare the
+resolved URL string exactly with the explicit Version document URL string.
+That Version URL uses the association's `originVersion` at the authorized
+HTTP Registry root named in the profile for the association's
+`originRegistry`. Neither an origin identifier nor a reference occurrence
+is an instruction to fetch content.
 
 The Publisher MUST include the schema's exact bytes through that
 association's [byte descriptor](../../publication/spec.md#byte-descriptors).
@@ -1701,8 +1737,8 @@ limits still apply to captured content.
 
 The incremental model uses Core `versionmode: manual` and
 `singleversionroot: false`. Core lineage and default retrieval do not
-define compatibility or numeric ordering. An endpoint MUST NOT switch
-profiles in place after publishing Versions.
+define compatibility or numeric ordering. A Registry MUST NOT change its
+versioning profile in place after publishing Versions.
 
 A Version ID is a string matching `[1-9][0-9]*` and fitting Core's
 128-character limit. The publishing authority MUST maintain a durable
@@ -1774,11 +1810,11 @@ Models using the `links` member ([WoT-TD 1.1 §6.3.8][WoT-TD-1.1]) with
 `"rel": "type"`, the convention specified in
 [WoT-TD 1.1 §9.4, Derivation of Thing Description Instances][WoT-TD-1.1].
 
-When the referenced Thing Model resides in the same WoT Registry, the `href`
-can point at that Thing Model's document-view URL. This is its
-[`self`][xRegistry self] URL with the `$details` suffix removed, or
-equivalently its [`shortself`][xRegistry shortself] URL. A `link`
-carrying `"type": "application/tm+json"` is expected to dereference to the TM
+When the referenced Thing Model resides in the same WoT Registry, the
+link's `href` can use the Thing Model's
+[`documenturl`][xRegistry documenturl] or, when enabled, its
+[`shortself`][xRegistry shortself]. A link carrying
+`"type": "application/tm+json"` is expected to dereference to the TM
 document itself and not to xRegistry metadata
 ([Section 1.4](#14-document-store)).
 
@@ -1788,11 +1824,10 @@ that already carries an `href` in the WoT identifier space keeps it. The
 Producer can record the target's `wotid` in `derivedfrom` without modifying
 the link.
 
-When authoring an `href` that points to the Registry's document-view URL,
-use an absolute URI to keep the target unchanged if the TD is copied to
-another Registry. A registry-relative path can resolve to a different
-target after the copy. The Registry preserves existing links as authored
-under [Section 5.2](#52-preserving-customer-documents).
+An absolute document URL in `href` keeps the target unchanged if the TD
+is copied to another Registry. A registry-relative path can resolve to
+a different target after the copy. The Registry preserves existing links
+as authored under [Section 5.2](#52-preserving-customer-documents).
 
 For example:
 
@@ -1823,9 +1858,7 @@ For `td:extends`, `td:subthing`, and `td:ref`,
 [Section 5.4](#54-versioned-reference-resolution) defines how a resolver
 identifies the TD revision supplied to the composition operator. It does
 not change the operator's inheritance, child-relationship, or
-definition-reference semantics. Other TD links are outside this rule. The
-[WoT versioned-reference proposal][WoT reference proposal] defines the
-proposed vocabulary and processing model.
+definition-reference semantics. Other TD links are outside this rule.
 
 ### 6.3. Thing Description to Endpoint Registry
 
@@ -1853,8 +1886,8 @@ schema is managed by an xRegistry [Schema Registry][xRegistry Schema],
 implementations typically express the reference using the WoT
 [`tm:ref`][WoT-TM-1.1] mechanism (in TMs) or a `links` entry with
 `"rel": "describedby"` (in TDs). The `tm:ref` value or the link's `href`,
-respectively, refers to the `schema` Resource Version's document-view URL:
-the `self` URL with the `$details` suffix removed.
+respectively, refers to the `schema` Resource Version's
+[`documenturl`][xRegistry documenturl].
 
 ### 6.5. Affordance Grouping
 
@@ -1944,10 +1977,9 @@ The document-preservation and selection rules introduce the following risks:
 
   Selection MUST therefore be scoped to writers the Consumer already trusts.
 
-- **Serving stored documents from the Registry UI's origin adds risk.** A
-  document is stored byte-for-byte
-  ([Section 5.2](#52-preserving-customer-documents)) and
-  served under a client-supplied `contenttype`.
+- **Serving stored documents from the Registry UI's origin adds risk.** The
+  Registry serves the stored bytes under a client-supplied `contenttype`
+  ([Section 5.2](#52-preserving-customer-documents)).
   [Section 4.2](#42-thing-description-resources) constrains which media types
   a registry will serve it under. Format validation does not help here: a
   document can be valid JSON-LD 1.1 and still execute as script if served as
@@ -1955,19 +1987,25 @@ The document-preservation and selection rules introduce the following risks:
 
 ---
 
-[Core versionmode]: ../../../core/model.md#groupsstringresourcesstringversionmode
-[Core singleversionroot]: ../../../core/model.md#groupsstringresourcesstringsingleversionroot
-[Core ancestorid]: ../../../core/spec.md#ancestorid-attribute
-[Core id constraints]: ../../../core/spec.md#singularid-id-attribute
-[Core versionid]: ../../../core/spec.md#versionid-attribute
-[Core Version IDs]: ../../../core/spec.md#version-ids
-[Core read-only rules]: ../../../core/spec.md#read-only-changed
-[Core compatibility]: ../../../core/spec.md#compatibility-attribute
-[Core validatecompatibility]: ../../../core/model.md#groupsstringresourcesstringvalidatecompatibility
-[Core strictvalidation]: ../../../core/model.md#groupsstringresourcesstringstrictvalidation
-[Core defaultversionsticky]: ../../../core/spec.md#defaultversionsticky-attribute
-[Core defaults]: ../../../core/spec.md#default-version-of-a-resource
-[Core filters]: ../../../core/spec.md#filter-flag
+[Core versionmode]: https://github.com/xregistry/spec/blob/4966096b16828f590ac3b3b8cb4c07515a796a88/core/model.md#groupsstringresourcesstringversionmode
+[Core singleversionroot]: https://github.com/xregistry/spec/blob/4966096b16828f590ac3b3b8cb4c07515a796a88/core/model.md#groupsstringresourcesstringsingleversionroot
+[Core ancestorid]: https://github.com/xregistry/spec/blob/4966096b16828f590ac3b3b8cb4c07515a796a88/core/spec.md#ancestorid-attribute
+[Core id constraints]: https://github.com/xregistry/spec/blob/4966096b16828f590ac3b3b8cb4c07515a796a88/core/spec.md#singularid-id-attribute
+[Core XID]: https://github.com/xregistry/spec/blob/4966096b16828f590ac3b3b8cb4c07515a796a88/core/spec.md#xid-attribute
+[Core versionid]: https://github.com/xregistry/spec/blob/4966096b16828f590ac3b3b8cb4c07515a796a88/core/spec.md#versionid-attribute
+[Core Version IDs]: https://github.com/xregistry/spec/blob/4966096b16828f590ac3b3b8cb4c07515a796a88/core/spec.md#version-ids
+[Core read-only rules]: https://github.com/xregistry/spec/blob/4966096b16828f590ac3b3b8cb4c07515a796a88/core/spec.md#read-only-changed
+[Core compatibility]: https://github.com/xregistry/spec/blob/4966096b16828f590ac3b3b8cb4c07515a796a88/core/spec.md#compatibility-attribute
+[Core validatecompatibility]: https://github.com/xregistry/spec/blob/4966096b16828f590ac3b3b8cb4c07515a796a88/core/model.md#groupsstringresourcesstringvalidatecompatibility
+[Core strictvalidation]: https://github.com/xregistry/spec/blob/4966096b16828f590ac3b3b8cb4c07515a796a88/core/model.md#groupsstringresourcesstringstrictvalidation
+[Core defaultversionsticky]: https://github.com/xregistry/spec/blob/4966096b16828f590ac3b3b8cb4c07515a796a88/core/spec.md#defaultversionsticky-attribute
+[Core defaults]: https://github.com/xregistry/spec/blob/4966096b16828f590ac3b3b8cb4c07515a796a88/core/spec.md#default-version-of-a-resource
+[Core filters]: https://github.com/xregistry/spec/blob/4966096b16828f590ac3b3b8cb4c07515a796a88/core/spec.md#filter-flag
+[Core attributes]: https://github.com/xregistry/spec/blob/4966096b16828f590ac3b3b8cb4c07515a796a88/core/spec.md#notational-conventions
+[Core delete]: https://github.com/xregistry/spec/blob/4966096b16828f590ac3b3b8cb4c07515a796a88/core/spec.md#deleting-entities
+[Core document view]: https://github.com/xregistry/spec/blob/4966096b16828f590ac3b3b8cb4c07515a796a88/core/spec.md#doc-flag
+[Core format]: https://github.com/xregistry/spec/blob/4966096b16828f590ac3b3b8cb4c07515a796a88/core/spec.md#format-attribute
+[Core HTTP views]: https://github.com/xregistry/spec/blob/4966096b16828f590ac3b3b8cb4c07515a796a88/core/http.md#resource-metadata-vs-resource-document
 [WoT-TD-1.1]: https://www.w3.org/TR/wot-thing-description11/
 [WoT-TM-1.1]: https://www.w3.org/TR/wot-thing-description11#thing-model
 [WoT-TD media]: https://www.w3.org/TR/wot-thing-description11#media-type-section
@@ -1978,23 +2016,23 @@ The document-preservation and selection rules introduce the following risks:
 [Schema.org model]: https://schema.org/model
 [CE WoT profile]: https://github.com/cloudevents/spec/blob/278dcbde5f51b65e62863c5d0d144c7f366fec74/cloudevents/extensions/wot.md
 [CE WoT schema selection]: https://github.com/cloudevents/spec/blob/278dcbde5f51b65e62863c5d0d144c7f366fec74/cloudevents/extensions/wot.md#dataschema-and-datacontenttype
-[WoT reference proposal]: https://github.com/marcschier/wot-thing-description/blob/f66f89ab59196be3d19b088692f9ce7c22e7785e/proposals/td-versioned-references/spec.md
 [WoT-Discovery]: https://www.w3.org/TR/wot-discovery/
 [WoT-Security]: https://www.w3.org/TR/wot-security/
 [RFC3986]: https://www.rfc-editor.org/rfc/rfc3986
+[RFC3986 same document]: https://www.rfc-editor.org/rfc/rfc3986.html#section-4.4
 [SPDX]: https://spdx.org/licenses/
 [OpenUSD Draft]: ../openusd/spec.md
-[xRegistry Core]: https://xregistry.io/xreg/xregistryspecs/core-v1/docs/spec.html
+[xRegistry Core]: https://github.com/xregistry/spec/blob/4966096b16828f590ac3b3b8cb4c07515a796a88/core/spec.md
 [xRegistry Endpoint]: https://xregistry.io/xreg/xregistryspecs/endpoint-v1/docs/spec.html
 [xRegistry Message]: https://xregistry.io/xreg/xregistryspecs/message-v1/docs/spec.html
 [xRegistry Schema]: https://xregistry.io/xreg/xregistryspecs/schema-v1/docs/spec.html
-[xRegistry self]: https://xregistry.io/xreg/xregistryspecs/core-v1/docs/spec.html#self-attribute
-[xRegistry documenturl]: https://xregistry.io/xreg/xregistryspecs/core-v1/docs/spec.html#documenturl-attribute
-[xRegistry shortself]: https://xregistry.io/xreg/xregistryspecs/core-v1/docs/spec.html#shortself-attribute
-[xRegistry compatibility]: https://xregistry.io/xreg/xregistryspecs/core-v1/docs/spec.html#compatibility-attribute
-[xRegistry ancestorid]: https://xregistry.io/xreg/xregistryspecs/core-v1/docs/spec.html#ancestorid-attribute
-[xRegistry deprecated]: https://xregistry.io/xreg/xregistryspecs/core-v1/docs/spec.html#deprecated
-[xRegistry matchversions]: https://xregistry.io/xreg/xregistryspecs/core-v1/docs/model.html#attributesstringmatchversions
-[xRegistry version-ids]: https://xregistry.io/xreg/xregistryspecs/core-v1/docs/spec.html#version-ids
-[xRegistry hasdocument]: https://xregistry.io/xreg/xregistryspecs/core-v1/docs/spec.html#hasdocument
-[xRegistry xref]: https://xregistry.io/xreg/xregistryspecs/core-v1/docs/spec.html#xref-attribute
+[xRegistry self]: https://github.com/xregistry/spec/blob/4966096b16828f590ac3b3b8cb4c07515a796a88/core/spec.md#self-attribute
+[xRegistry documenturl]: https://github.com/xregistry/spec/blob/4966096b16828f590ac3b3b8cb4c07515a796a88/core/spec.md#documenturl-attribute
+[xRegistry shortself]: https://github.com/xregistry/spec/blob/4966096b16828f590ac3b3b8cb4c07515a796a88/core/spec.md#shortself-attribute
+[xRegistry compatibility]: https://github.com/xregistry/spec/blob/4966096b16828f590ac3b3b8cb4c07515a796a88/core/spec.md#compatibility-attribute
+[xRegistry ancestorid]: https://github.com/xregistry/spec/blob/4966096b16828f590ac3b3b8cb4c07515a796a88/core/spec.md#ancestorid-attribute
+[xRegistry deprecated]: https://github.com/xregistry/spec/blob/4966096b16828f590ac3b3b8cb4c07515a796a88/core/spec.md#deprecated-attribute
+[xRegistry matchversions]: https://github.com/xregistry/spec/blob/4966096b16828f590ac3b3b8cb4c07515a796a88/core/model.md#attributesstringmatchversions
+[xRegistry version-ids]: https://github.com/xregistry/spec/blob/4966096b16828f590ac3b3b8cb4c07515a796a88/core/spec.md#version-ids
+[xRegistry hasdocument]: https://github.com/xregistry/spec/blob/4966096b16828f590ac3b3b8cb4c07515a796a88/core/model.md#groupsstringresourcesstringhasdocument
+[xRegistry xref]: https://github.com/xregistry/spec/blob/4966096b16828f590ac3b3b8cb4c07515a796a88/core/spec.md#xref-attribute

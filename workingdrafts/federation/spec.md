@@ -253,14 +253,13 @@ The extension is an object containing the REQUIRED string field
 | `consumer` | Supplies the local view and catalog information used by the consumer's composition policy. | Applies local shadowing and the configured source-resolution process. |
 | `producer` | Supplies the combined view, either assembled before publication or resolved by an API server on demand. | Reads that view directly. Does not repeat its federation resolution. |
 
-If the `federation` capability is absent, the consumer MUST use `consumer`,
-preserving the default behavior for existing Registries. If the capability
-is present, `federation` MUST be an object and its `resolution` field MUST
-be present and be a string. A malformed `federation` extension produces
-`invalid_package`. Check that shape before interpreting the fields. In a
-well-formed object, an unknown owner value or unsupported field within the
-extension produces `unsupported_operation`. In these cases the consumer
-MUST NOT silently fall back to consumer-side resolution.
+If the `federation` capability is absent, the consumer MUST use `consumer`
+resolution. If the capability is present, `federation` MUST be an object
+and its `resolution` field MUST be present and be a string. The consumer
+MUST report `invalid_package` if the present capability is malformed.
+After validating its shape, the consumer MUST report `unsupported_operation`
+if the object contains an unknown `resolution` value or an unsupported
+field. Neither error permits fallback to consumer-side resolution.
 
 For example, a producer supplying a combined, read-only view exposes:
 
@@ -385,7 +384,8 @@ For example, a shared catalog can list suppliers for several applications
 while one application's view selects only its approved suppliers. Either the
 catalog or the policy can change independently. The `priority` inside a
 catalog entry orders that entry's access advertisements, not different source
-Registries. See [Discovery and Binding Selection](#discovery-and-binding-selection).
+Registries. See
+[Discovery and Binding Selection](#discovery-and-binding-selection).
 
 If the local view does not supply a Resource path, the resolver selects the
 first eligible source that supplies it. If exactly one eligible mapped
@@ -447,7 +447,8 @@ them by source precedence. See
 
 For Resource metadata, [Resource Meta](../../core/spec.md#meta-entity),
 Version metadata, and document reads, the unit of shadowing is the
-Resource, including all of its Versions:
+Resource, including all of its Versions. For these reads, the resolver
+MUST follow these steps:
 
 1. Check the requested Resource path in the local Registry view. A present
    local Resource wins, including a local alias. A resolver MUST NOT fill its
@@ -477,7 +478,7 @@ Resource, including all of its Versions:
    Core default Version, and obtain the requested representation. Within
    this operation, all Meta, Version, and document reads for the Resource
    MUST use that origin and retain the revision pin if one was selected.
-   Do not merge Version sets across origins.
+   The resolver MUST NOT merge Version sets across origins.
 6. Advance to the next eligible source only if the resolver establishes
    that no eligible Resource mapped to the requested path is present in
    the selected source context. If the preferred Resource is not the only
@@ -582,10 +583,11 @@ A resolver exposing a combined Group or Resource collection MUST
 enumerate all eligible source collections needed for that view and apply the
 Group and Resource precedence rules before returning members. A returned
 Group entity carries Group metadata even if it has only the REQUIRED fields.
-Apply the same-source Group metadata rule for each Group path whose metadata
-the collection read or selector requires. For each Resource path, the resolver
-MUST apply the same-source Resource selection rule before returning a
-member or evaluating a selector. Apply the
+The resolver MUST apply the same-source Group metadata rule for each
+Group path whose metadata the collection read or selector requires. For
+each Resource path, the resolver MUST apply the same-source Resource
+selection rule before returning a member or evaluating a selector. The
+resolver MUST apply the
 [case-sibling checks](#local-resources-and-ordered-sources) before filtering
 the visible collection. A shadowed source Resource contributes no additional
 Versions or alternate label values.
@@ -725,36 +727,39 @@ are case-sensitive. The values defined by this family are:
 | `mqtt` | `mqtts://host[:port]` | `topicbase`: concrete MQTT topic base for the [exposed Registry view](../bindings/mqtt.md#advertisement). |
 
 The bindings define parameter grammars and their supported transports.
-Endpoints MUST be absolute URIs and MUST NOT embed credentials. A selected
-built-in advertisement with an unknown parameter MUST produce
-`unsupported_operation`. Silently ignoring a parameter could select a
-different Registry or revision. An unknown `binding` value remains valid catalog
-metadata, but MUST NOT be executed as a known profile.
+Endpoints MUST be absolute URIs and MUST NOT embed credentials. The
+resolver MUST report `unsupported_operation` for an unknown parameter in
+the selected built-in advertisement. Ignoring that parameter could select
+a different Registry or revision. An unknown `binding` value is valid
+catalog metadata, but MUST NOT be executed as a known profile.
 
 Resolvers MUST apply the
 [Registry domain's advertisement-selection procedure](../models/registry/spec.md#62-advertisement-selection).
-Apply the caller's choice, binding support, and access policy before ranking
-eligible advertisements by ascending priority, preserving array order for
-ties. An absent `priority` means zero; absent `parameters` means an empty
-object. Validate binding parameters for the selected advertisement before
-establishing the target Registry context.
+The resolver MUST validate common advertisement fields before filtering
+or ranking. It MUST report `invalid_package` for a present `null` in
+`priority` or `parameters`. The resolver uses zero for an omitted
+`priority` and an empty object for omitted `parameters`. The resolver
+MUST apply the caller's choice, binding support, and access policy before
+ranking eligible advertisements by ascending priority, preserving array
+order for ties. The resolver MUST validate binding-specific parameters
+only for the selected advertisement, before establishing the target
+Registry context.
 
 A present `xregurl` contributes an implicit HTTP advertisement of priority
 zero, after explicit advertisements for tie-breaking. This applies even if
 an explicit advertisement names the same endpoint at another priority. If
-explicit HTTP advertisements exist, at least one endpoint MUST equal
-`xregurl` exactly. This exact comparison is a consistency rule, not a
-definition of URI identity. If explicit HTTP advertisements exist and
-none matches, the entry is contradictory during
-[advertisement selection](../models/registry/spec.md#62-advertisement-selection)
-and produces `invalid_package` under the
+explicit HTTP advertisements exist, at least one decoded `endpoint` string
+MUST match the decoded `xregurl` string exactly, without URI normalization.
+This comparison checks advertisement consistency, not URI identity.
+If explicit HTTP advertisements exist and none matches, the resolver
+reports `invalid_package` for the contradictory entry under the
 [catalog error rules](../models/registry/spec.md#8-error-handling).
 
-An explicitly selected advertisement denied by policy, or denial of all
-otherwise supported candidates matching the caller's choice, produces
-`policy_denied`. If no supported candidate matches the caller's choice
-(or no supported candidate exists when there is no choice), the outcome is
-`unsupported_binding`, except for an explicit denied selection as above.
+The resolver reports `policy_denied` if policy denies an explicitly
+selected advertisement or all otherwise supported candidates matching
+the caller's choice. Otherwise, the resolver reports `unsupported_binding`
+if no supported candidate matches the caller's choice, or if there is no
+choice and no supported candidate exists.
 Resolvers MUST NOT contact denied targets. If the caller did not select a
 specific denied advertisement and a matching, supported candidate is
 permitted, selection can proceed among the permitted candidates.
@@ -908,10 +913,10 @@ The resolver MUST keep these reads in the selected Registry context. A
 producer-resolved view applies composition before serving the reads.
 Its MQTT replies MUST provide the [result provenance][mqtt-provenance]
 for that view, including member origins on every collection page.
-A Consumer MUST NOT repeat the Producer's resolution. A Consumer
+A consumer MUST NOT repeat the producer's resolution. A consumer
 resolving sources itself MUST track each selected source and assemble
 the origin information defined above. Ordinary independent Registry replies
-need not report origins; the Consumer MUST NOT invent a revision or a
+need not report origins; the consumer MUST NOT invent a revision or a
 catalog selection on behalf of the serving Registry.
 
 The resolver MUST apply [Selectors](#selectors) to the visible collection.
@@ -965,13 +970,16 @@ An [XID](../../core/spec.md#xid-attribute) identifies an entity within one
 Registry. Resolvers MUST preserve both its Registry context and typed
 collection path. The same XID in unrelated Registries does not establish
 that the entities or their bytes are identical.
-Storage bindings MUST preserve [Core's ID rules](../../core/spec.md#singularid-id-attribute)
-for uniqueness and lookup.
+Storage bindings MUST preserve
+[Core's ID rules](../../core/spec.md#singularid-id-attribute) for uniqueness
+and lookup.
 
 ### Local Cross-References
 
-Apply [Core's cross-reference rules](../../core/spec.md#cross-referencing-resources)
-to `meta.xref`, including [Resource type sharing](../../core/model.md#reuse-of-resource-definitions)
+The resolver applies
+[Core's cross-reference rules](../../core/spec.md#cross-referencing-resources)
+to `meta.xref`, including
+[Resource type sharing](../../core/model.md#reuse-of-resource-definitions)
 when the source and target are in different Group types. Federation selects
 a source Registry through its catalog and composition policy; it does not
 give `meta.xref` a remote meaning or add remote writes to aliases.
@@ -1058,11 +1066,12 @@ copy registries, establish trust, or synchronize changes.
 
 A resolver MUST NOT substitute one of these bases for another. Some bindings
 cannot preserve or supply the base needed to interpret a relative document
-URI. If the base is missing, the resolver MUST NOT guess. Apply the selected
-binding's rules first. If the binding does not specify the outcome, report
-`invalid_package` when the input violates an applicable base requirement,
-or `unsupported_operation` when valid input cannot supply the base needed
-for the operation. Preserve more specific retrieval or validation failures.
+URI. If the base is missing, the resolver MUST NOT guess and MUST apply
+the selected binding's rules first. If the binding does not specify the
+outcome, the resolver reports `invalid_package` when the input violates
+an applicable base requirement, or `unsupported_operation` when valid
+input cannot supply the base needed for the operation. The resolver
+preserves more specific retrieval or validation failures.
 For example, a relative external locator in the
 [directory mapping](../bindings/mapping.md#documents)
 requires an absolute `base`; without it, the descriptor is invalid.
@@ -1149,7 +1158,8 @@ operation, the requirements in
 
 ## Representations
 
-Use Core's distinction between [metadata and domain documents](../../core/spec.md#resource-metadata-vs-resource-document).
+Federation uses Core's distinction between
+[metadata and domain documents](../../core/spec.md#resource-metadata-vs-resource-document).
 A consumer MUST NOT treat metadata navigation URLs as raw-byte locations.
 
 Native access to a [snapshot](#snapshots-and-completeness) uses Core
@@ -1283,8 +1293,11 @@ to a snapshot. It does not define another completeness class.
 | Offline-complete snapshot | Declared xRegistry documents and model material available without network access | Closure of arbitrary links inside domain documents |
 | Domain-validated publication | The domain profile's checked exact targets and acceptance rules | Compatibility from a channel name, or simultaneous capture of independent sources |
 
-For the last row, see the
-[WoT closure and acceptance design](../publication/design/design.md#wot-channels-snapshots-and-dependency-bindings).
+For the last row, see Publication's
+[domain closure and compatibility rules](../publication/spec.md#domain-closure-and-compatibility)
+and the [WoT closure rules](../models/wot/spec.md#544-publication-closure).
+The [WoT closure and acceptance design](../publication/design/design.md#wot-channels-snapshots-and-dependency-bindings)
+provides informative background.
 
 ## Downstream Deployment
 
@@ -1335,7 +1348,8 @@ credentials to a source. The receiver MUST authenticate the caller using
 the selected binding's rules and authorize each operation. In particular:
 
 - The receiver MUST validate and resolve the exact typed Version XID
-  under the destination model and [Core ID rules](../../core/spec.md#singularid-id-attribute)
+  under the destination model and
+  [Core ID rules](../../core/spec.md#singularid-id-attribute)
   before applying a grant.
   Authorization MUST use the validated components, not a string-prefix
   comparison.
@@ -1574,7 +1588,8 @@ require an unauthorized change. For metadata, the receiver MUST:
   document or proxy URL is not replaceable through deployment.
 - Preserve omitted metadata fields on replace. On create, apply the
   destination model's field requirements and defaults.
-- Apply Core's [default-Version rules](../../core/spec.md#default-version-of-a-resource).
+- Apply Core's
+  [default Version rules](../../core/spec.md#default-version-of-a-resource).
   Deployment can change what an ordinary Resource read returns without
   moving a Publication channel.
 
@@ -1656,8 +1671,8 @@ indeterminate, the sender MUST obtain the authorized `abort` result and
 inspect the target as described above before reporting convergence from
 an inspection.
 
-Use the [document and metadata comparison](#deployment-state-comparison)
-when comparing the target with its verified baseline. This comparison does
+When comparing the target with its verified baseline, the sender uses the
+[document and metadata comparison](#deployment-state-comparison). It does
 not require equal `stateMarker` values. The current token still protects
 the inspected state at commit. The default policy is:
 
@@ -1763,8 +1778,8 @@ or mandates for new HTTP status codes:
 When an underlying Core error or transport diagnostic is available, the
 resolver error MUST retain it without exposing credentials. A resolver
 MUST NOT return an incomplete retrieval as a successful empty collection.
-Core's [dangling-alias exception](../../core/spec.md#cross-referencing-resources)
-still applies.
+The resolver applies Core's
+[dangling-alias exception](../../core/spec.md#cross-referencing-resources).
 
 ## Security Considerations
 

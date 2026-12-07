@@ -129,16 +129,15 @@ This example maps one existing file to Resource
 The selected root is the `project` directory. No file outside that
 directory is read.
 
-Save the example's files in UTF-8 with LF line endings and one final
-newline. Preserve the whitespace shown in each saved JSON block: the size
-and digest values describe those exact bytes. If you change the document,
-recalculate its size and digest in the Version descriptor.
+The example files use UTF-8, LF line endings, and one final newline.
+The size and digest values describe the exact bytes shown, including JSON
+whitespace.
 
 The `registry.json` listing omits the full `model` and includes the compact
 `modelsource`. A reader applies [the model rules](#model-and-capabilities)
 to that source.
 
-### 1. Keep the Existing Document
+### 1. Existing Document
 
 `source/specs/widget.json` already contains:
 
@@ -148,11 +147,11 @@ to that source.
 
 It is 18 bytes, including the final newline. Its SHA-256 is
 `85803e087e684bdab3e5d6c2dd1af627da83382db625be9a42aea3d4d06539be`.
-Leave this file unchanged.
+Both layouts reference these bytes unchanged.
 
-### 2. Add the Mapping File
+### 2. Inline Mapping
 
-Add the following `registry.json`. It embeds every collection index and
+The following `registry.json` embeds every collection index and
 entity record as an inline reference, so the mapping adds one file to the
 project. The file is 6131 bytes with SHA-256
 `cf679704edd89c2364b3163c063d9d8f6a5361e0cf54acf2ae0bd90987fa3ccb`.
@@ -365,7 +364,7 @@ retains its `kind` and `xid` and contains the complete record or index in
 Meta selects `v1` as the default, and the Version record references the
 unchanged file.
 
-### 3. Read Metadata or Document Bytes
+### 3. Metadata and Document Reads
 
 The abstract operation `entity` with target
 `/documents/main/assets/widget/versions/v1` assembles the following
@@ -408,11 +407,10 @@ are outside the graph. If `widget.json`
 changes without a corresponding mapping update, its size or digest no
 longer matches the descriptor and the reader reports `integrity_error`.
 
-### 4. Store One Collection in a Separate File
+### 4. Mixed Layout
 
-Inline and external references can be mixed. To keep the Version
-collection in its own file, replace the inline `versions` reference in the
-Resource record with an external reference:
+In a mixed layout, the Resource record's `versions` reference points to
+a separate file instead of embedding the index in `registry.json`:
 
 ```json
 {
@@ -471,9 +469,10 @@ The changed `registry.json` is 4302 bytes with SHA-256
 The separate index does not change the returned metadata or document bytes.
 During a selective read, a reader opens `registry-metadata/versions.json`
 when the request needs that collection. A full-graph audit can open the
-file independently. In the split form, each record and index has its own
-file. For this example it produces eight
-metadata files, including `registry.json`.
+file independently. The mixed layout shown has two metadata files:
+`registry.json` and `registry-metadata/versions.json`. A fully split layout
+would put each record and index in its own file, for eight metadata files
+including `registry.json`.
 
 <!-- mapping-walkthrough:end -->
 
@@ -559,9 +558,9 @@ has `format: "xregistry-document-tree"` and `formatversion: "1"`, including
 an inline one.
 For an inline object, the consumer MUST check that its `format` and
 `formatversion` match the containing object before checking version support
-for the inline object. A mismatch produces `invalid_package`, even if the
-inline object's version is unknown. Otherwise, an unknown `formatversion`
-produces `unsupported_version`.
+for the inline object. The consumer MUST report `invalid_package` for a
+mismatch, even if the inline object's version is unknown. Otherwise, the
+consumer MUST report `unsupported_version` for an unknown `formatversion`.
 
 An entity record contains `kind` and `entity`. The `entity` object stores a
 fragment of Core metadata, including the full `xid` and explicit model-named
@@ -623,9 +622,10 @@ reference embeds its target:
 
 An external reference has exactly `kind`, `xid`, `href`, `size` and
 `sha256`. An inline reference has exactly `kind`, `xid` and `inline`.
-A reference MUST use exactly one form. A reference that mixes fields of both
-forms, or an external reference that lacks `href`, `size` or `sha256`, is
-`invalid_package`. The external form names a file inside the selected root.
+A reference MUST use exactly one form. The consumer MUST report
+`invalid_package` if a reference mixes fields of both forms or if an
+external reference lacks `href`, `size` or `sha256`. The external form
+names a file inside the selected root.
 It is unrelated to the `external` document descriptor kind.
 
 The reference's `kind` MUST equal the target object's `kind`. The reference's
@@ -727,9 +727,10 @@ It MUST include Core's `available` map. The bindings are read-only.
 `entity.capabilities` also carries the
 [resolution-owner signal](../federation/spec.md#signaling-who-performs-resolution).
 A stored combined view declares `federation.resolution: "producer"` there,
-so a consumer does not repeat its catalog resolution. Omission or explicit
-`"consumer"` retains consumer resolution. This signal is independent of
-linked/offline completeness.
+so a consumer does not repeat the producer's catalog resolution. If the
+entire `federation` capability is absent, the consumer uses `consumer`
+resolution. A present capability follows the linked rules. Resolution
+ownership is independent of snapshot completeness.
 
 Captured source information MAY appear in the Registry record's `source`
 object with an absolute, credential-free `uri` and OPTIONAL `revision`.
@@ -765,8 +766,8 @@ If those fields are present and a consumer retrieves the content, it MUST
 check both. An external locator does not create a metadata alias.
 
 A Version referencing a document MUST identify either local bytes or an
-explicit external location. A missing referenced local file is an
-`invalid_package` error, not an empty document.
+explicit external location. If a referenced local file is missing, the
+consumer MUST report `invalid_package` rather than return an empty document.
 
 A zero-byte local document MUST reference an actual zero-byte file, with
 `size: 0` and SHA-256
@@ -926,13 +927,15 @@ reference, and every inline descendant by its containing file. Newly
 published states MUST be complete without
 replaying a prior snapshot. Shared content reuse does not relax closure.
 
-Missing indexed objects, invalid kinds, invalid model types, and inconsistent
-defaults are `invalid_package`. A requested absent XID is `not_found`.
-Mismatch with a descriptor's byte size or digest is `integrity_error`.
-For File reads, apply the
-[File binding's consistency rules](file.md#containment-and-concurrent-changes):
-a stable descriptor mismatch differs from a mismatch during observed
-mutation. Loss of already selected Git objects is `inconsistent_snapshot`.
+The consumer MUST report `invalid_package` for missing indexed objects,
+invalid kinds, invalid model types, or inconsistent defaults. It MUST
+report `not_found` for an absent requested XID and `integrity_error` if
+complete, stable bytes do not match the descriptor's size or digest.
+For File reads, the consumer applies the
+[File binding's consistency rules](file.md#containment-and-concurrent-changes)
+to distinguish a stable mismatch from an observed mutation. If an
+already selected Git object becomes unavailable, the consumer MUST report
+`inconsistent_snapshot`.
 Consumers MUST NOT return empty collections or retry another profile to hide
 these failures.
 

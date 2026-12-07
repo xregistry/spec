@@ -1,6 +1,7 @@
 """Representative resolution cases and proposed closure-shape examples."""
 
 from copy import deepcopy
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -10,10 +11,18 @@ import jsonschema
 import pytest
 
 from workingdrafts.models.wot.tests.resolution import check_vectors
+from workingdrafts.publication.tools.publication_examples import (
+    PublicationError,
+    checked_bytes,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = json.loads((ROOT / "schemas" / "publication-closure.schema.json").read_text())
 EXAMPLE = json.loads((ROOT / "samples" / "publication-closure.json").read_text())
+IDENTITY_SCHEMA = json.loads(
+    (ROOT / "schemas" / "publication-document-identities.schema.json").read_bytes()
+)
+IDENTITY_EXAMPLE = (ROOT / "samples" / "publication-document-identities.json").read_bytes()
 VECTORS = check_vectors.load_vectors()
 VECTOR_SCHEMA = json.loads((check_vectors.HERE / "schema.json").read_bytes())
 
@@ -283,10 +292,12 @@ def test_closure_shape_still_requires_the_href_member():
 
 def _classify_captured_reference(href, base, operator, identities):
     resolved = urldefrag(urljoin(base, href)).url
+    if operator in {"tm:ref", "td:ref"} and resolved == urldefrag(base).url:
+        return "document-local", None, None
     matches = {
         (identity["kind"], identity["resource"], identity.get("version"))
         for identity in identities
-        if identity["identity_type"] in {"wotid", "base", "document-view"}
+        if identity["identity_type"] in {"wotid", "document-view"}
         and identity["uri"] == resolved
     }
     if len(matches) != 1:
@@ -304,6 +315,30 @@ def _classify_captured_reference(href, base, operator, identities):
     if expected_kind is None or kind != expected_kind:
         raise ValueError("The captured Resource kind does not match the operator.")
     return "dependency", resource, version
+
+
+@pytest.mark.parametrize(
+    ("href", "selection"),
+    [
+        ("#/properties/speed", "document-local"),
+        ("https://registry.example/models/~#/properties/speed", "dependency"),
+    ],
+)
+def test_closure_compares_same_document_uris_without_normalization(href, selection):
+    resource = "/thingmodelgroups/acme/thingmodels/pump"
+    version = resource + "/versions/7"
+    identities = [{
+        "uri": "https://registry.example/models/~",
+        "identity_type": "document-view",
+        "kind": "thingmodel",
+        "resource": resource,
+        "version": version,
+    }]
+    target = (None, None) if selection == "document-local" else (resource, version)
+
+    assert _classify_captured_reference(
+        href, "https://registry.example/models/%7E", "tm:ref", identities,
+    ) == (selection, *target)
 
 
 def test_closure_identity_classifies_tm_reference_from_wotid_without_binding():
@@ -486,10 +521,11 @@ def test_duplicate_identity_records_for_the_same_target_are_not_ambiguous():
     )
 
 
-def test_closure_identity_does_not_match_origin_registry_provenance():
+@pytest.mark.parametrize("identity_type", ["originRegistry", "base"])
+def test_closure_identity_requires_more_than_provenance_or_reference_base(identity_type):
     identity = {
         "uri": "https://registry.example/shared",
-        "identity_type": "originRegistry",
+        "identity_type": identity_type,
         "kind": "thingmodel",
         "resource": "/thingmodelgroups/acme/thingmodels/pump",
     }
@@ -503,6 +539,104 @@ def test_closure_identity_does_not_match_origin_registry_provenance():
         )
 
 
+def _identity_descriptor(raw):
+    return {
+        "reference": {
+            "registry": {"binding": "http", "endpoint": "https://publisher.example"},
+            "version": "/publications/acme/objects/identities/versions/content",
+        },
+        "digest": "sha256:" + hashlib.sha256(raw).hexdigest(),
+        "size": len(raw),
+    }
+
+
+def _read_closure_identity_artifact(manifest, read_document):
+    extension = IDENTITY_SCHEMA["$id"]
+    descriptor = manifest.get("extensions", {}).get(extension)
+    if descriptor is None or extension not in manifest.get("requiredExtensions", []):
+        raise ValueError("The WoT document identity extension is missing or not required.")
+    artifact = json.loads(checked_bytes(descriptor, read_document))
+    jsonschema.validate(artifact, IDENTITY_SCHEMA)
+    return artifact
+
+
+@pytest.mark.parametrize("presence", ["missing", "unmarked", "required"])
+def test_closure_requires_identity_artifact_even_when_empty(presence):
+    artifact = json.loads(IDENTITY_EXAMPLE)
+    artifact["identities"] = []
+    raw = json.dumps(artifact).encode()
+    extension = IDENTITY_SCHEMA["$id"]
+    manifest = {}
+    if presence != "missing":
+        manifest["extensions"] = {extension: _identity_descriptor(raw)}
+    if presence == "required":
+        manifest["requiredExtensions"] = [extension]
+        assert _read_closure_identity_artifact(manifest, lambda _: raw) == artifact
+    else:
+        with pytest.raises(ValueError, match="missing or not required"):
+            _read_closure_identity_artifact(manifest, lambda _: pytest.fail("Unexpected read"))
+
+
+@pytest.mark.parametrize("operator", ["type", "tm:ref"])
+def test_checked_identity_artifact_distinguishes_resource_and_version_urls(operator):
+    extension = IDENTITY_SCHEMA["$id"]
+    manifest = {
+        "extensions": {extension: _identity_descriptor(IDENTITY_EXAMPLE)},
+        "requiredExtensions": [extension],
+    }
+    artifact = _read_closure_identity_artifact(manifest, lambda _: IDENTITY_EXAMPLE)
+    candidates = []
+    for entry in artifact["identities"]:
+        version = entry.get("version")
+        resource = entry["resource"] if version is None else version.rsplit("/versions/", 1)[0]
+        candidates.append({
+            "uri": entry["uri"],
+            "identity_type": "document-view",
+            "kind": "thingmodel",
+            "resource": resource,
+            "version": version,
+        })
+
+    resource = "/thingmodelgroups/acme/thingmodels/base"
+    uri = "https://registry.example" + resource
+    base = "https://registry.example/things/oven"
+    assert _classify_captured_reference(uri, base, operator, candidates) == (
+        "dependency", resource, None,
+    )
+    assert _classify_captured_reference(
+        uri + "/versions/7#/properties/speed", base, operator, candidates,
+    ) == ("dependency", resource, resource + "/versions/7")
+
+    with pytest.raises(PublicationError) as caught:
+        _read_closure_identity_artifact(
+            manifest, lambda _: IDENTITY_EXAMPLE.replace(b"/versions/7", b"/versions/8"),
+        )
+    assert caught.value.code == "integrity_error"
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [
+        {"uri": "/relative", "resource": "/groups/g/resources/r"},
+        {"uri": "https://example.test/file#part", "resource": "/groups/g/resources/r"},
+        {"uri": "https://example.test/file\n", "resource": "/groups/g/resources/r"},
+        {"uri": "https://example.test/file"},
+        {"uri": "https://example.test/file", "version": "/groups/g/resources/r"},
+        {"uri": "https://example.test/file", "resource": "/groups/g/resources/r/versions/v1"},
+        {
+            "uri": "https://example.test/file",
+            "resource": "/groups/g/resources/r",
+            "version": "/groups/g/resources/r/versions/v1",
+        },
+    ],
+)
+def test_document_identity_schema_rejects_invalid_uri_or_scope(entry):
+    artifact = json.loads(IDENTITY_EXAMPLE)
+    artifact["identities"] = [entry]
+    with pytest.raises(jsonschema.ValidationError):
+        jsonschema.validate(artifact, IDENTITY_SCHEMA)
+
+
 @pytest.mark.parametrize(
     "operator",
     [
@@ -513,8 +647,6 @@ def test_closure_identity_does_not_match_origin_registry_provenance():
         "td:subthing",
         "td:ref",
         "type",
-        "https://raw.githubusercontent.com/marcschier/wot-thing-description/"
-        "main/proposals/wot-projections/context.experimental-v1.jsonld#projects",
     ],
 )
 def test_closure_shape_accepts_canonical_operator_strings(operator):
@@ -535,8 +667,7 @@ def test_closure_shape_accepts_canonical_operator_strings(operator):
         "model:ref",
         "https://www.w3.org/2019/wot/tm#ref",
         "https://www.w3.org/2019/wot/td#type",
-        "wotproj:projects",
-        "https://example.org/wot/projection#projects",
+        "https://example.org/wot#custom",
     ],
 )
 def test_closure_shape_rejects_noncanonical_operator_strings(operator):

@@ -504,7 +504,7 @@ another transaction ID for the same interaction.
 If the Registry plans to send `xregtxid` in a mutation's success reply,
 it MUST include the property when
 [checking whether the final success reply fits](#security-and-conformance).
-MQTT Correlation Data still matches the request to its reply; it does not
+MQTT Correlation Data matches the request to its reply; it does not
 identify the Registry interaction in an event.
 
 ## Downstream Deployment
@@ -559,7 +559,7 @@ string in an `append` request. It excludes MQTT headers and properties.
 The `maxChunkBytes` limit applies only to the decoded document bytes in
 one `append`.
 
-The [MQTT deployment request schema](../federation/schemas/deployment-request.json)
+The [deployment request schema](../federation/schemas/deployment-request.json)
 validates JSON shape. The binding and model govern size, byte decoding,
 XID, authorization, and commit behavior.
 
@@ -738,7 +738,7 @@ corresponding Core input. For example, collection `upsert` and `update`
 take a map keyed by member ID; `upsert` at `/` or `G` takes only the
 named nested collections. The `upsert` operation at `R` takes the
 input for one Version. The presence or absence of `versionid` follows the
-[HTTP Resource `POST` rules](../../core/http.md#post-groupsgidresourcesrid).
+[HTTP Resource `POST` rules][http-resource-post].
 Omitted mutable fields, explicit `null`, and nested values have their
 existing replace or update semantics. A collection `delete` accepts the
 same OPTIONAL map of member IDs to objects with an OPTIONAL `epoch`;
@@ -796,10 +796,10 @@ combined result.
 For a domain-document success, `result.value` MUST be
 an object with exactly two members: `document`, with the same shape
 as document input, and `metadata`, the Core metadata object that
-accompanies the document. The client MUST reject a reply as an
-xRegistry outcome if either `result.value` or its `document` object
-contains an unknown member. The wrapper rules do not
-restrict Core extension attributes in `metadata`.
+accompanies the document. If `result.value` or `result.value.document`
+contains an unknown member, the client MUST reject the reply without
+treating it as an xRegistry outcome. The wrapper rules do not restrict
+Core extension attributes in `result.value.metadata`.
 
 In these read or write results, `metadata` uses Core API view unless
 `flags.doc` requests document view. The flag affects only `metadata`,
@@ -812,8 +812,9 @@ as its redirect destination. This does not authorize retrieval.
 
 For a successful `document/read`, the serving Registry MUST return the
 document wrapper for a document-bearing type or direct Core metadata for
-a metadata-only type. Failure to obtain a document for a document-bearing
-type does not produce a metadata result. If the client has no model
+a metadata-only type. If the Registry cannot obtain the document for a
+document-bearing type, it reports the document-read failure rather than
+return metadata instead. If the client has no model
 known to apply to the reply, either otherwise conforming form is
 acceptable. If a model known to apply rules out the returned form, the
 client MUST reject the reply. The client MUST NOT infer the model from the
@@ -1077,28 +1078,29 @@ here; Core epoch preconditions apply.
 [federation-mqtt]: ../federation/spec.md#mqtt-native-reads
 [binding-selection]: ../federation/spec.md#discovery-and-binding-selection
 [snapshots]: ../federation/spec.md#snapshots-and-completeness
-[core]: ../../core/spec.md
+[core]: https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md
 [events]: ../../core/events.md
 [cloudevents-mqtt]: https://github.com/cloudevents/spec/blob/v1.0.2/cloudevents/bindings/mqtt-protocol-binding.md
-[http-api]: ../../core/http.md#registry-http-apis
-[http-export]: ../../core/http.md#get-export
-[core-errors]: ../../core/spec.md#error-processing
-[core-types]: ../../core/spec.md#data-types
-[self]: ../../core/spec.md#self-attribute
-[xid]: ../../core/spec.md#xid-attribute
-[ids]: ../../core/spec.md#singularid-id-attribute
-[collections]: ../../core/spec.md#registry-collections
-[flags]: ../../core/spec.md#request-flags
-[binary]: ../../core/spec.md#binary-flag
-[sort]: ../../core/spec.md#sort-flag
+[http-api]: https://github.com/xregistry/spec/blob/v1.0-rc4/core/http.md#registry-http-apis
+[http-export]: https://github.com/xregistry/spec/blob/v1.0-rc4/core/http.md#get-export
+[http-resource-post]: https://github.com/xregistry/spec/blob/v1.0-rc4/core/http.md#post-groupsgidresourcesrid
+[core-errors]: https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#error-processing
+[core-types]: https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#data-types
+[self]: https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#self-attribute
+[xid]: https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#xid-attribute
+[ids]: https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#singularid-id-attribute
+[collections]: https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#registry-collections
+[flags]: https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#request-flags
+[binary]: https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#binary-flag
+[sort]: https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#sort-flag
 [pagination]: ../../pagination/spec.md
 [page-links]: ../../pagination/spec.md#server-attributes
 [errors]: ../federation/spec.md#errors
 [advertisements]: ../models/registry/spec.md#51-common-fields
 [selection]: ../models/registry/spec.md#62-advertisement-selection
 [catalog-errors]: ../models/registry/spec.md#8-error-handling
-[doc]: ../../core/spec.md#doc-flag
-[media-type]: ../../core/spec.md#contenttype-attribute
+[doc]: https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#doc-flag
+[media-type]: https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#contenttype-attribute
 [mqtt5]: https://docs.oasis-open.org/mqtt/mqtt/v5.0/mqtt-v5.0.html
 [rfc2119]: https://www.rfc-editor.org/rfc/rfc2119
 [rfc3986]: https://www.rfc-editor.org/rfc/rfc3986#section-2.3

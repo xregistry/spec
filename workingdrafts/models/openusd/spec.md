@@ -134,12 +134,12 @@ registry.
 An externally defined OPC Unified Architecture (OPC UA) projection represents
 the same model in an OPC UA AddressSpace and retrieves each artifact through
 the OPC UA file-transfer interface. This specification is its wire-format
-peer. The projections share collection names,
-attribute names, and the identifier rules of
-[Section 5.1](#51-asset-identifiers-and-xids). A Consumer MAY move between
-the projections without re-resolving anything. Each binding still provides
-its own access context and document retrieval mechanism. This specification
-does not depend on the OPC UA projection.
+peer. Both projections use the
+[identifier rules in Section 5.1](#51-asset-identifiers-and-xids).
+A Consumer can reuse collection names, attribute names, and model
+identifiers across projections. The Consumer uses the selected binding's
+access context and document retrieval mechanism. This specification does
+not depend on the OPC UA projection.
 
 ### 1.3. Versioning
 
@@ -177,7 +177,7 @@ A Producer that publishes a change incompatible with the Resource's
 Resource, not as a new Version of the existing Resource. When Core requires
 the Registry to validate that policy, it rejects a violating write with
 [`compatibility_violation`][xRegistry compatibility violation]; it does not
-create a replacement Resource. The new Resource has to satisfy the
+create a replacement Resource. The new Resource MUST satisfy the
 identifier assignment rules: it cannot bind the same `assetidentifier` in
 the same Group while the existing binding remains.
 
@@ -223,12 +223,9 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD",
 "SHOULD NOT", "RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be
 interpreted as described in [RFC 2119](https://tools.ietf.org/html/rfc2119).
 
-Clients can omit OPTIONAL attributes. When a client supplies such an
-attribute in a write, a server MUST silently store extension attributes it
-does not recognize in the backing datastore. If a specification-defined or
-server-known extension attribute requires a feature that is unsupported or
-disabled, the server MUST return an error. See
-[Core's attribute and extension rules][xRegistry attributes].
+Clients can omit OPTIONAL attributes.
+[Core's attribute and extension rules][xRegistry attributes] govern when
+the server stores supplied attributes or rejects the write.
 
 In the pseudo JSON format snippets `?` means the preceding attribute is
 OPTIONAL, `*` means the preceding attribute MAY appear zero or more times,
@@ -249,11 +246,10 @@ document representing an iteration of the same logical artifact: a layer,
 package, texture, MaterialX document, volume, plugin manifest, or generated
 schema.
 
-Per the definition of the
-[`compatibility`][xRegistry compatibility] attribute, all Versions of a
-single USD asset MUST adhere to the rules defined by the `compatibility`
-attribute. A Producer MUST publish a breaking change as a new USD asset
-Resource, as described in [Section 1.3](#13-versioning).
+If a USD asset Resource specifies
+[`compatibility`][xRegistry compatibility], all its Versions MUST adhere
+to that policy. A Producer MUST publish a breaking change as a new USD
+asset Resource, as described in [Section 1.3](#13-versioning).
 
 #### 2.2.2. Asset Identifier
 
@@ -1016,7 +1012,9 @@ A Consumer composing a scene from a registry SHOULD:
    `dependson` metadata. Verify closure completeness when those inputs cover
    all references used in composition. Scanning stored documents alone does
    not verify references authored at runtime.
-3. Retrieve each artifact and verify its `digest` when declared.
+3. Retrieve each artifact. If the selected Version declares `digest`, the
+   Consumer MUST verify the retrieved bytes against it before using the
+   artifact.
 4. If composing from locally cached artifacts, preserve the authored layout
    using paths that the cache can safely represent. For other identifiers,
    use the applicable resolver rather than treating the identifier as a path.
@@ -1048,13 +1046,9 @@ defines no correlation or discovery mechanism.
 
 ## 6. Security
 
-Like the [xRegistry Core][xRegistry Core] specification, this specification
-does not explicitly address authentication or authorization levels of users,
-nor how to securely protect the APIs.
-
-Implementations are expected to use authentication and authorization
-mechanisms suited to the application domain and deployment environment.
-These MAY include OAuth 2.0, OpenID Connect, API keys, or other mechanisms.
+Deployments define authorization levels and choose authentication and API
+protection mechanisms suited to their application domain and environment.
+Examples include OAuth 2.0, OpenID Connect, and API keys.
 
 Users can be granted access to particular `usdassetgroup` and
 `usdschemaplugingroup` Groups and their artifacts. For an Asset Container
@@ -1084,7 +1078,7 @@ Operators SHOULD be aware of three domain-specific considerations:
 [USDZ]: https://openusd.org/release/spec_usdz.html
 [MaterialX]: https://materialx.org/Specification.html
 [xRegistry Core]: https://xregistry.io/xreg/xregistryspecs/core-v1/docs/spec.html
-[xRegistry attributes]: ../../../core/spec.md#attributes-and-extensions
+[xRegistry attributes]: ../../../core/spec.md#notational-conventions
 [xRegistry contenttype]: ../../../core/spec.md#contenttype-attribute
 [xRegistry HTTP contenttype]: ../../../core/http.md#contenttype-attribute
 [xRegistry primer]: https://xregistry.io/xreg/xregistryspecs/core-v1/docs/primer.html

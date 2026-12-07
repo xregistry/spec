@@ -1,0 +1,13 @@
+{
+  "format": "wot-publication-document-identities/1",
+  "identities": [
+    {
+      "uri": "https://registry.example/thingmodelgroups/acme/thingmodels/base",
+      "resource": "/thingmodelgroups/acme/thingmodels/base"
+    },
+    {
+      "uri": "https://registry.example/thingmodelgroups/acme/thingmodels/base/versions/7",
+      "version": "/thingmodelgroups/acme/thingmodels/base/versions/7"
+    }
+  ]
+}

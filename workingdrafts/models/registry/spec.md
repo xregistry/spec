@@ -55,7 +55,7 @@ describes.
 - [8. Error Handling](#8-error-handling)
 - [9. Security Considerations](#9-security-considerations)
 - [10. Conformance](#10-conformance)
-- [11. Examples and Derived Schemas](#11-examples-and-derived-schemas)
+- [11. Semantic Validation](#11-semantic-validation)
 - [References](#references)
 
 ## 1. Overview
@@ -77,7 +77,7 @@ contents, or provide a materialized view.
 A catalog's own `category` Groups and `registry` Resources MAY be federated
 using the shared federation rules and a compatible catalog model. The resulting
 view combines catalog descriptions; it does not combine the contents of every
-Registry they describe. A resolver still needs an initial access context and
+Registry they describe. A resolver needs an initial access context and
 composition policy for the catalog view. An advertised Registry is not
 automatically added to that view, nor does its advertisement authorize another
 traversal. Federation policy and cycle limits continue to apply.
@@ -125,13 +125,13 @@ Group or Resource type names.
 
 The authoritative xRegistry extension model in [model.json](model.json)
 defines the catalog as a compact `modelsource`. An implementation MUST apply
-both that model and this specification's semantic constraints. Core remains
+both that model and this specification's semantic constraints. Core is
 authoritative for entity IDs, navigation, labels, Version management, and Meta
 attributes.
 
 All six domain attributes describe a catalog-description Version. The model
 therefore defines them in the Resource's `attributes` map, not Core's reserved
-`resourceattributes` map. This revision adds no `metaattributes`.
+`resourceattributes` map. The model defines no `metaattributes`.
 Resource-wide extensions belong in `metaattributes`, as defined by
 [the model language][Model attributes].
 
@@ -461,8 +461,8 @@ Profile-specific extensions belong inside `parameters`.
 - Constraints:
   - REQUIRED and MUST be nonempty.
   - MUST be compared case-sensitively, without normalization.
-  - This revision defines `http`, `oci`, `git`, `file`, `opcua`, and `mqtt`.
-    Other strings remain valid catalog data.
+  - This specification defines `http`, `oci`, `git`, `file`, `opcua`, and
+    `mqtt`. Other nonempty strings are valid catalog data.
   - An unknown value MUST NOT be executed as a known binding. For example,
     `HTTP` is not an alias for `http`.
 - Examples:
@@ -531,13 +531,13 @@ The `http` profile provides access to the target Registry through the
 [Core HTTP binding][HTTP]. Its endpoint MUST be an absolute HTTP or HTTPS URL
 of that Registry's root, with no query or fragment. It MUST NOT point to a
 Group, Resource, Version, website, or domain document in place of the root.
-This revision defines no HTTP parameters. A selected HTTP advertisement's
+The `http` profile defines no parameters. A selected HTTP advertisement's
 `parameters` object, if present, MUST be empty. Any member triggers the
 [unknown-parameter rule](#514-parameters).
 
-A resolver still needs to retrieve the target's model and capabilities and
-check Core version support. An endpoint's URL scheme alone does not establish
-that support.
+Before using the target, a resolver retrieves its model and capabilities
+and checks Core version support. The endpoint's URL scheme alone does not
+establish that support.
 
 ```json
 {
@@ -582,8 +582,8 @@ does not establish conformance to that binding.
 
 The `git` profile reads a Registry snapshot from a repository. Its endpoint
 MUST be an absolute HTTPS repository URL without a query or fragment. It
-MUST NOT be a hosting website's file-view URL. This revision does not advertise
-shell commands, SSH credentials, or arbitrary repository execution.
+MUST NOT be a hosting website's file-view URL. The `git` profile does not
+advertise shell commands, SSH credentials, or arbitrary repository execution.
 
 #### 5.4.1. `parameters.revision`
 
@@ -600,8 +600,9 @@ shell commands, SSH credentials, or arbitrary repository execution.
     commit, peeling annotated tags as specified by the
     [Git binding](../../bindings/git.md#revision-and-object-selection).
     If the selected reachable object cannot resolve to a commit, the resolver
-    MUST report `invalid_package`. An unknown ref or unavailable initial
-    commit selection instead yields `not_found`, as defined by the
+    MUST report `invalid_package`. The resolver instead reports
+    `not_found` for an unknown ref or unavailable initial commit
+    selection, as defined by the
     [Git binding's error rules](../../bindings/git.md#errors-and-security).
     The resolver MUST keep the resolved commit pinned for the complete
     operation.
@@ -832,10 +833,11 @@ Selection MUST use the following procedure:
    An absent array is empty. Validate common advertisement fields and
    preserve unknown `binding` values as catalog data.
 2. If `xregurl` is present, validate it as an HTTP root. If explicit
-   `http` advertisements also exist, at least one endpoint MUST equal
-   `xregurl` exactly. Otherwise the entry is contradictory and resolution
-   MUST fail. Comparison here is exact string comparison, not URI
-   normalization or a global identity rule.
+   `http` advertisements also exist, at least one decoded `endpoint`
+   string MUST match the decoded `xregurl` string exactly, without URI
+   normalization. Otherwise the entry is contradictory and resolution
+   MUST fail. This comparison checks advertisement consistency, not URI
+   identity.
 3. A present `xregurl` contributes an implicit `http` candidate with that
    endpoint, priority `0`, and empty parameters, ordered after the explicit
    advertisements. Its selection defaults MUST NOT be inherited from a
@@ -855,8 +857,9 @@ Selection MUST use the following procedure:
    including the appended implicit candidate.
 7. Select the first candidate. Validate its binding parameters, establish
    the target Registry context, and perform the shared federation
-   operation. Unknown parameters of a selected built-in profile produce
-   `unsupported_operation`, not a retry with those parameters removed.
+   operation. The resolver MUST report `unsupported_operation` for an
+   unknown parameter in the selected built-in profile and MUST NOT retry
+   selection with that parameter removed.
 
 Repeated advertisements are permitted. Exact duplicates do not create
 ambiguous Registry selection: the first equally ranked candidate wins.
@@ -892,12 +895,14 @@ revision separately from target entity IDs. It MUST NOT equate two target
 snapshots solely because their endpoint URLs, labels, or `registryid` values
 match.
 
-A Consumer MUST check the target's model, Core version, and applicable
-capabilities. Neither `registrytypes` nor a successful endpoint connection
-replaces those checks. If the available evidence shows that advertisements
-identify different logical Registries, the Consumer MUST report that
-inconsistency as a resolution failure rather than merge them. This check
-does not require contacting unselected endpoints.
+Under the [shared Federation read procedure][Federation read], the
+Consumer MUST obtain the model, check the supported Core and binding
+versions, and obtain or derive the enabled capabilities of the selected
+Registry view. Neither `registrytypes` nor a successful endpoint
+connection replaces those checks. If the available evidence shows that
+advertisements identify different logical Registries, the Consumer MUST
+report that inconsistency as a resolution failure rather than merge them.
+This check does not require contacting unselected endpoints.
 
 Once a candidate has been selected, the Consumer MUST NOT fall back to
 another candidate after a failure. A caller MAY initiate a new operation
@@ -984,21 +989,25 @@ rather than presenting truncated results as complete.
 ## 8. Error Handling
 
 Catalog writers and servers MUST apply Core model, attribute, and entity
-errors. For example, a value that violates an attribute constraint
-generates Core `invalid_attribute`. A field not permitted by the model
-generates `unknown_attribute`. This domain does not add Core error codes.
+errors. For example, the server reports
+[`invalid_attribute`](../../../core/spec.md#invalid_attribute) when a value
+violates an attribute constraint and
+[`unknown_attribute`](../../../core/spec.md#unknown_attribute) when Core
+disallows an unrecognized attribute. This domain adds no Core error codes.
 
 Resolution uses the [shared federation error vocabulary][Errors]. An offline
 resolver reports `invalid_package` for malformed or contradictory catalog
 input and `unsupported_operation` for unknown parameters in a selected
-built-in profile. The [advertisement-selection procedure](#62-advertisement-selection)
-distinguishes `unsupported_binding` from `policy_denied`. An unreadable
-selected endpoint is not a successful empty Registry.
+built-in profile. The
+[advertisement-selection procedure](#62-advertisement-selection)
+distinguishes `unsupported_binding` from `policy_denied`. If the resolver
+cannot read the selected endpoint, it MUST report the applicable
+[Federation error][Errors] rather than return an empty Registry as success.
 
 Normal dangling Core `xref` serialization is not a new federation error.
 A dangling descriptive relationship also does not invalidate its source
-entry. If a caller explicitly requests the missing target, that separate
-operation reports `not_found`.
+entry. If a caller explicitly requests the missing target, the resolver
+reports `not_found` for that separate operation.
 
 ## 9. Security Considerations
 
@@ -1076,21 +1085,10 @@ Read-only federation consumption does not prohibit independent,
 authorized catalog editing under Core. Such editing MUST NOT cause
 write-through to a target Registry.
 
-## 11. Examples and Derived Schemas
+## 11. Semantic Validation
 
-The [sample directory](samples/README.md) contains complete Core document
-views with inlined Categories, Resources, Meta entities, and Versions.
-The examples show the base catalog, multiple access methods, distinct
-description Versions, and descriptive relationships.
-
-The [schema directory](schemas/README.md) contains descriptions derived
-from `model.json`: JSON Schema,
-JSON Structure, Avro, and HTTP OpenAPI. The OpenAPI description concerns the
-catalog's HTTP API, not the wire APIs of all advertised bindings.
-
-This repository does not maintain a separate full Resource schema that
-duplicates the authoritative model. Generated descriptions do not replace
-semantic validation of:
+Implementations validate the following semantics in addition to any
+checks performed using the derived schemas:
 
 - Nonempty identifiers,
 - Absolute credential-free endpoints,

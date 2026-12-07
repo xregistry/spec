@@ -12,7 +12,7 @@
 ## Abstract
 
 This specification defines how a federation resolver uses the existing
-[xRegistry HTTP binding](../../core/http.md) to perform
+[xRegistry HTTP binding][core-http] to perform
 [xRegistry Federation](../federation/spec.md) reads. It specifies catalog
 bootstrap, binding selection and capture requirements without changing
 the Core HTTP API. The OPTIONAL [downstream deployment
@@ -45,10 +45,9 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
 interpreted as described in [RFC2119][rfc2119].
 
 Core defines entity types, IDs, labels, and
-[default Versions](../../core/spec.md#default-version-of-a-resource).
-It also defines [`xref`](../../core/spec.md#cross-referencing-resources),
-[document view](../../core/spec.md#doc-flag), errors, and request flags.
-The [HTTP binding](../../core/http.md#resource-metadata-vs-resource-document)
+[default Versions][core-default].
+It also defines [`xref`][core-xref], [document view][core-doc], errors,
+and request flags. The [HTTP binding's representation rules][http-views]
 defines methods, paths, `$details`, HTTP metadata headers, and the wire
 representation of flags. [HTTP Semantics][http] and [HTTP Caching][cache]
 define HTTP processing. This document's read requirements apply to
@@ -89,11 +88,12 @@ An HTTP advertisement has `binding: "http"` as defined by the
 [Registry domain](../models/registry/spec.md#511-binding), an absolute
 HTTP(S) Registry-root `endpoint`, and no recognized parameter keys in this
 version. An omitted `parameters` object is equivalent to an empty one.
-Its endpoint MUST NOT have embedded credentials, a query or a fragment.
-An invalid advertisement produces `invalid_package`. Unknown parameters
-on the selected advertisement MUST produce `unsupported_operation`.
-An otherwise valid endpoint denied by caller policy produces
-`policy_denied`. The resolver MUST NOT contact a denied endpoint.
+The advertisement's `endpoint` MUST NOT have embedded credentials,
+a query or a fragment.
+The resolver MUST report `invalid_package` for an invalid advertisement
+and `unsupported_operation` for unknown parameters on the selected
+advertisement. It MUST report `policy_denied` for an otherwise valid
+endpoint denied by caller policy and MUST NOT contact that endpoint.
 
 The [Registry domain's selection procedure](../models/registry/spec.md#62-advertisement-selection)
 validates common advertisement fields before ranking, including whether
@@ -113,14 +113,15 @@ endpoints.
 
 Selection, priorities, ties, and implicit `xregurl` handling follow
 [Federation discovery](../federation/spec.md#discovery-and-binding-selection).
-If explicit HTTP advertisements coexist with `xregurl`, one endpoint MUST
-match `xregurl` exactly. `weburl` is a website, not an API fallback.
+If explicit HTTP advertisements coexist with `xregurl`, at least one
+decoded `endpoint` string MUST match the decoded `xregurl` string exactly,
+without URI normalization. `weburl` is a website, not an API fallback.
 
-A resolver bootstrapping from a catalog MUST read its model before
-interpreting the `categories` / `registries` collections. These catalog
-Resources have `hasdocument: false`: `xregurl`, `weburl`, and any
-`federationprofiles` belong to their Version metadata. They are not a
-domain document to download.
+A resolver bootstrapping from a catalog MUST read the catalog Registry's
+model before interpreting the catalog's `categories` and `registries`
+collections. The catalog Resources have `hasdocument: false`, so the
+resolver reads `xregurl`, `weburl`, and any `federationprofiles` from
+the catalog Resource Version's metadata.
 
 If the caller selects an explicit catalog-description Version, the resolver
 uses that Version. Otherwise, it uses the catalog Resource's Core default
@@ -145,7 +146,7 @@ path segments without double encoding. A resolver MUST NOT derive global
 entity identity by splitting an arbitrary URL.
 
 The HTTP binding's
-[`Link` with `rel=xregistry-root`](../../core/http.md#xregistry-root-http-header)
+[`Link` with `rel=xregistry-root`][root-link]
 identifies the Registry root for the received representation. The resolver
 MUST resolve the link in its HTTP response context under
 [RFC 8288](https://www.rfc-editor.org/rfc/rfc8288#section-3) and apply the
@@ -181,11 +182,12 @@ MUST preserve any selected Publication context or other revision pin. It
 does not authorize forwarding credentials across a trust boundary.
 
 Before interpreting model-dependent entities, the resolver MUST obtain a
-valid `specversion` from the Registry representation. A missing or malformed
-value produces `invalid_package`. Successful JSON parsing does not establish
-compatibility. An unsupported version MUST produce `unsupported_version`.
+valid `specversion` from the Registry representation. The resolver MUST
+report `invalid_package` if the value is missing or malformed and
+`unsupported_version` if the version is unsupported. Successful JSON parsing
+does not establish compatibility.
 Where supported, the resolver MAY use Core's
-[`specversion` flag](../../core/spec.md#specversion-flag) to request a
+[`specversion` flag][core-specversion] to request a
 compatible representation. The resolver MUST verify the returned version
 and MUST NOT treat a silently ignored query parameter as successful
 negotiation.
@@ -197,26 +199,26 @@ these documents distinct: a missing source is not an empty effective model,
 and `{}` returned by a supported `/modelsource` retains its Core meaning.
 
 `GET B/capabilities` retrieves
-[enabled capabilities](../../core/spec.md#registry-capabilities).
+[enabled capabilities][core-capabilities].
 A resolver MAY use already inlined capabilities or request supported
 inlining. It MUST NOT assume that `filter`, `inline`, pagination, `/export`
 or writes are enabled.
 
 Before composing the selected view, the resolver MUST apply the shared
 [resolution-owner signal](../federation/spec.md#signaling-who-performs-resolution).
-`federation.resolution: "producer"` means read the view directly without
-traversing its catalog. Default to consumer resolution only after obtaining
-the enabled capabilities for the selected view and finding that they omit
-`federation`. An unavailable capabilities API does not establish absence.
-If the API is unsupported and no equivalent enabled representation is
-available, report `unsupported_operation`. If retrieving the enabled
-capabilities fails, report that failure rather than assume consumer
+With `federation.resolution: "producer"`, the resolver reads the view
+directly without traversing its catalog. The resolver defaults to consumer
+resolution only after obtaining the selected view's enabled capabilities
+and finding that they omit `federation`. If the capabilities API is
+unsupported and no equivalent enabled representation is available, the
+resolver MUST report `unsupported_operation`. If retrieval fails, the
+resolver MUST report that failure rather than default to consumer
 resolution.
 
 An absent capabilities API, an absent flag, or `flags: null` provides no
 positive evidence for that flag.
 
-[`/capabilitiesoffered`](../../core/spec.md#offered-capabilities) describes
+[`/capabilitiesoffered`][core-offered] describes
 choices that can be enabled. It does not report the currently enabled
 capabilities.
 
@@ -264,7 +266,7 @@ not against `B` or a request URL.
 ## Metadata, Documents and Versions
 
 A Resource's API-view `versionid` projects the default Version;
-[`meta.defaultversionid`](../../core/spec.md#defaultversionid-attribute)
+[`meta.defaultversionid`][core-defaultversionid]
 records which Version was selected. A resolver MUST NOT substitute lexical
 order, modification time, enumeration order or the greatest Version
 identifier for that default choice.
@@ -314,7 +316,7 @@ sequence.
 A metadata-only type has no document request. If the resolver detects a
 selection change while trying to capture the selected state, it reports
 `inconsistent_snapshot` rather than continuing with newer bytes. See
-[Live Capture and Errors](#live-capture-and-errors) and the checked
+[Live Capture and Errors](#live-capture-and-errors) and the
 [concrete read sequences](#concrete-read-sequences).
 
 For document-bearing types, body `self` links to Resource/Version metadata
@@ -380,12 +382,12 @@ The resolver
 MUST NOT require a language label, impose NFC normalization, infer a locale
 from a category, or interpret the caller's `*` as a wildcard.
 
-A supported [HTTP filter](../../core/spec.md#filter-flag) can reduce the
+A supported [HTTP filter][core-filter] can reduce the
 candidate set only if using it preserves
 [source precedence and case-sibling checks](../federation/spec.md#local-resources-and-ordered-sources)
 and the [shared selector outcome](../federation/spec.md#selectors). The
 resolver MUST construct
-[Core dot notation](../../core/spec.md#dot-notation-in-filters) relative to
+[Core dot notation][core-dot] relative to
 the requested collection while preserving the selector's literal meaning.
 It MUST escape a literal wildcard using Core's backslash escape
 before URI encoding. It MUST quote label keys containing dot-notation
@@ -445,9 +447,10 @@ number of distinct members returned, not just those that match the local
 selector. The OPTIONAL Pagination [`count`](../../pagination/spec.md#count)
 parameter on a `Link` declares the total for that sequence, including any
 server-side filter applied to it. It is not a Core collection count or the
-number of matches found by a local selector. A mismatch produces
-`inconsistent_snapshot`, even if no `next` link remains. Report other failures
-under [Live Capture and Errors](#live-capture-and-errors).
+number of matches found by a local selector. The resolver MUST report a
+total mismatch as `inconsistent_snapshot`, even if no `next` link remains.
+The resolver reports other failures under
+[Live Capture and Errors](#live-capture-and-errors).
 
 If filtering is unavailable, the resolver MUST enumerate the relevant
 unfiltered collection and apply the common selector locally. This applies
@@ -523,7 +526,8 @@ failed retrieval, malformed Core metadata, or a verified digest mismatch
 under [Live Capture and Errors](#live-capture-and-errors).
 
 A document redirect does not select another Registry root. For a Registry
-relocation, apply the [Registry root checks](#registry-root-and-version-discovery).
+relocation, the resolver applies the
+[Registry root checks](#registry-root-and-version-discovery).
 
 Every redirect, advertised endpoint, next link, and external document URL
 MUST pass caller policy. That policy includes scheme, destination, network
@@ -680,11 +684,12 @@ An `append` request's query MUST contain only a single `offset` parameter.
 Split the query into parameters before percent-decoding each name and
 value once. The decoded name is case-sensitive. The decoded offset MUST
 be `0` or match `[1-9][0-9]*` in its entirety, with a value at most
-18446744073709551615. For example, `offset=%30` denotes zero. A missing or
-repeated offset, an unrecognized parameter name, malformed percent encoding,
-or an invalid offset value such as `00` or `+0` produces `400 Bad Request`
-with `invalid_request` and does not append any bytes. A valid offset that
-differs from `nextOffset` produces `offset_mismatch`.
+18446744073709551615. For example, `offset=%30` denotes zero. The receiver
+rejects a missing or repeated offset, an unrecognized parameter name,
+malformed percent encoding, or an invalid offset value such as `00` or
+`+0` with `400 Bad Request` and `invalid_request`, without appending any
+bytes. If the decoded offset is valid but differs from the stage's
+`nextOffset`, the receiver reports `409 Conflict` with `offset_mismatch`.
 
 Control request bodies and operation replies use `application/json`.
 An `append` request MUST use `application/octet-stream` and MUST NOT
@@ -800,8 +805,8 @@ Registry-wide snapshot.
 
 ## References
 
-- [xRegistry Core](../../core/spec.md).
-- [xRegistry HTTP](../../core/http.md).
+- [xRegistry Core, `v1.0-rc4`][core].
+- [xRegistry HTTP, `v1.0-rc4`][core-http].
 - [xRegistry Pagination](../../pagination/spec.md).
 - [xRegistry Federation](../federation/spec.md).
 - [RFC 9110, HTTP Semantics][http], particularly sections 8.8, 13.1, 14 and
@@ -811,3 +816,16 @@ Registry-wide snapshot.
 [rfc2119]: https://www.rfc-editor.org/rfc/rfc2119
 [http]: https://www.rfc-editor.org/rfc/rfc9110
 [cache]: https://www.rfc-editor.org/rfc/rfc9111
+[core]: https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md
+[core-http]: https://github.com/xregistry/spec/blob/v1.0-rc4/core/http.md
+[core-default]: https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#default-version-of-a-resource
+[core-xref]: https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#cross-referencing-resources
+[core-doc]: https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#doc-flag
+[http-views]: https://github.com/xregistry/spec/blob/v1.0-rc4/core/http.md#resource-metadata-vs-resource-document
+[root-link]: https://github.com/xregistry/spec/blob/v1.0-rc4/core/http.md#xregistry-root-http-header
+[core-specversion]: https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#specversion-flag
+[core-capabilities]: https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#registry-capabilities
+[core-offered]: https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#offered-capabilities
+[core-defaultversionid]: https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#defaultversionid-attribute
+[core-filter]: https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#filter-flag
+[core-dot]: https://github.com/xregistry/spec/blob/v1.0-rc4/core/spec.md#dot-notation-in-filters

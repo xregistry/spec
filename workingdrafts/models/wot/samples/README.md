@@ -45,6 +45,13 @@ It is neither Registry content nor a complete snapshot.
 [Checking the sample against the closure schema](../tests/test_wot_examples.py)
 establishes its shape, not snapshot coverage or correct target selection.
 
+[publication-document-identities.json](publication-document-identities.json)
+illustrates the separate manifest-checked artifact for
+[WoT closure](../spec.md#544-publication-closure). Every domain-complete
+WoT claim requires this extension in the manifest, even when there are no
+document URI mappings to record. The example's Resource URL identifies
+`base`; its exact Version URL identifies Version `7`.
+
 [cloudevents.json](cloudevents.json) contains two standalone CloudEvents as
 sample data, not a transport batch. Using the
 [proposed WoT profile](../spec.md#531-cloudevents-wot-source-resolution),

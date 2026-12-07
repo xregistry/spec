@@ -31,8 +31,7 @@
               "td:extends",
               "td:subthing",
               "td:ref",
-              "type",
-              "https://raw.githubusercontent.com/marcschier/wot-thing-description/main/proposals/wot-projections/context.experimental-v1.jsonld#projects"
+              "type"
             ]
           },
           "href": {"type": "string"},

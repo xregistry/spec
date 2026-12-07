@@ -68,7 +68,7 @@
     - [C05. Compose TM targets](#c05-compose-tm-targets)
     - [C06. Resolve a TD type link](#c06-resolve-a-td-type-link)
     - [C07. Compose TD targets](#c07-compose-td-targets)
-    - [C08. Select projection sources and local fragments](#c08-select-projection-sources-and-local-fragments)
+    - [C08. Resolve local fragments](#c08-resolve-local-fragments)
     - [C09. Resolve SemVer type-link floors](#c09-resolve-semver-type-link-floors)
     - [C10. Resolve mixed-profile type links](#c10-resolve-mixed-profile-type-links)
     - [C11. Admit SemVer prereleases deliberately](#c11-admit-semver-prereleases-deliberately)
@@ -119,10 +119,10 @@
 ## WoT Versioning: Design Overview
 
 <!-- words: affordances minversion prereleases subthing ua uav versionorigin -->
-<!-- words: compatibilityline lockfile marcschier opcfoundation unversioned -->
+<!-- words: compatibilityline lockfile opcfoundation unversioned -->
 <!-- words: workflow workflows -->
 <!-- words: href namespace nodeids opc workaround iri -->
-<!-- words: affordance datatypedefinitions edgeindex manifestdigest originregistry -->
+<!-- words: affordance datatypedefinitions manifestdigest originregistry -->
 <!-- words: publicationcontext sourcedigest wotdependencydatatype wotdocumenttype wotproj -->
 <!-- words: wotpublicationcontextdatatype wotrefreshoptionsdatatype wotrefreshsummarydatatype -->
 <!-- words: wotregistrytype wotresolveddependencytargetdatatype wotversionprofileenum -->
@@ -212,7 +212,7 @@ The proposal places the extensions in the existing namespace
 
 This link fragment omits the enclosing TD and its contexts. See the
 [deployment vocabulary](#d5-deployable-vocabulary-and-wot-standardization)
-and the [TD composition proposal][TD composition] for its notation.
+for the `uav` terms.
 The composition operator identifies the target kind. The same versioning members
 apply to TM targets. A line alone is sufficient; a floor is added only when a
 feature requirement needs it. For an incremental target, the resolver derives
@@ -306,9 +306,8 @@ manifest records:
 The migration preserves the source so old pins remain usable. Cutover or
 rollback changes routing, not history or revision IDs.
 
-The [core-vocabulary proposal][WoT proposal] is hosted on the author's fork;
-it does not establish W3C adoption. Deployments can use `uav` before that
-process finishes. During migration, readers retain the draft SemVer terms
+Deployments can use `uav` without depending on W3C adoption. During
+migration, readers retain the draft SemVer terms
 `tm:minVersion` and `td:minVersion` for their applicable target kinds.
 They reject an occurrence carrying both a legacy floor and `uav:minVersion`.
 Readers are
@@ -334,15 +333,13 @@ schema nor the examples demonstrate deployed closure enforcement. This
 document implements no incremental-profile enforcement, regenerates no
 OPC UA outputs and changes no runtime implementation.
 
-[WoT proposal]: https://github.com/marcschier/wot-thing-description/pull/1
-[TD composition]: https://github.com/marcschier/wot-thing-description/blob/f66f89ab59196be3d19b088692f9ce7c22e7785e/proposals/td-composition/spec.md
 [D7]: #d7-selection-defaults-and-exact-pins
 
 ## WoT Channels, Snapshots and Dependency Bindings
 
 <!-- words: bytewise jsonld namespace opcfoundation prerelease prereleases -->
 <!-- words: submodel subthing tds tms ua uav unversioned versionid xids -->
-<!-- words: workflow workflows lockfile marcschier compatibilityline -->
+<!-- words: workflow workflows lockfile compatibilityline -->
 <!-- words: href nodeids opc REQUIREDEXTENSIONS standalone -->
 <!-- words: workingdrafts -->
 
@@ -362,14 +359,12 @@ The normative
 [WoT closure section](../../models/wot/spec.md#544-publication-closure)
 records the remaining mapping decisions. The dependency inventory and
 occurrence rules below remain informative. The normative section defines
-occurrence identity, canonical operators, and the selected experimental
-Projection Plans mapping. A projection plan describes a view assembled
-from affordances in its declared source documents. The closure section
-also defines Schema classification for an ordinary `tm:ref` with a
-unique captured identity. Open cases include which captured state
-selects a SemVer revision at a Resource URL and how a SemVer floor
-applies to an exact Version URL. A checked target alone does not settle
-those cases.
+occurrence identity, canonical operators, and Schema classification for
+an ordinary `tm:ref` with a unique captured identity. Matching a Resource
+URI constrains which Resource owns the bound Version. Matching an exact
+Version URI fixes the bound Version itself. Either match requires checking
+the bound Version against the authored floor and the applicable acceptance
+rules.
 
 The generic proposal defines a reusable model, a manifest schema, conditional
 head semantics, a binding-aware open context, and an offline byte bundle.
@@ -464,19 +459,6 @@ The profile recognizes these external dependency occurrences:
 - TM `tm:extends`, `tm:submodel`, and ordinary `tm:ref` references.
 - TD `td:extends`, `td:subthing`, ordinary `td:ref`, and links with
   `rel: "type"`.
-- Projection Plans source-manifest entries, with target kind determined by
-  each entry's expected media type.
-
-A Projection Plans selector uses `tm:ref` in both TD and TM envelopes to
-select an affordance from its declared manifest source. The manifest entry is
-the dependency occurrence; the selector does not create another target
-binding. An external ordinary `td:ref` remains a dependency and needs its own
-binding.
-
-For a source-manifest entry, `operator` records the full experimental
-`projects` IRI selected by the normative WoT closure section,
-`pointer` identifies that entry in the ordered array, and `href` preserves its
-authored value. The compact prefix is not a canonical closure operator.
 
 Under the [closure rules](../../models/wot/spec.md#544-publication-closure),
 the Consumer determines target kind independently of the closure binding.
@@ -499,29 +481,31 @@ endpoint, documentation link, or arbitrary application link a dependency.
 
 The Producer and Consumer determine candidate targets from the captured
 Registry model, view, and document associations before validating bindings.
-Mapping inputs include Group and Resource identity, Resource kind, applicable
-`wotid`, the original document URI base, and document-view URI. They are
-not one universal comparison key; use the rules for the occurrence's
-operator. `originRegistry`
-is provenance, not a document URI identity. The operator's rules determine
-whether a Resource or exact Version is selected. A unique match determines
-the Resource kind and whether the occurrence is in scope. Without a unique
+The captured model and graph supply the Resource kind, XID, and any
+`wotid`. A document association supplies the source base for resolving
+relative references. Every domain-complete WoT claim includes a
+manifest-checked WoT document identity extension. The extension records
+original document URIs and their Resource or exact Version XIDs; it has
+an empty identity array if no URI mappings apply. It is separate from
+the dependency bindings and does not change the generic manifest format.
+`originRegistry` is provenance, not a document URI identity. The matched
+identity determines the target's scope. The operator determines whether
+the occurrence accepts that scope and the target's Resource kind. Without a unique
 match, the producer and consumer cannot establish domain-complete closure.
 A binding cannot choose its own target kind. A `type` link can therefore
-resolve through a captured TM document-view URI that differs from its `wotid`.
+resolve through a captured TM document URI that differs from its `wotid`.
 
 The Producer enumerates references independently of the emitted binding
-table, applying the WoT draft's context, fragment, and composition rules. A
-reference is document-local when its URI-reference resolves against the
-source document's base URI to that document before its fragment is applied.
+table, applying the WoT draft's context, fragment, and composition rules.
+For `tm:ref` and `td:ref`, the Producer compares the resolved URI with
+the source base as exact strings excluding fragments, without further
+normalization, to identify a document-local reference.
 Local fragment references stay within their source document and need no
 external binding; every in-scope external occurrence needs exactly one binding.
 For a `links` item, `pointer` identifies that item. For an ordinary
-`tm:ref` or `td:ref`, it identifies the object containing that member. For a
-projection source, it identifies the manifest entry. A projection selector's
-`tm:ref` is resolved within the bound source and has no separate binding
-occurrence. Source bytes need to contain the stated operator and exact `href`
-at the bound occurrence.
+`tm:ref` or `td:ref`, it identifies the object containing that member.
+Source bytes need to contain the stated operator and exact `href` at the
+bound occurrence.
 
 The producer materializes external dependencies as exact Versions in the
 captured view and preserves their source associations. The binding key is
@@ -720,7 +704,7 @@ not validate authored bytes or prove dependency closure.
 <!-- words: netstandard opc prereleases readonly REQUIREDVERSION submodel -->
 <!-- words: subthing tds tms tombstones ua uav versionorigin versionprofile -->
 <!-- words: wotid wotversionprofile -->
-<!-- words: compatibilityline ctt href lockfile marcschier namespace nodeids -->
+<!-- words: compatibilityline ctt href lockfile namespace nodeids -->
 <!-- words: nodeset opcfoundation rdf REQUIREDCOMPATIBILITYLINE unversioned -->
 <!-- words: walkthroughs workaround workflow workflows -->
 <!-- words: standalone -->
@@ -790,10 +774,10 @@ document bytes, but its IDs are prereleases and cannot serve as floors. It is
 SemVer-profile bookkeeping, not incremental versioning.
 
 The design separates authored identity, registry revision order,
-compatibility selection, and exact replay. It covers TM and TD composition,
-type links, and projection-source selection while retaining existing operators
-and fragment behavior. Request authorization and deployment activation
-remain unchanged. The design adds no compatibility graph, signature format,
+compatibility selection, and exact replay. It covers TM and TD composition
+and type links while retaining existing operators and fragment behavior.
+Request authorization and deployment activation remain unchanged. The design
+adds no compatibility graph, signature format,
 lockfile, exactly-once protocol, or replacement for xRegistry Core.
 
 ### Design mechanisms
@@ -965,11 +949,9 @@ Root `uav:compatibilityLine` declares the containing document's line.
 The same term on a supported reference selects the target's line.
 The root value is never inherited by dependencies.
 
-The [WoT versioned-reference proposal][WoT proposal] pursues standardization
-in core WoT vocabulary. Its current status is an open proposal on the
-author's fork, not W3C Working Group adoption. Proposed `tm:minVersion`
-and `td:minVersion` remain informative candidate mappings here. Deployment
-does not depend on W3C accepting those names or semantics.
+The draft `tm:minVersion` and `td:minVersion` terms are informative
+candidate mappings here. Deployment of the `uav` vocabulary does not
+depend on W3C accepting those names or semantics.
 
 New emitters use `uav` terms. Readers retain the existing draft floor forms
 as compatibility inputs, including their target-kind restrictions, and
@@ -1010,8 +992,7 @@ This abbreviated link assumes the existing TD composition context plus D5:
 
 For a TM link, use the same versioning members with the appropriate existing
 operator. For ordinary `tm:ref` or `td:ref`, the members are siblings of
-the string-valued reference. Projection-source entries carry them on the
-entry whose declared target kind they constrain.
+the string-valued reference.
 
 Malformed floors produce `invalid-version`. Conflicting syntax produces
 `invalid-floor`. A floor without a line, or an unpinned incremental reference
@@ -1193,13 +1174,6 @@ concepts as follows. These are design proposals, not adopted requirements:
   `inconsistent-publication`.
 - `WoTDependencyDataType` keeps `RequiredVersion` string-valued and
   profile-interpreted, and adds OPTIONAL `RequiredCompatibilityLine`.
-  Projection-source floors and lines use the same fields. The source entry's
-  `wotproj:sourceDigest` remains in the projection-plan bytes; compare it
-  with the `ContentDigest` in the target record for the same dependency edge.
-  This proposal uses `EdgeIndex` for that correlation; it does not
-  define here how the mapping assigns that index. The illustrated check
-  accepts the exact Version only if it satisfies the digest, line, and
-  any supplied floor.
 - `WoTResolvedDependencyTargetDataType` records the target's `VersionProfile` and
   effective `CompatibilityLine` with the exact pin.
 - OPTIONAL `WoTRefreshOptionsDataType.PublicationContext` has type
@@ -1502,17 +1476,11 @@ An incremental target has no major cap. At the SemVer endpoint a TD floor
 retains its next-major bound. The target profile, not the reference author's
 registry, determines comparison.
 
-#### C08. Select projection sources and local fragments
-
-Each projection source entry carries its own line and any supplied floor, along
-with its expected kind.
-D6 constrains the source before existing projection selection proceeds.
-The projection envelope's version and line are not defaults for its sources.
+#### C08. Resolve local fragments
 
 For a local reference, validate the containing revision against its stated
 line and any floor without replacing that document. A failing local constraint
-or missing pointer is an error. Existing explicitly authored source-digest
-mechanisms remain distinct from consumer-owned resolution records.
+or missing pointer is an error.
 
 #### C09. Resolve SemVer type-link floors
 
@@ -1912,10 +1880,8 @@ Publish the `uav` vocabulary, context, and schema updates through the OPC draft
 process and implement the behavior in each resolver that supports it.
 Use the established namespace in xRegistry and provider examples.
 
-D5 permits independent implementation while the core vocabulary proposal is
-discussed. A reference to the fork proposal states its actual status without
-claiming W3C endorsement. This document update alone publishes neither the
-vocabulary artifacts nor working resolver support.
+D5 permits independent implementation. This design does not publish
+vocabulary artifacts or provide resolver support.
 
 #### S02. Read existing draft floor terms
 
@@ -2077,10 +2043,6 @@ and observable open context. Its federation rules reuse the existing
 snapshot definition and source-precedence rules. WoT adds closure and
 acceptance rules rather than embedding WoT semantics in generic federation
 or interpreting a Group as a channel.
-
-The W3C proposal explains the deployment extension and proposed core
-standardization path. Its acceptance is not an execution gate for xRegistry,
-OPC UA, or a supporting implementation.
 
 The OPC Binding supplies `uav` vocabulary, context, and schema definitions,
 while Connectivity supplies profile, line, and dependency mappings. Supporting implementations normalize terms, branch on profile, and enforce the same

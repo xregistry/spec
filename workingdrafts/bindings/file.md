@@ -101,7 +101,8 @@ An implementation MUST NOT infer such a policy from this profile.
 | `layout` | REQUIRED, exactly `document-tree` or `oci-layout`. |
 | `reference` | REQUIRED for `oci-layout`, forbidden for `document-tree`. An OCI tag or `sha256` digest under the OCI binding. |
 
-An unknown selected parameter MUST produce `unsupported_operation`.
+The resolver MUST report `unsupported_operation` for an unknown parameter
+in the selected advertisement.
 The resolver MUST NOT infer a layout from the directory's files or switch
 layouts after a failure. When an OCI layout contains several snapshots,
 `reference` selects the root; directory-entry order does not.
@@ -178,7 +179,8 @@ references in nested records. The selected root has no implicit
 Both layout modes carry the selected Registry's
 [resolution-owner capability](../federation/spec.md#signaling-who-performs-resolution).
 A consumer MUST NOT repeat catalog resolution for a `producer` view.
-Absence of the signal retains the default consumer-side process.
+The consumer uses `consumer` resolution when the entire `federation`
+capability is absent. A present capability follows the linked rules.
 
 A producer can add the mapping without moving existing files. It can embed
 metadata records and indexes in `registry.json`, place them alongside existing
@@ -213,9 +215,9 @@ operations. The layout index is a local entry point, not a server endpoint.
 
 The selected OCI root identifies one Registry; other roots in the directory
 are separate snapshots. Local layout access does not imply network blob
-retrieval. A missing internal blob causes failure even in a linked snapshot,
-because the base OCI layout's allowance for omitted blobs does not relax
-xRegistry closure.
+retrieval. The resolver MUST report `invalid_package` if an internally
+referenced blob is missing, including in a linked snapshot. The base OCI
+layout's allowance for omitted blobs does not relax xRegistry closure.
 
 Both modes return the same logical Core metadata and document bytes, subject
 to the selected snapshot. Resource defaults come from Core metadata, not
@@ -285,10 +287,11 @@ operations or to already captured selection state. A nonempty
 operating-system read that returns fewer bytes than requested is progress.
 The consumer MUST continue as needed to complete the logical read. Reaching
 normal end of file on a stable file completes the read, even if the file is
-shorter than the descriptor declares. An interrupted or otherwise
-incomplete logical read, or an observed change, MUST produce
-`inconsistent_snapshot`. If a read yields complete, stable bytes, a
-mismatch with the descriptor's size or digest MUST produce `integrity_error`.
+shorter than the descriptor declares. The resolver MUST report
+`inconsistent_snapshot` if the logical read is interrupted or otherwise
+incomplete, or if it observes a change. If the read yields complete,
+stable bytes that do not match the descriptor's size or digest, the
+resolver MUST report `integrity_error`.
 
 The resolver MUST establish that all bytes used by the operation are
 coherent with the selected root. If it can establish coherence without an
@@ -341,7 +344,8 @@ It MUST NOT replace entity XIDs, Resource Version IDs, or Core navigation.
 | Unsupported Core or package version | `unsupported_version`. |
 | Exhausted path, count or byte limit | `limit_exceeded`. |
 
-OCI layout root selection follows the [OCI binding](oci.md#22-image-layout-selection).
+OCI layout root selection follows the
+[OCI binding](oci.md#22-image-layout-selection).
 Entity absence and selector ambiguity follow the
 [common federation outcomes](../federation/spec.md#errors).
 Other I/O failures produce `unavailable` unless a more specific
