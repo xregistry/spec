@@ -73,29 +73,15 @@ describe both arrangements.
 
 In either arrangement, the directory remains mutable unless its storage
 provides an immutable snapshot. The containment, digest, and concurrent-change
-rules in the "Containment and Concurrent Changes" section therefore apply to both.
+rules in the "Containment and Concurrent Changes" section therefore apply to
+both.
 
-To read a local example, generate the `portable` Registry from the
-[shared source](../federation/samples/examples.json). Run from the repository root
-with a new or empty destination outside the checkout:
-
-```powershell
-python -B -m workingdrafts.federation.tools.generate_examples file --example portable --output D:\temp\xregistry-file-portable
-python -B -m workingdrafts.bindings.tools.mapping_examples validate D:\temp\xregistry-file-portable
-python -B -m workingdrafts.bindings.tools.mapping_examples document D:\temp\xregistry-file-portable /documents/main/assets/item/versions/v1
-```
-
-The selected File root is `file:///D:/temp/xregistry-file-portable`, with
-`layout: "document-tree"` and no extra `xregistry` directory. The generator
-reports the root hash, but the output directory remains mutable. The hash
-identifies the root bytes; it does not establish an immutable filesystem pin.
-A selective read checks only the bytes it references; the `validate` command
-checks the complete declared graph. For local OCI output, use the
-[OCI generation and reading commands](oci.md#generate-and-read-a-layout)
-with `layout: "oci-layout"` and the chosen reference.
-
-The [shared example instructions](../federation/samples/README.md#generating-and-reading-examples)
-list the other examples, dependencies, and Linux path equivalents.
+For example, `file:///D:/example/portable` selects the directory containing
+`registry.json` when `layout` is `"document-tree"`. A read of
+`/documents/main/assets/item/versions/v1` verifies the referenced objects it
+uses. A full-graph validation checks every object in the declared graph.
+The root record's digest identifies its bytes, not an immutable filesystem
+snapshot.
 
 ## Advertisement and File URI
 
@@ -174,9 +160,9 @@ Decoding a second time MUST NOT turn a literal percent sequence into traversal.
 Malformed URI escapes or a path that does not decode as UTF-8 make the
 advertisement `invalid_package`.
 
-The selected directory's spelling locates the snapshot; it does not restrict
-Core IDs. Directory mappings keep entity IDs separate from existing native
-filenames, while OCI layouts use digest-based storage names.
+The selected directory's spelling locates the snapshot. Directory mappings
+keep entity IDs separate from native filenames, while OCI layouts use
+digest-based storage names.
 
 ## Layout Selection and Reads
 
@@ -268,6 +254,14 @@ Case folding, short-name aliases, and reserved OS names MUST NOT select a
 different internal object. This check concerns the selected storage path,
 not the spelling of a Core ID, which is looked up case-sensitively.
 
+The resolver MUST preserve stored path spellings. If two distinct stored
+paths checked during an operation resolve to the same directory entry
+because the selected filesystem treats their Unicode spellings as equal,
+the resolver MUST reject the package as `invalid_package`. Equal file bytes
+or distinct directory entries that are hard links do not establish a name
+collision. This check applies to filesystem lookup, not to the spelling or
+comparison of paths in the layout itself.
+
 Before interpreting bytes, consumers MUST establish that the actual opened
 objects are contained within the selected root. When a hostile process can
 change paths concurrently, containment requires directory/handle-relative
@@ -339,6 +333,7 @@ It MUST NOT replace entity XIDs, Resource Version IDs, or Core navigation.
 | --- | --- |
 | Selected directory or initial document-tree root absent | `not_found`. |
 | Internally referenced file/blob absent | `invalid_package`. |
+| Distinct stored paths resolve to the same directory entry because of Unicode name equivalence | `invalid_package`. |
 | Complete, stable bytes do not match the descriptor's byte length or digest | `integrity_error`. |
 | Observed concurrent mutation or an incomplete logical read | `inconsistent_snapshot`. |
 | Unauthorized root, traversal, symlink or reparse point | `policy_denied`. |
@@ -360,13 +355,6 @@ and all applicable containment and consistency rules. A consumer MUST
 identify which layouts it implements. Support for one does not imply the
 other. An offline-complete snapshot also has to satisfy the selected
 layout's offline content closure rules.
-
-The [document helper](tools/mapping_examples.py) implements only
-`document-tree`. `file_root(profile, boundary)` parses and checks a local
-advertisement, and `FileStore(root)` supplies exact bytes to `DocumentTree`.
-The fixture helper rejects `oci-layout` with `unsupported_operation`; the
-OCI helper implements that layout. The fixture helper does not provide a
-race-hardened production filesystem security boundary.
 
 ## References
 

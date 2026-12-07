@@ -246,7 +246,7 @@
                     },
                     {
                       "type": "string",
-                      "doc": "The authored USD asset identifier, normalized relative to its asset container - the string a layer writes between @...@. It is the Resource source identity and the authority: the usdassetid is the symbolic identifier constructed from it, a one-way construction that is never inverted",
+                      "doc": "The Resource's authoritative asset identifier. In an Asset Container Group it is the normalized authored USD asset identifier. In a Schema Plugin Group it is plugInfo.json for the plugin manifest or generatedSchema.usda for the generated schema. The usdassetid is constructed from this value, never the reverse.",
                       "name": "assetidentifier"
                     },
                     {
@@ -263,7 +263,7 @@
                         }
                       },
                       "name": "dependson",
-                      "doc": "The asset identifiers this artifact directly references, in authored order - authored identifiers, not xids, so a resolver matches them against @...@ references directly"
+                      "doc": "The assetidentifier values of the Resources that supply this Version's direct dependencies, in authored reference order. For an embedded member without a separate Resource, the entry identifies the containing package."
                     },
                     {
                       "type": "string",

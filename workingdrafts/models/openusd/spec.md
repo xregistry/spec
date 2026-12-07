@@ -177,11 +177,16 @@ A Producer that publishes a change incompatible with the Resource's
 Resource, not as a new Version of the existing Resource. When Core requires
 the Registry to validate that policy, it rejects a violating write with
 [`compatibility_violation`][xRegistry compatibility violation]; it does not
-create a replacement Resource. The new Resource still has to satisfy the
+create a replacement Resource. The new Resource has to satisfy the
 identifier assignment rules: it cannot bind the same `assetidentifier` in
-the same Group while the existing binding remains. For example, a re-authored
-layer can introduce assets absent from the previous revision, so the previous
-closure can be incomplete for the new layer.
+the same Group while the existing binding remains.
+
+For example, a Producer can keep `pump.usda` in a Group and publish an
+incompatible layer as a separate Resource with the authored identifier
+`pump-v2.usda`. A Consumer whose layer still refers to `@pump.usda@` selects
+the original Resource. A layer that adopts the successor refers to
+`@pump-v2.usda@`. The new layer can introduce dependencies absent from the
+previous layer's closure.
 
 ### 1.4. Document Store
 
@@ -267,11 +272,11 @@ yields `pkg.usdz[tex/a.png]`.
 #### 2.2.3. Schema Plugin
 
 A schema plugin is a set of files that declares USD prim types to a Consumer
-at runtime. This specification covers codeless schema plugins. Each requires
-exactly two documents, a plugin manifest and a generated schema, and no
-compiled code. After a Consumer retrieves and registers both documents, it can
-browse and author the vendor's declared prim types rather than treating them
-as untyped prims.
+at runtime. This specification covers codeless schema plugins, which contain
+no compiled code. To register a codeless schema plugin, a Consumer needs both
+the plugin manifest and the generated schema. After retrieving and registering
+both documents, the Consumer can browse and author the vendor's declared prim
+types rather than treating them as untyped prims.
 
 #### 2.2.4. Consumer and Producer
 
@@ -516,10 +521,11 @@ tools that display only the ID and name.
 
 A `usdasset` has the following extension attributes:
 
-- **`assetidentifier`** — REQUIRED, type `string`. The authored USD asset
-  identifier, normalized relative to its Group as defined in
-  [Section 2.2.2](#222-asset-identifier). An implementation MUST NOT invent an
-  identifier that no layer authors.
+- **`assetidentifier`** — REQUIRED, type `string`. In an Asset Container
+  Group, the Producer MUST use the identifier from an authored USD layer
+  reference, normalized relative to the Group as defined in
+  [Section 2.2.2](#222-asset-identifier). Schema Plugin Groups use the fixed
+  identifiers in [Section 4.4](#44-schema-plugin-resources) instead.
 
 - **`assetkind`** — REQUIRED, type `string`, one of `RootLayer`, `SubLayer`,
   `Reference`, `Payload`, `Texture`, `Package`, `MaterialX`, `Volume`,
@@ -530,11 +536,11 @@ A `usdasset` has the following extension attributes:
   An Asset Container Group MUST contain exactly one `usdasset` whose
   `assetkind` is `RootLayer`.
 
-- **`dependson`** — OPTIONAL, type `array` of `string`. The asset identifiers
-  this Version's artifact directly references, in authored order. These
-  are normalized asset identifiers, not `xid`s. A resolver compares them
-  with the normalized identifiers of the `@...@` references it encounters. See
-  [Section 5.2](#52-the-dependency-closure).
+- **`dependson`** — OPTIONAL, type `array` of `string`. The `assetidentifier`
+  values of the Resources that supply this Version's direct dependencies,
+  in authored reference order. For an embedded member without a separate
+  Resource, the entry identifies the containing package.
+  See [Section 5.2](#52-the-dependency-closure).
 
 - **`digest`** — OPTIONAL, type `string`. The lower-case hexadecimal digest of
   the exact document bytes a Consumer retrieves. When a `usdasset` is served by
@@ -564,7 +570,7 @@ Resource's [`compatibility`][xRegistry compatibility] attribute, if specified.
 Implementations SHOULD use the [Core default algorithm][xRegistry version-ids]
 for generating `versionid` values and Core's ordering rules for identifying
 the latest Version. Core's
-[default-Version rules][xRegistry default version] still determine what a
+[default-Version rules][xRegistry default version] determine what a
 Consumer receives when it does not request an exact Version.
 
 ### 4.3. Schema Plugin Groups
@@ -591,13 +597,21 @@ needs both documents to register the schema.
 The Resource inside Schema Plugin Groups is also named `usdasset`, with
 collection name `usdassets`. It is the same Resource type as in
 [Section 4.2](#42-usd-asset-resources). Plugin manifests and generated schemas
-use that type's attributes and identifier rules, as well as its retrieval,
-versioning and verification rules. Only their `assetkind` and `format` values
-differ.
+use that type's attributes and its retrieval, versioning and verification
+rules.
 
-The `assetkind` of the plugin manifest MUST be `SchemaPlugin` and its `format`
-MUST be `USD-PlugInfo/1.0`. The `assetkind` of the generated schema MUST be
-`GeneratedSchema` and its `format` MUST be `USD-GeneratedSchema/1.0`.
+Each document MUST use the values in the following table:
+
+| Document | `assetidentifier` | `assetkind` | `format` |
+| --- | --- | --- | --- |
+| Plugin manifest | `plugInfo.json` | `SchemaPlugin` | `USD-PlugInfo/1.0` |
+| Generated schema | `generatedSchema.usda` | `GeneratedSchema` | `USD-GeneratedSchema/1.0` |
+
+In a Schema Plugin Group, the Producer takes `assetidentifier` directly
+from the table and chooses the document's storage path independently.
+The Producer derives `usdassetid` and Core `name` from `assetidentifier`
+as in [Section 5.1](#51-asset-identifiers-and-xids) and
+[Section 4.2](#42-usd-asset-resources), respectively.
 
 `rootlayer` is not defined for Schema Plugin Groups, and a Schema Plugin Group
 MUST NOT contain a `usdasset` whose `assetkind` is `RootLayer`: a schema plugin
@@ -685,14 +699,17 @@ authors. It serves a similar purpose but follows a different grammar:
 `./pump.usda`, from `@./pump.usda@`, is not an `xid`.
 An identifier such as `textures/albedo.png` cannot appear in an id at all.
 
-This specification keeps the authored identifier authoritative and derives the
-Registry identifier through bounded, one-way candidate construction and stable
-sibling-scoped assignment:
+The Producer derives a candidate Registry identifier from the authoritative
+`assetidentifier` using a bounded, one-way construction and assigns a stable
+identifier within the containing Group:
 
-> A `usdasset`'s `assetidentifier` MUST be its authored USD asset identifier,
-> normalized relative to its Group. Its `usdassetid` MUST be the **assigned symbolic
-> identifier** of that `assetidentifier` (Section 5.1.1). Core forms the
-> `xid` under the containing Group. In an Asset Container Group the path is
+> In an Asset Container Group, a `usdasset`'s `assetidentifier` MUST be its
+> authored USD asset identifier, normalized relative to its Group. A
+> Schema Plugin Group uses the fixed values in
+> [Section 4.4](#44-schema-plugin-resources) instead. In either Group,
+> `usdassetid` MUST be the **assigned symbolic identifier** of that
+> `assetidentifier` (Section 5.1.1). Core forms
+> the `xid` under the containing Group. In an Asset Container Group the path is
 > `/usdassetgroups/<usdassetgroupid>/usdassets/<usdassetid>`; in a Schema
 > Plugin Group it is
 > `/usdschemaplugingroups/<usdschemaplugingroupid>/usdassets/<usdassetid>`.
@@ -727,18 +744,18 @@ See the [file-system representation][xRegistry primer].
    the first — until it is at most 119 characters long. If that first label is
    itself longer than 119 characters, truncate it to 119 and strip any trailing
    `-` or `.`. Then append the disambiguator of step 7.
-7. The disambiguator is `.` followed by the first eight lower-case hexadecimal characters of the
-   SHA-256 of the UTF-8 encoding of the **exact source string**. The
-   disambiguator is a function of the identifier, not of any document, so it
-   does not change when a new Version is written.
+7. The disambiguator is `.` followed by the first eight lower-case hexadecimal
+   characters of the SHA-256 of the UTF-8 encoding of the **exact source
+   string**. The disambiguator is a function of the identifier, not of any
+   document, so it does not change when a new Version is written.
 
 **Candidate and sole fallback.** Let `C` be the candidate above, including a
 suffix only when step 6 needed shortening. Results of at most 128 characters
 MUST remain unchanged as `C`. A Producer MUST NOT unconditionally suffix them.
 
 Let `F` be the sole collision fallback. It uses the same normalized source
-labels from steps 1-5, reduced by the step-6 dropping/truncation rules to at most
-119 characters before adding the suffix.
+labels from steps 1-5, reduced by the step-6 dropping/truncation rules to at
+most 119 characters before adding the suffix.
 
 The suffix space is reserved whenever a suffix is needed, including
 collision-only results of 120 through 128 characters.
@@ -881,7 +898,7 @@ The construction is lossy, so only the forward direction is defined:
 | Direction | Operation |
 |---|---|
 | authored `@X@` in a layer of a selected container → Registry location | normalize `X` relative to the Group, probe the candidate and, if permitted, its sole fallback under `/usdassetgroups/<usdassetgroupid>/usdassets/`, and validate the returned `assetidentifier` |
-| `usdassetid` → authored identifier | read the Resource's `assetidentifier` attribute |
+| `usdassetid` → asset identifier | read the Resource's `assetidentifier` attribute |
 
 For example, in container `fabrikam.plant-01`, assume each candidate is free
 and none of these sources has an existing binding:
@@ -920,9 +937,14 @@ Packages and separately published members contribute to the closure as follows:
 
 - **A package is canonical.** Where an artifact is a `Package`, serving the
   package alone satisfies the closure for everything inside it. A Consumer
-  MUST NOT treat the absence of a separate Resource for a member present in
-  the package as a missing entry. Individually published members let a
-  Consumer retrieve one texture without retrieving the whole package.
+  MUST NOT treat the absence of a separate Resource for an embedded member as
+  a missing entry. If a Producer supplies `dependson` for a reference to an
+  embedded member without a separate Resource, it MUST list the containing
+  package's `assetidentifier`. The authored reference retains the member
+  selector. For example, `@pkg.usdz[tex/a.png]@` contributes `pkg.usdz` to
+  `dependson` when only the package is published. Individually published
+  members let a Consumer retrieve one texture without retrieving the whole
+  package.
 - **A member published without its package** is an ordinary artifact and is
   subject to the ordinary closure rule.
 

@@ -49,9 +49,11 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
 interpreted as described in [RFC 2119][rfc2119].
 
 Clients use the request and response mechanism in [MQTT 5.0][mqtt5]
-Section 4.10 to exchange xRegistry messages. This binding defines the
-request and reply topics, properties, and payloads. Message delivery
-is a deployment concern. Only a collection `read` can request
+Section 4.10 to exchange xRegistry messages. The client publishes a request
+with a Response Topic. The Registry publishes the reply to that topic with the
+same Correlation Data as the request so the client can match them. This binding
+defines the request and reply topics, properties, and payloads. Message
+delivery is a deployment concern. Only a collection `read` can request
 [pages](#a4-native-collection-pagination), each as a separate read.
 
 ## Advertisement
@@ -280,10 +282,10 @@ path in that context. For a domain-document result, it identifies the
 exact Version that supplied the bytes or locator.
 `revision` is a string identifying the
 [pinned immutable snapshot][snapshots] of the source Registry, or `null`
-when the source has no such pin. Compare revision identifiers only after
-independently establishing the same source Registry and binding. A
-revision identifier is not a Core Version ID, a catalog-description
-Version ID, or a global equality test.
+when the source has no such pin. Before comparing revision identifiers,
+the client MUST independently establish that both identifiers refer to the
+same source Registry and binding. A revision identifier is not a Core
+Version ID, a catalog-description Version ID, or a global equality test.
 
 The serving Registry MUST include `catalog` in an origin or member origin
 if it used a catalog to select that origin's source. Otherwise the
@@ -438,7 +440,7 @@ reply fits within the applicable processing and reply bounds. If the
 Registry cannot verify that the reply fits, it MUST reject the mutation
 without changing Registry state. In that case, the Registry MUST report
 `limit_exceeded` if it can send a conforming `200` error reply.
-[Core Error Processing][core-errors] still requires undoing the
+[Core Error Processing][core-errors] requires undoing the
 request if response construction fails. This binding does not
 prescribe a storage or transaction mechanism.
 
@@ -551,11 +553,11 @@ An `append` carries `data` as standard [RFC 4648][base64] Base64.
 The encoding MUST include applicable padding and MUST NOT contain
 whitespace. The decoder MUST reject noncanonical encodings.
 
-For a control request or reply subject to `maxControlBytes`, count the
-bytes of the complete UTF-8 JSON payload, including the Base64 `data`
-string in an `append` request. Do not count MQTT headers or properties
-against `maxControlBytes`. The `maxChunkBytes` limit counts only decoded
-document bytes in one `append`.
+For a control request or reply subject to `maxControlBytes`, the limit
+applies to the complete UTF-8 JSON payload, including the Base64 `data`
+string in an `append` request. It excludes MQTT headers and properties.
+The `maxChunkBytes` limit applies only to the decoded document bytes in
+one `append`.
 
 The [MQTT deployment request schema](../federation/schemas/deployment-request.json)
 validates JSON shape. The binding and model govern size, byte decoding,
@@ -606,7 +608,7 @@ Preserve the corresponding semantics for:
 - Atomicity
 
 No HTTP endpoint, proxy, or tunnel is needed. Beyond the minimum mappings,
-Core's optionality and applicable obligations remain in effect. The server
+Core's optionality and applicable obligations apply. The server
 MUST report an unsupported operation or feature rather than substitute
 a different one. Native operations use
 the common [reply payload](#reply-payload).
@@ -719,9 +721,9 @@ The Registry MUST reject a valid `options` request at any other address
 with `unsupported_operation`.
 
 The serving Registry MUST NOT make a lookup for entity presence a
-condition of `options` support. Normal validation and access policy
-still apply, and each listed operation retains its own rules for
-looking up or creating an entity.
+condition of `options` support. Normal validation and access policy apply,
+and each listed operation has its own rules for looking up or creating an
+entity.
 
 The Registry MUST return a successful `options` result as an object in
 `result.value` with an `operations` array. The Registry MUST list each
@@ -757,17 +759,18 @@ object. The `document` object MUST contain exactly one of `base64`
 also contain `contenttype`, but no other member. The Registry MUST
 reject a malformed wrapper with `bad_request` during shape validation,
 including one with an unknown member of `body` or `document`.
-Core governs extension attributes in `metadata`. Use the shared
-[byte and media-type rules](#document-bytes).
-An empty Base64 string supplies a zero-byte document, not a URL or
-missing input. Use Core JSON types for the xRegistry attributes in
-`metadata`, including any supplied IDs and epoch. Only
-`document` supplies the bytes, media type, or external document locator.
+Core governs extension attributes in `metadata`. Document content follows
+the shared [byte and media-type rules](#document-bytes). An empty Base64
+string supplies a zero-byte document, not a URL or missing input. The
+xRegistry attributes in `metadata`, including any supplied IDs and epoch,
+use Core JSON types. Only `document` supplies the bytes, media type, or
+external document locator.
+
 At applicability validation, the Registry MUST reject `body.metadata`
 with `bad_request` if it supplies any of those inputs under the selected
-model. Do not reject an attribute by spelling alone; a name with a
-different meaning under that model still follows Core rules. A partial
-update of domain bytes is not supported.
+model. The Registry MUST NOT reject an attribute by spelling alone. An
+attribute with a different meaning under that model follows Core rules. A
+partial update of domain bytes is not supported.
 
 For example, the following replaces the bytes of an exact Version, provided
 its epoch is still `3`. The request topic is
@@ -802,7 +805,7 @@ In these read or write results, `metadata` uses Core API view unless
 `flags.doc` requests document view. The flag affects only `metadata`,
 which is the root for any document-local JSON Pointers. The `metadata`
 object MUST NOT also inline the document returned in `document`.
-Other applicable Core serialization rules still apply.
+Other applicable Core serialization rules apply.
 
 For external content, the reply carries the URL HTTP would use
 as its redirect destination. This does not authorize retrieval.
@@ -813,8 +816,8 @@ a metadata-only type. Failure to obtain a document for a document-bearing
 type does not produce a metadata result. If the client has no model
 known to apply to the reply, either otherwise conforming form is
 acceptable. If a model known to apply rules out the returned form, the
-client MUST reject the reply. Do not infer the model from the reply
-members. For Federation, the resolver MUST also meet the
+client MUST reject the reply. The client MUST NOT infer the model from the
+reply members. For Federation, the resolver MUST also meet the
 [applicable model rules][federation-mqtt].
 
 This `200` reply payload for the Version document operation above
@@ -862,9 +865,9 @@ produce any creation and Version navigation URIs the result requires.
 If it cannot, it MUST reject the mutation with `unsupported_operation`
 rather than commit and then report failure to construct the result.
 These members describe Core results; they do not set `__stat` or
-carry HTTP headers. Use `error` instead of `result` when the operation
-fails. For example, if the Version's epoch does not match the one in
-the `replace` request above, the `200` reply can carry this payload:
+carry HTTP headers. The Registry MUST use `error` instead of `result` when
+the operation fails. For example, if the Version's epoch does not match the
+one in the `replace` request above, the `200` reply can carry this payload:
 
 ```json
 {"error": {"code": "mismatched_epoch"}}
@@ -1059,7 +1062,7 @@ imply an immutable snapshot. Each page is one logical reply and follows the
 [same transfer limits](#security-and-conformance) as an unpaginated
 collection, document, or export reply.
 HTTP byte ranges and HTTP conditional headers have no MQTT counterpart
-here; Core epoch preconditions still apply.
+here; Core epoch preconditions apply.
 
 ## References
 

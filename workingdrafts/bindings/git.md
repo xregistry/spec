@@ -165,8 +165,8 @@ Consumers MUST read `registry.json`, external records and indexes, and
 documents as blob payloads. An inline record or index is read as part of its
 containing file's blob.
 Consumers MUST NOT use checkout bytes, text conversion, clean/smudge filters
-or Git attributes to obtain the bytes. They MUST NOT use LFS downloads, hooks, external diff
-commands, build steps or repository code.
+or Git attributes to obtain the bytes. They MUST NOT use LFS downloads,
+hooks, external diff commands, build steps or repository code.
 Blob modes `100644` and `100755` both denote data; executable permission does
 not authorize execution. Consumers MUST verify Git object type and identity,
 as well as the format's descriptor size and SHA-256.
@@ -205,9 +205,8 @@ Both linked and offline-complete snapshots MUST contain every internal graph
 object in the selected commit. Linked external document locators require a
 separate caller-authorized retrieval, not an implicit Git fetch. Relative
 domain links use the format's explicit document base, not the repository URL.
-Core [`xref`](../../core/spec.md#cross-referencing-resources) is resolved
-only inside this captured Registry and remains
-one-hop. It is not a link to another repository.
+Core [`xref`](../../core/spec.md#cross-referencing-resources) resolves only
+inside this captured Registry and is one-hop.
 
 ## Unsupported Indirections
 
@@ -257,8 +256,8 @@ shell evaluation, and MUST isolate unsafe configuration/environment settings.
 The resolver MUST apply explicit resource limits to acquisition, tag peeling,
 tree traversal and object reads. Exhausting a configured bound produces
 [`limit_exceeded`](../federation/spec.md#errors). The resolver MUST NOT
-report an exhausted limit or incomplete acquisition as a successful empty result, or use either condition
-to justify fallback to another profile.
+report an exhausted limit or incomplete acquisition as a successful empty
+result, or use either condition to justify fallback to another profile.
 
 A Git content identity verifies content, not the publisher's identity.
 Signature and repository trust policies are separate.
@@ -270,46 +269,6 @@ path in one commit. A native resolver MUST implement locator validation,
 commit pinning, object-only reads, the common operations, and the rejection
 rules in the "Unsupported Indirections" and "Errors and Security" sections.
 An offline-complete snapshot also contains all declared document bytes locally.
-
-The [shared generator](../federation/tools/generate_examples.py) creates a
-new bare repository from a named Registry in
-[examples.json](../federation/samples/examples.json). It stores the directory
-mapping under `xregistry`, creates a deterministic synthetic commit at
-`refs/heads/main`, and adds the annotated tag `refs/tags/snapshot`.
-It reports the full commit ID and selected tree path. Author identity,
-timestamps and object bytes are fixed example data, not the contributor's
-identity or working-tree state. No remote is configured, and generation
-does not fetch or push.
-
-These commands generate the `portable` snapshot, validate its mapping, and read
-the selected Version document. Run them from the repository root with Git
-available and a new or empty output directory outside the checkout:
-
-```powershell
-python -B -m workingdrafts.federation.tools.generate_examples git --example portable --output D:\temp\xregistry-git-portable
-python -B -m workingdrafts.bindings.tools.mapping_examples validate --git-dir D:\temp\xregistry-git-portable --revision refs/heads/main --path xregistry
-python -B -m workingdrafts.bindings.tools.mapping_examples document --git-dir D:\temp\xregistry-git-portable --revision refs/tags/snapshot --path xregistry --target /documents/main/assets/item/versions/v1
-```
-
-The [offline helper](tools/mapping_examples.py) peels the annotated tag and
-pins its commit before reading. To read the same state in a later operation,
-regardless of ref movement, pass the generator's complete commit ID as
-`--revision`. The synthetic local repository exercises object reads without
-providing an HTTPS advertisement or a remote publication. The
-[shared instructions](../federation/samples/README.md#generating-and-reading-examples) include
-Linux paths and the other named examples.
-
-`GitStore(git_dir, revision, path="xregistry")` exposes the resolved `pin`,
-exact `read` bytes and visited storage paths. The same `DocumentTree` API
-accepts `FileStore` or `GitStore`. The [Git tests](tools/test_git_examples.py)
-exercise moving refs and unavailable objects while an opened reader retains
-its original pin. These operations use isolated repositories, not commits
-or branch changes in the source checkout.
-
-For selective CLI reads, `--target` supplies the Core XID independently of
-`--git-dir`. No filesystem-root positional argument is used in Git mode.
-`git_locator` validates the HTTPS advertisement separately from opening a
-caller-provided, isolated local object store.
 
 ## References
 

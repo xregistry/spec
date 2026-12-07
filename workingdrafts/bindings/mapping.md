@@ -37,7 +37,6 @@ not part of a released xRegistry specification.
 - [Reads and Core Document View](#reads-and-core-document-view)
 - [Completeness and Integrity](#completeness-and-integrity)
 - [Security and Conformance](#security-and-conformance)
-- [Executable Example](#executable-example)
 - [References](#references)
 
 ## Scope and Conventions
@@ -116,9 +115,6 @@ Resources automatically nor participate in the Registry's
 
 The [example](#worked-example-map-one-existing-file) shows
 every file needed to map one existing document and the resulting reads.
-The `portable` example in the [shared source](../federation/samples/examples.json)
-demonstrates multiple Resource types, aliases, and binary content.
-
 Git chooses the directory through `parameters.path` and pins its commit.
 File selects that same directory through a file URI. The shared
 [hosting and resolution model](../federation/spec.md#design-hosting-models)
@@ -138,22 +134,9 @@ newline. Preserve the whitespace shown in each saved JSON block: the size
 and digest values describe those exact bytes. If you change the document,
 recalculate its size and digest in the Version descriptor.
 
-To generate this project instead, select `walkthrough` from the
-[shared examples](../federation/samples/README.md#generating-and-reading-examples):
-
-```text
-python -B -m workingdrafts.federation.tools.generate_examples file --example walkthrough --output D:\temp\xregistry-walkthrough
-```
-
-The generator writes the unchanged document, an inline `registry.json` and
-a `.gitattributes` file that disables text conversion for the document.
-Unlike the `registry.json` listing, the generated Registry root also contains
-the full captured Core model from the shared source. The `registry.json` listing
-omits the full `model` and retains the compact `modelsource`. A reader
-that loads the listing applies [the model rules](#model-and-capabilities)
-to that source. The listing's size and digest differ from the generated
-root. The [walkthrough tests](tools/test_mapping_examples.py)
-check that removing the model reproduces the listed bytes exactly.
+The `registry.json` listing omits the full `model` and includes the compact
+`modelsource`. A reader applies [the model rules](#model-and-capabilities)
+to that source.
 
 ### 1. Keep the Existing Document
 
@@ -525,6 +508,9 @@ Portable paths MUST NOT contain `<>:"|?*`, end a component with a space or
 period, or use Windows device names such as `CON` and `NUL`.
 Other Unicode names and spaces within components are permitted. Platform
 path-length and access limits produce explicit errors.
+This format does not define Unicode normalization for stored paths. The
+[File binding](file.md#containment-and-concurrent-changes) governs collisions
+caused by the selected filesystem's name comparisons.
 
 Other than the fixed `registry.json` root, only external metadata references
 allocate record or index paths. Inline objects occupy no path of their own;
@@ -548,7 +534,7 @@ Core requires case-insensitive uniqueness within a parent and case-sensitive
 lookup. Two IDs differing only in case within one collection are therefore
 invalid Core data. Changing their storage paths cannot repair that conflict.
 
-An ID MUST match the entire string against
+The entire ID MUST match the following pattern:
 `[A-Za-z0-9_](?:[A-Za-z0-9_.~:@-]){0,127}`. Whitespace and trailing
 line terminators are not part of an ID. This grammar is independent of native
 filename rules.
@@ -557,14 +543,12 @@ If an implementation cannot represent the total path length or object count,
 it MUST report `limit_exceeded`. It MUST NOT truncate, normalize or replace
 an entity ID.
 
-By default, the example generator writes every record and index to its own
-file. It uses `records/`, `indexes/` and `documents/` directories, with
-opaque hexadecimal allocations such as `records/n1a.json`. This avoids name
-collisions when generating a new tree. When the generator embeds a target
-inline, it allocates no file for it. The `walkthrough` example instead keeps
-its project layout: one inline `registry.json` beside the existing document
-path. These are producer conventions, not restrictions on existing files or
-on other conforming mappings.
+A producer can place external objects under directories such as `records/`,
+`indexes/` and `documents/`, using distinct names such as `records/n1a.json`.
+For an existing project, the producer can embed records and indexes in
+`registry.json` and leave document files in place, as in the [worked
+example](#worked-example-map-one-existing-file). These are choices of storage
+layout within the path and reference rules above.
 
 ## Record and Index Documents
 
@@ -573,9 +557,11 @@ mark, duplicate keys or non-JSON numbers. An inline record or index is part of
 its containing file and follows that file's JSON rules. Each record and index
 has `format: "xregistry-document-tree"` and `formatversion: "1"`, including
 an inline one.
-An unknown `formatversion` MUST produce `unsupported_version`. An inline
-object whose format or version differs from its container is a structural
-mismatch and produces `invalid_package`.
+For an inline object, the consumer MUST check that its `format` and
+`formatversion` match the containing object before checking version support
+for the inline object. A mismatch produces `invalid_package`, even if the
+inline object's version is unknown. Otherwise, an unknown `formatversion`
+produces `unsupported_version`.
 
 An entity record contains `kind` and `entity`. The `entity` object stores a
 fragment of Core metadata, including the full `xid` and explicit model-named
@@ -860,8 +846,8 @@ metadata in an envelope sibling, `related.defaultversion`. Its
 without requiring an absolute URL to an undefined native API.
 An alias Meta has no such sibling and no default-Version attributes.
 
-Core [`xref`](../../core/spec.md#cross-referencing-resources) remains
-one-hop, same-Registry and same-Resource-model-type.
+Core [`xref`](../../core/spec.md#cross-referencing-resources) is one-hop,
+same-Registry and same-Resource-model-type.
 Document-view Resource and Meta reads MUST leave aliases unexpanded,
 including dangling aliases and aliases whose targets are themselves aliases.
 Document-view alias Versions and alias Version collections MUST produce
@@ -877,9 +863,8 @@ Resource document requests use `meta.defaultversionid`. Explicit Version
 requests use exactly the requested Version ID. A snapshot revision, index
 position or highest Version string MUST NOT override the Core default.
 
-The `portable` example in the [shared source](../federation/samples/examples.json)
-shows what each operation returns for an alias. These results are not
-additional stored records:
+The following table shows what each operation returns for an alias.
+These results are not additional stored records:
 
 | Request to an alias | Result |
 | --- | --- |
@@ -890,7 +875,8 @@ additional stored records:
 
 Resource label selection uses effective default-Version metadata, applying
 one-hop alias semantics where applicable. It does not inspect only the reduced
-storage Resource object. Selection MUST use the [federation label comparator](../federation/spec.md#selectors)
+storage Resource object. Selection MUST use the
+[federation label comparator](../federation/spec.md#selectors)
 over the complete collection, and return `not_found` or `ambiguous` as
 appropriate.
 The selected metadata result still obeys document-view alias suppression.
@@ -980,118 +966,6 @@ common read semantics and the selected binding's safety rules. The
 offline-complete class also requires every declared domain document to be
 local. A metadata-only Version still uses `document.kind: "none"`.
 Neither role requires a server or an API-view facade.
-
-## Executable Example
-
-The `portable` example in [examples.json](../federation/samples/examples.json)
-contains:
-
-- Typed collections.
-- Explicit defaults.
-- JSON, empty and binary documents.
-- A metadata-only catalog entry.
-- A Windows-reserved ID.
-- Type-sharing aliases.
-- A dangling alias.
-- An alias chain.
-
-An empty independent collection
-demonstrates a distinct Resource model type.
-
-The generated `.gitattributes` retains LF for JSON records and disables text
-conversion for exact-byte domain files, including documents whose extension
-is `.json`. This is repository integration, not a containment edge or
-permission for Git readers to apply attributes. Existing projects do not need
-to replace their `.gitattributes` to add a mapping. Git readers obtain stored
-object bytes without checkout conversion.
-
-[`mapping_examples.py`](tools/mapping_examples.py) provides
-offline parsing, schema/semantic validation, selective reads, document-view
-assembly and an OPTIONAL local Git object-store reader. It uses the common
-`FederationError`, XID validation, label selection and Resource type helper.
-It does not fetch repositories or external documents.
-
-These commands generate the `portable` Registry, validate its mapping, and
-read the selected Version's entity and document data. Run them from the
-repository root, selecting a new or empty output directory outside the
-checkout:
-
-```text
-python -B -m workingdrafts.federation.tools.generate_examples file --example portable --output D:\temp\xregistry-portable
-python -B -m workingdrafts.bindings.tools.mapping_examples validate D:\temp\xregistry-portable
-python -B -m workingdrafts.bindings.tools.mapping_examples entity D:\temp\xregistry-portable /documents/main/assets/item/versions/v1
-python -B -m workingdrafts.bindings.tools.mapping_examples document D:\temp\xregistry-portable /documents/main/assets/item/versions/v1
-```
-
-The [shared instructions](../federation/samples/README.md#generating-and-reading-examples) list
-prerequisites, the other named examples and equivalent Linux paths. The
-[mapping walkthrough tests](tools/test_mapping_examples.py) show
-how metadata can be added around existing project files without moving or
-changing them. The generator writes only to an empty destination.
-
-`read_record` exposes a storage fragment, not a Core response. `metadata`
-and `collection` return the materialized envelopes defined in the Reads and
-Core Document View section. `document` returns `bytes`, including `b""`.
-`document_descriptor` exposes an external locator without fetching it.
-`reads` exposes storage-file reads so tests can
-distinguish full validation from selective retrieval. CLI JSON metadata
-includes this trace outside `entity`, without moving the pointer root.
-
-`DocumentTree(store, max_inline_depth=8, max_objects=65536)` bounds each
-reader. The depth limit counts inline reference edges from the top-level
-object in each containing file. The object
-limit counts every decoded record and index, cumulatively across files.
-`reader.objects` reports that count. Exceeding either limit raises
-`limit_exceeded`. The reader then returns no partial result. The store
-separately bounds file count and bytes. When the example reader opens a
-metadata file, it checks every inline object in that file before using
-any of them. This is not a full-graph walk of other referenced files.
-
-`encode_tree` selects the stored form:
-
-```python
-encode_tree(records, documents, inline=False, paths=None,
-            document_paths=None, gitattributes=...)
-```
-
-| Option | Effect |
-| --- | --- |
-| `inline=False` | Split form. Every record and index is a separate file. |
-| `inline=True` | Every record and index is embedded in `registry.json`. |
-| `inline` set of XIDs | Only the listed records and collections are embedded. The Registry XID `/` is not accepted. |
-| `inline` predicate | A `(kind, xid)` function returns `True` to embed a target. |
-| `paths` | Storage names for external records and indexes, by XID. |
-| `document_paths` | Storage names for local documents, by Version XID, such as an existing file. |
-| `gitattributes=None` | Omits the generated `.gitattributes` file. |
-
-The encoder rejects unknown XIDs, unused path overrides and colliding paths
-with `invalid_package`. The
-[walkthrough tests](tools/test_mapping_examples.py) use these options
-to compare split, inline and mixed forms of the sample mapping and read
-the separate inline project walkthrough.
-
-The generator writes the `portable` example in the split form, with every
-record and index in its own file. With `--inline`, the `file` and `git`
-commands write the same Registry as a single `registry.json`, plus
-`.gitattributes` and the document files:
-
-```text
-python -B -m workingdrafts.federation.tools.generate_examples file --example portable --output D:\temp\xregistry-portable-inline --inline
-```
-
-The helper checks the storage schemas and relevant Core semantics, not every
-extension constraint in an arbitrary domain model. Full model validation
-remains a separate producer/consumer responsibility. The shared generator
-uses `encode_tree` to construct deterministic mapping bytes from the neutral
-source. The reader and validation interfaces remain available independently
-of generation.
-
-The filesystem example detects ordinary concurrent modification and rejects
-static symlinks and reparse points. It does not protect against a hostile
-process changing paths during lookup. That environment requires OS
-handle-relative, no-follow traversal or a private immutable snapshot, as
-described by the File binding. The example does not demonstrate conformance
-for a production resolver.
 
 ## References
 

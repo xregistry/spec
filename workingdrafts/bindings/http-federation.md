@@ -5,7 +5,6 @@
 <!-- words: readme reparsing uncacheable validators website -->
 <!-- words: workingdrafts -->
 <!-- words: sequencediagram -->
-<!-- words: powershell py pytest -->
 <!-- words: federationerror revalidates -->
 <!-- words: coreerror inspectstage inspecttarget nextoffset -->
 <!-- words: unprocessable -->
@@ -19,9 +18,7 @@ bootstrap, binding selection and capture requirements without changing
 the Core HTTP API. The OPTIONAL [downstream deployment
 profile](#downstream-deployment) defines a separate HTTPS API.
 
-**Status:** Unreleased working draft, using xRegistry Core Version 1.0-rc4.
-Neither this document nor a catalog advertisement asserts compatibility
-with an earlier release candidate.
+**Status:** Unreleased working draft for xRegistry Core Version 1.0-rc4.
 
 ## Table of Contents
 
@@ -39,7 +36,6 @@ with an earlier release candidate.
 - [Downstream Deployment](#downstream-deployment)
 - [Conformance and Offline Examples](#conformance-and-offline-examples)
   - [Concrete Read Sequences](#concrete-read-sequences)
-  - [Running the Offline Checks](#running-the-offline-checks)
 - [References](#references)
 
 ## Notations and Scope
@@ -364,8 +360,8 @@ For byte-preserving capture, raw Version reads or supported Core `binary`
 serialization are appropriate. Reparsing and pretty-printing JSON is not
 byte preservation.
 
-Core `meta.xref` remains same-Registry, same Resource model type and one hop.
-Source IDs and navigation remain source-relative. A dangling target or a
+Core `meta.xref` is same-Registry, same Resource model type and one hop.
+Source IDs and navigation are source-relative. A dangling target or a
 target that is itself an alias keeps Core's minimal source serialization.
 Document view MUST NOT expand an alias. Document-view requests below its
 `versions` preserve `cannot_doc_xref`. Federation MUST NOT reinterpret an
@@ -598,10 +594,11 @@ A capture MUST record the following separately from Core IDs:
 The capture MUST distinguish between live observations, which carry no
 snapshot guarantee, and producer-guaranteed snapshots.
 
-A resolver requiring a stronger guarantee MUST fail explicitly when the endpoint
-cannot provide it. If the necessary capture operation is unsupported, the outcome
-is `unsupported_operation`. If a specific failure prevents completion, the
-resolver MUST report that failure and record that the capture is incomplete.
+A resolver requiring a stronger guarantee MUST fail explicitly when the
+endpoint cannot provide it. If the necessary capture operation is unsupported,
+the outcome is `unsupported_operation`. If a specific failure prevents
+completion, the resolver MUST report that failure and record that the
+capture is incomplete.
 The resolver MUST report `inconsistent_snapshot` for conflicting
 observations of the selected state, or for incomplete capture when no more
 specific failure is known.
@@ -753,34 +750,11 @@ establish an immutable snapshot. Servers remain subject to Core HTTP
 conformance, and this document does not require query support from a no-code
 server.
 
-The [HTTP tests](tools/test_http_examples.py) contain representative request
-mappings and synthetic transcripts for:
-
-- A full API.
-- A no-code catalog.
-- A non-root base path.
-- Later-page ambiguity.
-- Literal labels.
-- Validators.
-- Document redirects.
-- Inconsistent captures.
-
-The Registry content comes from the `first` example in
-[examples.json](../federation/samples/examples.json). Protocol observations and
-expected outcomes remain in the tests. These cases do not contact the public
-hub or establish runtime interoperability. The shared
-[generator](../federation/samples/README.md#generating-and-reading-examples) can export that
-Registry through File, Git or OCI without starting an HTTP service.
-
-The examples cover read-only capabilities but omit older releases and many
-error cases. These are synthetic inputs, not captured public-endpoint
-behavior. A saved model-file hash is not an observed HTTP ETag.
-
 ### Concrete Read Sequences
 
 After discovery of the catalog's Core version and model (omitted here), the
-`no-filter-catalog` case reads enabled capabilities containing `flags: null`,
-then the complete unfiltered catalog collection. `specversions` advertises
+resolver reads enabled capabilities containing `flags: null`, then the
+complete unfiltered catalog collection. `specversions` advertises
 supported versions; it is not the root's returned `specversion`.
 
 ```http
@@ -798,35 +772,16 @@ GET /catalog/categories/dev/registries HTTP/1.1
 Host: catalog.example.com
 ```
 
-The test supplies the complete second response. Its literal selector
-`stage=PRODUCTION` selects the entry with `registryid` `bridge`, whose label
-value is `production`.
-`website` has no matching label and supplies a `weburl`. No `filter` or
-`inline` request is sent, and no domain document is read.
+The complete collection response contains entries `bridge` and `website`.
+The literal selector `stage=PRODUCTION` selects `bridge`, whose label
+value is `production`. The `website` entry has no matching label and
+supplies a `weburl`. The resolver sends neither `filter` nor `inline`
+and reads no domain document.
 
-To inspect the result independently of the case's `expected` field, execute
-this Python block from the repository root with the test dependencies
-available:
+The capabilities read and collection read yield one complete collection page.
+If a later page contains another match, the initial match is not unique.
 
-```python
-from workingdrafts.bindings.tools.http_examples import interpret_transcript
-from workingdrafts.bindings.tools.test_http_examples import TRANSCRIPTS
-
-result = interpret_transcript(TRANSCRIPTS["no-filter-catalog"])
-value = result["value"]
-print(value["registryid"], result["pages"], len(result["trace"]))
-```
-
-```text
-bridge 1 2
-```
-
-The capabilities read and collection read yield one complete collection
-page. The `later-page-ambiguity` case shows how a subsequent page can
-establish that the initial match is not unique.
-
-The `document-revalidation` case preserves cached document bytes across this
-conditional request:
+The following conditional request revalidates the cached document bytes:
 
 ```http
 GET /services/xreg/documents/main/assets/item/versions/v1 HTTP/1.1
@@ -838,36 +793,10 @@ ETag: "document-v1"
 Cache-Control: private, max-age=0
 ```
 
-The applicable cached `200` is supplied by the test. The helper returns
-`cache_reused: true`, two traced requests and the cached bytes
-`b'{"type":"string"}'`. The `304` is not an empty replacement document.
-An actual `200` with `Content-Length: 0` would instead represent an empty
-document. Neither response establishes a Registry-wide snapshot.
-
-The redirect case uses a synthetic, non-secret Authorization value. Its
-destination request carries neither that header nor the source's conditional
-validator.
-
-### Running the Offline Checks
-
-Run the protocol tests from the repository root:
-
-```powershell
-python -B -m pytest workingdrafts\bindings\tools\test_http_examples.py -q
-```
-
-[`http_examples.py`](tools/http_examples.py) supplies `request_url`,
-`literal_filter` and `interpret_transcript`. The interpreter returns actual
-values and request traces without consulting expected outcomes. It assembles
-contiguous ranges and revalidates cached content for the same URL, but it is
-not a complete HTTP cache and performs no network I/O. Failed reads raise
-the shared `FederationError`, retaining specific resolver outcomes.
-
-The [shared helper](../federation/tools/federation_examples.py) provides
-profile and literal-label selection. Its `execute_selected` invokes one
-supplied read function. It does not catch a failure and try another
-advertisement. The tests separately assert errors, cleanup where applicable,
-returned bytes and request traces.
+The resolver reuses the bytes from the earlier `200` response,
+`{"type":"string"}`. A `200` response with `Content-Length: 0` would
+instead represent an empty document. Neither response establishes a
+Registry-wide snapshot.
 
 ## References
 
@@ -875,7 +804,8 @@ returned bytes and request traces.
 - [xRegistry HTTP](../../core/http.md).
 - [xRegistry Pagination](../../pagination/spec.md).
 - [xRegistry Federation](../federation/spec.md).
-- [RFC 9110, HTTP Semantics][http], particularly sections 8.8, 13.1, 14 and 15.4.
+- [RFC 9110, HTTP Semantics][http], particularly sections 8.8, 13.1, 14 and
+  15.4.
 - [RFC 9111, HTTP Caching][cache], particularly sections 3, 3.5, 4 and 4.3.4.
 
 [rfc2119]: https://www.rfc-editor.org/rfc/rfc2119

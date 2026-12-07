@@ -1,13 +1,12 @@
 # xRegistry OCI Binding - Working Draft
 
-<!-- words: OCI ORAS DAG DAGs artifactType mediaType schemaVersion -->
+<!-- words: OCI DAG DAGs artifactType mediaType schemaVersion -->
 <!-- words: modelresolved formatversion hasdocument ximportresources -->
 <!-- words: offline-complete bytewise config configs shards sharding -->
 <!-- words: unsharded referrers sha256 xref xid xids jsonschema -->
 <!-- words: compatibilityvalidated docx federationerror federationprofiles fileid formatvalidated imagelayoutversion namespace opencontainers py readme reparse reserialized standalone symlink -->
 <!-- words: resolvedmodelsource -->
 <!-- words: registryconfig registrymetadata sequencediagram versionconfig -->
-<!-- words: gitattributes powershell pytest workingdrafts stdin -->
 <!-- words: dockerfile emptygroups prebuilt tarball workflow workflows -->
 
 ## Abstract
@@ -39,11 +38,8 @@ object itself.
   - [Example: Retrieve One Version](#example-retrieve-one-version)
 - [7. Production and Publication](#7-production-and-publication)
 - [8. Errors and Security](#8-errors-and-security)
-- [9. Conformance and Executable Examples](#9-conformance-and-executable-examples)
-  - [Generate and Read a Layout](#generate-and-read-a-layout)
+- [9. Conformance and Examples](#9-conformance-and-examples)
   - [Example Inventory and Pins](#example-inventory-and-pins)
-  - [Publish or Retry an OCI Artifact](#publish-or-retry-an-oci-artifact)
-  - [Verify a Copy](#verify-a-copy)
 - [10. References](#10-references)
 
 ## 1. Scope and Notation
@@ -55,7 +51,7 @@ interpreted as described in [RFC 2119][rfc2119].
 This profile uses OCI Image Specification **v1.1.1** and Distribution
 Specification **v1.1.1**. The Image Specification states that implementations
 SHOULD support nested indexes. Within this profile, producers, resolvers,
-and copy tools **MUST** support them. This requirement does not imply
+and copy tools MUST support them. This requirement does not imply
 support for the format in every OCI client or container runtime.
 
 An OCI registry service stores artifacts; it is not the xRegistry Registry
@@ -89,7 +85,7 @@ A consumer can read the OCI snapshot directly, or a federating API server
 can read it as a source for its consumer-facing API. Both arrangements
 follow the [shared hosting models](../federation/spec.md#design-hosting-models).
 The repository locates the snapshot without defining the Registry's XID
-namespace. A new publication does not change an already pinned read.
+namespace. A pinned read is unaffected by new publications.
 
 The following figure separates the index hierarchy from metadata configs
 and document blobs. The hierarchy box includes the Group, Resource,
@@ -267,8 +263,8 @@ Descriptor roles have these exact meanings:
 | `document` | Version manifest to the exact domain-document bytes |
 | `empty` | Manifest to the unused-layer placeholder |
 
-`root` is reserved for fixture-tool output and MAY annotate a layout
-entry. It is not an internal containment role. A descriptor's role, media
+`root` MAY annotate a layout entry, but is not an internal containment
+role. A descriptor's role, media
 type, XID, and target kind MUST agree. An unknown internal role is an
 invalid role, not an edge that a reader can elect to skip.
 
@@ -396,9 +392,9 @@ target Resource, not the Meta's own descriptor. Original config bytes
 determine its digest and MUST NOT be rewritten during a read.
 
 JSON map keys and document-local pointers use decoded IDs. Producers MUST
-reject duplicate decoded sibling identities, including Core's case-insensitive sibling
-collisions. Domain URLs, document base/origin and domain-document bytes are not
-subject to this routing-key encoding.
+reject duplicate decoded sibling identities, including Core's case-insensitive
+sibling collisions. Domain URLs, document base/origin and domain-document
+bytes are not subject to this routing-key encoding.
 
 A layout containing noncanonical graph annotations requires explicit migration
 or regeneration, with new digests propagated to its root. A producer MUST NOT
@@ -440,8 +436,8 @@ A **branch** has at least two `shard` descriptors. Every shard descriptor
 MUST have `lower` and `upper` annotations equal to those on its target
 index. Target kind and XID MUST equal the parent's.
 
-The first lower bound MUST equal the parent's lower bound. The last upper bound MUST
-equal the parent's upper bound. Every intervening upper bound MUST equal
+The first lower bound MUST equal the parent's lower bound. The last upper bound
+MUST equal the parent's upper bound. Every intervening upper bound MUST equal
 the next lower bound, and MUST be finite. The descriptors MUST be ordered
 by these bounds.
 
@@ -528,7 +524,7 @@ The following storage decomposition is REQUIRED:
 
 The config schema defines storage constraints alongside the Core model.
 It does not define a separate, hand-maintained full Resource schema.
-Semantic validation is still needed for Core-required attributes, dynamic
+Semantic validation is needed for Core-required attributes, dynamic
 singular names, model constraints and consistency with descriptors; JSON
 Schema alone does not establish them.
 
@@ -827,9 +823,8 @@ For the same selected Version, the operations retrieve different data:
 | Version document | The same selected Version context plus its verified document layer. |
 | Full validation | Every referenced descendant, including unrelated Version documents. |
 
-The [example inventory](#example-inventory-and-pins)
-and [executable helper](#generate-and-read-a-layout)
-provide actual digests and fetch traces for this distinction.
+The [example inventory](#example-inventory-and-pins) identifies the
+documents that these operations can select.
 
 ## 7. Production and Publication
 
@@ -865,8 +860,6 @@ Copying MUST preserve the selected root and all standard containment
 descendants. A compatible artifact copier MUST support nested indexes,
 typed artifact configs, opaque layers and zero-byte document blobs.
 Normal containment copy does not require a referrers operation.
-ORAS's `--recursive` option concerns referrer artifacts. It is not the
-definition of nested-index containment traversal.
 
 ## 8. Errors and Security
 
@@ -919,7 +912,7 @@ errors MUST NOT silently trigger fallback to another
 [advertisement](#2-advertisement-and-root-selection). See the
 [Federation binding-selection rules](../federation/spec.md#discovery-and-binding-selection).
 
-## 9. Conformance and Executable Examples
+## 9. Conformance and Examples
 
 A **producer** implements Sections 2 through 5 and 7. A **native resolver**
 implements root pinning, metadata/document operations, range traversal,
@@ -934,87 +927,6 @@ The [graph schema](schemas/oci-graph.schema.json) supplements the
 does not validate exact encoded sizes, digests, sorted non-overlapping
 ranges, model semantics or graph completeness.
 
-The `offline` and `linked` Registries in the
-[shared source](../federation/samples/examples.json) generate native OCI layouts
-through [generate_examples.py](../federation/tools/generate_examples.py).
-The source stores Registry content, not prebuilt manifests or a container
-image. The generator uses the existing OCI builder and validates the graph
-before any explicitly requested publication.
-
-The [OCI tests](tools/test_oci_examples.py) check independent digest and
-byte expectations, root pinning, a shard boundary and selected mutation
-cases. The [generator tests](../federation/tools/test_generate_examples.py)
-exercise selected example/binding pairs. These offline tests and local
-builds do not establish interoperability with a remote service.
-
-### Generate and Read a Layout
-
-These commands generate offline and linked layouts, validate each layout, and
-look up a document, metadata, or a member selected by label within a
-collection. The final lookup supplies an empty label value, not an
-omitted argument. The `offline` fixture matches `/dirs/main`, and the CLI
-returns that XID as `target` and the selected Group as `value`, not a
-collection map. Run the commands from the
-repository root with the Python dependencies listed in the
-[shared instructions](../federation/samples/README.md#generating-and-reading-examples).
-Each output directory is new or empty and outside the checkout:
-
-```powershell
-python -B -m workingdrafts.federation.tools.generate_examples oci --example offline --output D:\temp\xregistry-oci-offline --reference offline --page-size 2
-python -B -m workingdrafts.federation.tools.generate_examples oci --example linked --output D:\temp\xregistry-oci-linked --reference linked --page-size 2
-python -B -m workingdrafts.bindings.tools.oci_examples validate D:\temp\xregistry-oci-offline --reference offline
-python -B -m workingdrafts.bindings.tools.oci_examples validate D:\temp\xregistry-oci-linked --reference linked
-python -B -m workingdrafts.bindings.tools.oci_examples lookup D:\temp\xregistry-oci-offline /dirs/main/files/sample/versions/v2 --reference offline --operation document --trace D:\temp\xregistry-v2-trace.json
-python -B -m workingdrafts.bindings.tools.oci_examples lookup D:\temp\xregistry-oci-offline /dirs/main/files/sample/meta --reference offline
-python -B -m workingdrafts.bindings.tools.oci_examples lookup D:\temp\xregistry-oci-offline /dirs --reference offline --operation collection --label empty --value=
-```
-
-The default options are `--reference snapshot` and `--page-size 256`.
-Setting the page size to two reproduces these examples' multi-level shards
-and root digests without changing the normative index limits. Each CLI
-invocation selects one named example and creates one root in a separate
-layout. The tests retain an independent offline root digest and
-representative text, binary and zero-byte expectations rather than an
-inventory of every blob generated over time. The CLI does not combine
-examples or add roots to an existing layout.
-
-The [reader helper](tools/oci_examples.py) performs no network I/O.
-`validate` walks the entire selected closure, including document bytes;
-`--inventory PATH` saves the verified descriptors. `lookup` reads only what
-its operation needs. `--trace PATH` records actual file reads even on
-failure, distinguishing manifest routes from blob routes. These are local
-observations, not simulated successful Distribution requests.
-
-The helper applies the [layout selection rules](#22-image-layout-selection)
-to mixed layouts, counting only eligible Registry entries for a tag.
-
-The explicit `v2` document command returns:
-
-```json
-{
-  "base64": "eyJ0eXBlIjoibnVtYmVyIn0K",
-  "mediaType": "application/schema+json",
-  "operation": "document",
-  "resolved": "/dirs/main/files/sample/versions/v2",
-  "size": 18,
-  "snapshot": "sha256:c937f902c54ca9c63e510bab3b4ec07ec3775ad338ac030ac93d916a736efba6",
-  "target": "/dirs/main/files/sample/versions/v2"
-}
-```
-
-The trace for this graph records two layout entry-point reads, 16
-manifest-route reads and five blob-route reads. Only one reads a domain
-document blob: the selected 18-byte `v2`. Default `v1` and the other
-payloads are not fetched. These 23 file reads do not measure a live client's
-request count.
-
-Metadata results contain `value`, the standalone Core document-view JSON,
-and `pointer`, which selects the requested entity within `value`. Core
-navigation pointers are relative to `value`, not the CLI's reporting
-envelope. A Meta request returns its owning Resource document with
-`pointer: "/meta"`. The `snapshot` result always identifies the pinned
-Registry root, not a Resource Version.
-
 ### Example Inventory and Pins
 
 The two Registry contexts have colliding XIDs but independent complete
@@ -1023,10 +935,10 @@ entity configs. The offline root has four document blobs. The linked root
 has three and one external document URL. Both include the two-byte OCI
 empty-layer placeholder.
 
-| Example/reference with page size two | Registry ID | Class | Closure |
-| --- | --- | --- | --- |
-| `offline` | `fixture-offline` | `offline-complete` | 99 objects |
-| `linked` | `fixture-linked` | `linked` | 98 objects |
+| Example reference | Class | Closure |
+| --- | --- | --- |
+| `offline` | `offline-complete` | 99 objects |
+| `linked` | `linked` | 98 objects |
 
 The expected root digests are:
 
@@ -1053,118 +965,14 @@ global semantic digest definition.
 | `/emptygroups` | Empty Group collection. |
 
 The linked Registry leaves `v2` at
-`https://documents.example.org/sample-v2.json`. Generation and the offline
-reader never fetch that URL. Default `v1` remains embedded.
+`https://documents.example.org/sample-v2.json` as an external document
+locator. The layout embeds the bytes of the default Version `v1`.
 
-### Publish or Retry an OCI Artifact
-
-Publication uses ORAS **1.3.0** and the native layout, not a Dockerfile, a
-directory tarball or a generic container-image layer. ORAS follows the
-standard containment descriptors. `--recursive` is unnecessary for this
-graph because that option concerns referrers.
-
-Authenticate separately with `oras login` or the compatible Docker
-credential store. For noninteractive login, provide the password on standard
-input rather than in an argument or the example source. For example, after
-the caller's secret provider has supplied these environment variables:
-
-```powershell
-$env:REGISTRY_PASSWORD | oras login registry.example.org --username $env:REGISTRY_USER --password-stdin
-```
-
-Do not enter a password literal into shell history or put it in generated
-files. The generator's `--registry-config PATH` selects a caller-managed
-credential configuration for publication. Use that path with
-`oras login --registry-config`, `oras cp --to-registry-config` for
-publication, or `oras cp --from-registry-config` for retrieval.
-
-To generate and publish in one operation, choose a new output directory
-and supply `--push`:
-
-```powershell
-python -B -m workingdrafts.federation.tools.generate_examples oci --example offline --output D:\temp\xregistry-oci-publish --reference offline --page-size 2 --push registry.example.org/team/catalog:example
-```
-
-Without `--push`, generation stays offline and requires no ORAS
-installation. A publication destination uses Distribution's
-`registry/repository:tag` spelling rather than the advertisement's
-`oci://` URI. Publishing can replace that mutable tag; the command does not
-implement publication channels, conditional promotion or retention.
-
-Normal publication uses HTTPS with certificate verification. The generator's
-explicit `--plain-http` option is limited to loopback development-registry
-destinations. It is not an additional federation advertisement parameter or
-an instruction to downgrade a remote registry connection.
-
-If publication fails, the command reports the failure and retains the local
-layout. Partially transferred blobs can remain unreachable in the remote
-registry; the generator does not delete them or other remote data. Retry
-the artifact copy from the retained layout rather than generating again
-into the nonempty directory:
-
-```powershell
-oras cp --from-oci-layout D:\temp\xregistry-oci-publish:offline registry.example.org/team/catalog:example
-```
-
-This is also the direct publication command for a previously generated
-layout. The copier uploads descendants before exposing the root tag.
-Generating the layout alone does not publish it.
-
-### Verify a Copy
-
-An offline copy exercise uses both ORAS layout modes:
-
-```powershell
-oras cp --from-oci-layout --to-oci-layout D:\temp\xregistry-oci-offline:offline D:\temp\xregistry-oci-copy:copied
-python -B -m workingdrafts.bindings.tools.oci_examples validate D:\temp\xregistry-oci-copy --reference sha256:c937f902c54ca9c63e510bab3b4ec07ec3775ad338ac030ac93d916a736efba6 --inventory D:\temp\xregistry-oci-copy-inventory.json
-```
-
-To retrieve the published example by its immutable root digest into a
-different, empty layout:
-
-```powershell
-oras cp --to-oci-layout registry.example.org/team/catalog@sha256:c937f902c54ca9c63e510bab3b4ec07ec3775ad338ac030ac93d916a736efba6 D:\temp\xregistry-oci-returned:returned
-python -B -m workingdrafts.bindings.tools.oci_examples validate D:\temp\xregistry-oci-returned --reference sha256:c937f902c54ca9c63e510bab3b4ec07ec3775ad338ac030ac93d916a736efba6 --inventory D:\temp\xregistry-oci-returned-inventory.json
-```
-
-Use the actual reported digest when publishing a different example or
-changing generation options. Compare the selected root and every referenced
-descriptor and byte with the original layout, including binary and zero-byte
-documents. For an explicitly configured loopback HTTP test registry, add
-`--from-plain-http` to the retrieval `oras cp` command.
-
-An artifact copier can rewrite the destination's mutable `index.json`
-without changing the immutable graph. The ORAS 1.3.0 Distribution-to-layout
-test checks every graph object's exact bytes while allowing the entry point
-to omit the root descriptor's `artifactType` and include entries for
-contained indexes and manifests. Those entries are not additional eligible
-Registry roots.
-
-The validation commands therefore select the reported root digest directly,
-not the copied tag or an unqualified default. The reader still verifies the
-stored Registry index and its closure under
-[the root-selection rules](#22-image-layout-selection). A copied entry
-without the specified `artifactType` does not become eligible for tag or
-unqualified selection merely because its graph is intact. The selected
-graph's pin remains unchanged even when the layout entry point differs.
-
-A copy exercise MUST execute the tool and verify the copied root and all
-REQUIRED descendants. Merely parsing JSON or quoting tool help is not
-interoperability evidence. Offline layout copying does not establish a
-Distribution round trip, and a round trip against one configured service
-does not establish support in every registry or client. The integration
-test requires ORAS 1.3.0 and `XREGISTRY_TEST_REGISTRY` set to an isolated
-test registry/repository. Without that setting, pytest skips the round-trip
-test. The [verification workflow](../../.github/workflows/verify.yaml)
-shows the dedicated test invocation. The following selection also runs
-the offline cases:
-
-```powershell
-python -B -m pytest workingdrafts\bindings\tools\test_oci_examples.py workingdrafts\federation\tools\test_generate_examples.py -q
-```
-
-Environment-specific credentials, command logs, downloaded tools and generated
-layouts remain outside the source checkout.
+An OCI copy can change the destination's layout index without changing the
+pinned Registry graph. If the copied entry lacks the REQUIRED `artifactType`,
+it is ineligible for tag or unqualified selection. A reader can select the
+root by digest and verify the stored Registry index and its closure under
+the [root selection rules](#22-image-layout-selection).
 
 ## 10. References
 
@@ -1177,7 +985,6 @@ layouts remain outside the source checkout.
 - [OCI schemas v1.1.1][oci-schemas]
 - [Core specification](../../core/spec.md) and
   [model language](../../core/model.md), repository revision of this draft
-- [ORAS copy command][oras-copy] (informative. Exercise pins ORAS 1.3.0)
 - [JSON Pointer, RFC 6901][rfc6901]
 
 [rfc2119]: https://www.rfc-editor.org/rfc/rfc2119
@@ -1189,4 +996,3 @@ layouts remain outside the source checkout.
 [oci-layout]: https://github.com/opencontainers/image-spec/blob/v1.1.1/image-layout.md
 [oci-distribution]: https://github.com/opencontainers/distribution-spec/blob/v1.1.1/spec.md
 [oci-schemas]: https://github.com/opencontainers/image-spec/tree/v1.1.1/schema
-[oras-copy]: https://oras.land/docs/commands/oras_cp/

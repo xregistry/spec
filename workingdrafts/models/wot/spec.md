@@ -75,10 +75,12 @@ storing, managing, and discovering W3C
     - [5.4. Versioned Reference Resolution](#54-versioned-reference-resolution)
       - [5.4.1. Floors and Pins](#541-floors-and-pins)
       - [5.4.2. Resolver Algorithm](#542-resolver-algorithm)
-      - [5.4.3. Errors and Test Vectors](#543-errors-and-test-vectors)
+      - [5.4.3. Errors](#543-errors)
       - [5.4.4. Publication closure](#544-publication-closure)
       - [5.4.5. Payload Schema Capture](#545-payload-schema-capture)
     - [5.5. Incremental Profile](#55-incremental-profile)
+      - [5.5.1. Publication](#551-publication)
+      - [5.5.2. Compatibility Line](#552-compatibility-line)
   - [6. Relationships and Cross-References](#6-relationships-and-cross-references)
     - [6.1. Thing Description to Thing Model](#61-thing-description-to-thing-model)
     - [6.2. Thing Description to Thing Description](#62-thing-description-to-thing-description)
@@ -145,8 +147,8 @@ The [xRegistry Publication working draft](../../publication/spec.md) defines
 immutable snapshots and domain-closure requirements. WoT closure records
 exact Versions for entry documents and reachable in-scope dependencies.
 [Section 5.4.4](#544-publication-closure) defines prerequisites for WoT
-publication closure and records the mapping decisions still needed to
-reconstruct a pinned WoT view. It does not yet define a complete WoT closure
+publication closure and records the unresolved mapping decisions needed to
+reconstruct a pinned WoT view. It does not define a complete WoT closure
 profile.
 
 For ordinary storage, this specification does not require the Registry to
@@ -181,9 +183,9 @@ Registry Resource id are stable across compatible revisions. `wotid` is
 declared with [`matchversions`][xRegistry matchversions]. In both profiles,
 a registry MUST compare `wotid` across Versions exactly, including case,
 and reject a Version that supplies a different value. In the SemVer
-profile, a Thing Model's major version MUST be part of its `wotid`, and a
-breaking Thing Model change MUST use a new `wotid` and a new Resource
-([Section 5.1.1](#511-breaking-changes-and-successor-identifiers)).
+profile, a Thing Model's major version MUST be part of its `wotid`.
+[Section 5.1.1](#511-breaking-changes-and-successor-identifiers) defines how a
+Producer publishes a breaking Thing Model change.
 
 Thing Model Resources and Thing Description Resources MUST use Core
 [`versionmode`][Core versionmode] `semver` and
@@ -453,9 +455,9 @@ contains.
 The authoritative xRegistry extension models for the WoT Registry are
 [model.json](model.json) for SemVer and
 [model-incremental.json](model-incremental.json) for incremental.
-Their `modelversion` is `0.1` while this remains a working draft. It identifies
-the WoT model version independently of the xRegistry Core specification
-version in a Registry's `specversion`.
+Their `modelversion` is `0.1` while this specification is a working draft.
+It identifies the WoT model version independently of the xRegistry Core
+specification version in a Registry's `specversion`.
 
 This notation shows the SemVer serialization. An incremental Registry
 uses the same collections and additionally exposes the OPTIONAL Version
@@ -671,8 +673,9 @@ complete WoT-TD 1.1 JSON-LD document. Inside Thing Description Groups, its
 Resource Type (`<RESOURCE>`) name is `thingdescription` and its collection
 name is `thingdescriptions`.
 
-In the SemVer profile, Thing Description Resources MUST use Core [`versionmode`][Core versionmode]
-value `semver` and [`singleversionroot`][Core singleversionroot]
+In the SemVer profile, Thing Description Resources MUST use Core
+[`versionmode`][Core versionmode] value `semver` and
+[`singleversionroot`][Core singleversionroot]
 value `true`, as specified in [Section 1.3](#13-versioning). Core derives
 `ancestorid` by SemVer precedence and enforces one root
 ([`ancestorid`][Core ancestorid]).
@@ -716,9 +719,6 @@ an authority over the document's own references, as
 All Versions of a single Thing Description Resource MUST adhere to the
 semantic rules of the Thing Description's [`compatibility`][Core compatibility]
 attribute, if specified.
-
-Implementations of this specification SHOULD use the xRegistry default
-algorithm for generating new `versionid` values.
 
 The default Version is the one served when no Version is named. It MUST be
 determined by the xRegistry Core rules, including the Resource's
@@ -782,8 +782,8 @@ Models are defined in [Section 1.3](#13-versioning), subject to Core's
 [`compatibility`][Core compatibility] and
 [`versionid`][Core versionid] semantics. The Version-level `versionorigin` is
 a REQUIRED string with the strict enumeration `authored` or `generated`, and is
-read-only. The SemVer model declares `compatibility` under `metaattributes`, with
-`required: true` and `default: backward`, as Core requires for an attribute
+read-only. The SemVer model declares `compatibility` under `metaattributes`,
+with `required: true` and `default: backward`, as Core requires for an attribute
 with a default.
 
 The `wotid` attribute is REQUIRED on a `thingmodel` and holds the document's
@@ -978,10 +978,11 @@ specification, and a Consumer MUST NOT assume that an id it did not assign
 was produced by one.
 
 A `wotid` MUST NOT encode a compatible revision of the document it names. In
-the SemVer profile a Thing Model's major version MUST be included in that stable identity, for
-example `urn:fabrikam:lamp:v1` or `https://fabrikam.example/tm/lamp/v1`. Minor
-and patch revisions are carried by `versionid` and `version.model`, not
-appended to the identifier. No particular spelling of the major-version token
+the SemVer profile a Thing Model's major version MUST be included in that
+stable identity, for example `urn:fabrikam:lamp:v1` or
+`https://fabrikam.example/tm/lamp/v1`. Minor and patch revisions are carried by
+`versionid` and `version.model`, not appended to the identifier. No particular
+spelling of the major-version token
 is mandated.
 
 When a document is revised compatibly, its `wotid` and Resource id MUST
@@ -1018,10 +1019,11 @@ second case is not yet settled.
 This subsection applies to SemVer. Incremental compatibility boundaries
 follow Section 5.5.2.
 
-A breaking Thing Model change MUST use a new major-version `wotid` and a
-distinct Resource. The predecessor's `wotid` MUST NOT be modified. A major
-Thing Description revision remains a Version of the same concrete Thing under
-the same `wotid` and Resource. If the document carries an `id`, it matches
+A Producer publishing a breaking Thing Model change MUST use a new
+major-version `wotid` and a distinct Resource. The predecessor's `wotid`
+MUST NOT be modified. A major Thing Description revision remains a Version
+of the same concrete Thing under the same `wotid` and Resource. If the
+document carries an `id`, it matches
 that `wotid`. A different `wotid` identifies a different concrete Thing,
 not a breaking revision of the existing one.
 
@@ -1173,8 +1175,8 @@ name or, without a name, by the unique entry of that class. `source` and
 `wotversion` source query selects the TD or provides a fallback.
 
 For a TD in this Registry, the Descriptor Publisher SHOULD use the document
-URL of an explicit Thing Description Version as the entry's `url`. A Resource URL
-returns the current Core default Version, including a sticky default, and
+URL of an explicit Thing Description Version as the entry's `url`. A Resource
+URL returns the current Core default Version, including a sticky default, and
 therefore does not identify a stable view.
 
 The Document bytes of the referenced Version MUST be the resolved TD view.
@@ -1190,9 +1192,9 @@ When the resolved view or its source closure changes, the Producer MUST create
 a new publication Version according to [Section 1.3](#13-versioning) and MUST
 NOT reuse an authored instance version for the changed view. The Descriptor
 Publisher MUST NOT change the resolved view at a previously published Version
-URL and MUST publish a new Descriptor Version that references the new publication
-Version. These rules apply to publication Versions referenced by this profile,
-not to all xRegistry Versions.
+URL and MUST publish a new Descriptor Version that references the new
+publication Version. These rules apply to publication Versions referenced by
+this profile, not to all xRegistry Versions.
 
 The entry's OPTIONAL `affordanceselector` is a plain JSON Pointer selecting a
 property, action or event in the referenced Version's resolved Document bytes,
@@ -1378,9 +1380,11 @@ limit does not apply to this floor.
 
 For an external live or raw replay request, the caller MUST select an
 authorized Registry and Group scope that identifies one Resource by `wotid`
-([Section 5.3](#53-lookup)). Even a Group-scoped lookup can require
-disambiguation. Find that Resource before processing a pin or deriving
-requirements. If it does not exist, return `not-found`. A deprecated
+([Section 5.3](#53-lookup)). If no Resource matches, the resolver MUST return
+`not-found`. If several Resources match and the caller has not selected one,
+the resolver MUST report that the Resource selection is ambiguous. The
+resolver MUST NOT process a pin or derive requirements until it has
+identified one Resource. A deprecated
 Resource remains eligible; the resolver MUST NOT follow its
 `deprecated.alternative` as a substitute. Compare Versions only within the
 selected authoritative sequence. Live candidates MUST be Versions of a
@@ -1433,7 +1437,7 @@ pin for `2.2.0` returns that revision. Composition with a snapshot that
 binds `2.2.0` rejects it as `unsatisfied`; a snapshot that binds `2.3.0`
 can satisfy the requirement without replacing it with `2.4.0`.
 
-#### 5.4.3. Errors and Test Vectors
+#### 5.4.3. Errors
 
 | Error | Meaning |
 |---|---|
@@ -1451,11 +1455,7 @@ can satisfy the requirement without replacing it with `2.4.0`.
 | `closure-incomplete` | The manifest digest does not match, or necessary closure data, a binding, or bound content is absent or unsupported. |
 
 These names identify domain outcomes, not replacements for Core's protocol
-error envelopes or its [`versionid`][Core versionid]
-constraints. The
-[canonical resolution vectors](tests/resolution/README.md) define portable
-SemVer resolver inputs and expected outcomes, including write-side version
-assignment.
+error envelopes or its [`versionid`][Core versionid] constraints.
 
 #### 5.4.4. Publication closure
 
@@ -1788,9 +1788,11 @@ that already carries an `href` in the WoT identifier space keeps it. The
 Producer can record the target's `wotid` in `derivedfrom` without modifying
 the link.
 
-The `href` in such a link is an absolute URI. A registry-relative path would
-not survive a copy of the document to another registry. See
-[Section 5.2](#52-preserving-customer-documents).
+When authoring an `href` that points to the Registry's document-view URL,
+use an absolute URI to keep the target unchanged if the TD is copied to
+another Registry. A registry-relative path can resolve to a different
+target after the copy. The Registry preserves existing links as authored
+under [Section 5.2](#52-preserving-customer-documents).
 
 For example:
 
@@ -1912,9 +1914,10 @@ The document-preservation and selection rules introduce the following risks:
   the Thing operation named by a form. When a resolver fetches a URL, it
   uses its own network position and credentials, not the author's.
 
-  A Consumer or Registry that resolves them SHOULD confine resolution to the
-  Registry and its declared federation links. Where a deployment has to
-  dereference an authored URL it SHOULD:
+  A Consumer or Registry that resolves authored references or follows
+  `thingdescriptionurl` or `thingmodelurl` SHOULD confine resolution to the
+  Registry and its declared federation links. When it dereferences one of
+  these URLs, it SHOULD:
 
   - Restrict the scheme to `https`,
   - Reject targets that resolve to loopback, link-local, or other internal
@@ -1922,9 +1925,9 @@ The document-preservation and selection rules introduce the following risks:
   - Decline to follow cross-origin redirects, and
   - Bound both the depth and the total size of the composition closure.
 
-  The same applies to the `thingdescriptionurl` and `thingmodelurl` attributes,
-  whose bytes come from a location the registry does not control and for
-  which this specification defines no integrity check.
+  A document retrieved through `thingdescriptionurl` or `thingmodelurl`
+  can come from a location outside the Registry's control. This specification
+  defines no integrity check for those bytes.
 
 - **Provenance metadata is self-asserted.** `license`, `publisher`,
   `standardsbody`, `canonicalurl`, and `maturity` are supplied by the

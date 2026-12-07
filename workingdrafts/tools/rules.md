@@ -27,9 +27,10 @@ entry.
 ### RULE-003: Put examples where they help readers learn or apply a concept
 
 Introduce the example and explain the relevant result. Use valid JSON for
-concrete examples; use the document's declared notation for placeholders,
-optional members, and omissions. An example can illustrate a requirement but
-cannot add one.
+concrete examples. Use the document's declared notation for placeholders,
+members that need not appear, and sections left out for brevity. An example
+can illustrate a requirement but cannot add one.
+
 ### RULE-004: Follow the surrounding document's format
 
 Wrap prose at 80 columns where practical. Preserve its heading scheme,
@@ -122,3 +123,27 @@ reader what applies. Keep the local mapping, conditions, exceptions, and
 examples needed to apply it. If a heading alone does not explain how the
 following details fit together, open with a short sentence that supplies
 that relationship.
+
+## Wording
+
+### RULE-017: State what applies
+
+Define a thing by what it is or how it behaves. Delete a negative sentence
+that merely repeats a positive assertion. If it supplies a distinct fact,
+prefer a positive statement that preserves the same meaning and force.
+Keep explicit prohibitions, exceptions, and failure guarantees when a
+positive statement would blur or change them.
+
+### RULE-018: Write first editions without change history
+
+State what the specification defines in the present tense. Avoid words
+such as "keeps", "remains", and "still" when they imply a comparison with
+an earlier draft or edition. Use continuity language when it describes
+observable behavior, such as an identifier staying stable after an update.
+
+### RULE-019: Keep tooling out of specifications
+
+Use examples to explain the model, wire format, or observable behavior.
+Keep fixture descriptions, references to helper scripts and tests,
+and commands for generating, running, or checking examples in supporting
+documentation. State conformance in terms of what implementations do.

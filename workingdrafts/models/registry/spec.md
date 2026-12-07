@@ -599,8 +599,12 @@ shell commands, SSH credentials, or arbitrary repository execution.
   - Before traversal, the resolver MUST resolve either input form to one
     commit, peeling annotated tags as specified by the
     [Git binding](../../bindings/git.md#revision-and-object-selection).
-    An object that cannot resolve to a commit is invalid selection input.
-    The commit MUST remain pinned for the complete operation.
+    If the selected reachable object cannot resolve to a commit, the resolver
+    MUST report `invalid_package`. An unknown ref or unavailable initial
+    commit selection instead yields `not_found`, as defined by the
+    [Git binding's error rules](../../bindings/git.md#errors-and-security).
+    The resolver MUST keep the resolved commit pinned for the complete
+    operation.
   - A Git object ID MUST NOT be substituted for an OCI content digest or
     an xRegistry Version ID.
 - Examples:
@@ -872,8 +876,8 @@ Priority neither replaces an explicit choice nor bypasses access policy.
 | Caller explicitly selects a denied advertisement, or policy denies all otherwise supported matching candidates | Report `policy_denied`. |
 | No supported candidate matches the choice, or none is supported when there is no choice | Report `unsupported_binding`, unless the caller explicitly selected a denied advertisement. |
 
-The [multiple-profiles walkthrough][multi-profile example] applies these
-rules to the catalog fixtures.
+The [multiple-profiles example](samples/multi-profile-catalog.json)
+illustrates the candidate inputs.
 
 After selection, target XIDs and reads use the selected
 [federation Registry context][Federation identity] and
@@ -1047,7 +1051,8 @@ A federation-resolvable entry MUST first be a conforming base entry. In
 its selected description Version it MUST provide at least one valid
 advertisement for a binding supported by the Consumer, either explicitly
 or through `xregurl`, with all parameters needed to identify the target.
-Any xregurl/explicit HTTP consistency constraint MUST also hold.
+The consistency constraint between `xregurl` and explicit HTTP
+advertisements MUST also hold when applicable.
 
 These requirements are relative to the Consumer's supported bindings and
 access policy. They do not guarantee that a given selection will succeed:
@@ -1079,7 +1084,7 @@ The examples show the base catalog, multiple access methods, distinct
 description Versions, and descriptive relationships.
 
 The [schema directory](schemas/README.md) contains descriptions derived
-from `model.json` using the repository's existing generator: JSON Schema,
+from `model.json`: JSON Schema,
 JSON Structure, Avro, and HTTP OpenAPI. The OpenAPI description concerns the
 catalog's HTTP API, not the wire APIs of all advertised bindings.
 
@@ -1097,10 +1102,8 @@ semantic validation of:
 
 JSON object order cannot encode advertisement preference.
 
-Derived artifacts MUST NOT override Core or this specification when a
-generator omits a constraint or produces an incompatible description.
-The documentation alongside the generated files lists current limitations and
-reproduction commands. Those limitations do not change the domain model.
+Core and this specification govern when a derived description omits or
+conflicts with a constraint.
 
 ## References
 
@@ -1139,7 +1142,6 @@ deployment evidence.
 [Errors]: ../../federation/spec.md#errors
 [Federation identity]: ../../federation/spec.md#identity-and-references
 [Federation read]: ../../federation/spec.md#read-operations
-[multi-profile example]: samples/README.md#multiple-profiles-and-description-versions
 [OPC UA]: ../../bindings/opcua.md
 [OPC UA selection]: ../../bindings/opcua.md#101-advertisement-and-registry-selection
 [OPC UA references]: ../../bindings/opcua.md#102-structured-reference-resolution

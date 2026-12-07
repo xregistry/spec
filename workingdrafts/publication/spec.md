@@ -17,7 +17,7 @@ is the set of snapshots and channels that a publisher maintains under one scope
 URI. A snapshot is an immutable captured Registry view. Its manifest is an
 immutable JSON document that binds the view to the exact bytes of its model,
 metadata, and selected documents. A channel is a mutable name, such as `stable`,
-whose head selects one manifest.
+whose `head` selects one manifest.
 
 All captured content is stored as xRegistry Version documents. A reader
 retrieves an exact Version through its selected binding and checks its bytes.
@@ -59,7 +59,7 @@ snapshot asserts compatibility.
   - [Federated Sources](#federated-sources)
 - [Domain Closure and Compatibility](#domain-closure-and-compatibility)
 - [Workflows and Lifecycle](#workflows-and-lifecycle)
-- [Conformance and Examples](#conformance-and-examples)
+- [Conformance](#conformance)
 
 ## Overview
 
@@ -93,7 +93,7 @@ Publishing and reading involve three roles:
   manifest and asks for the channel update.
 - The **publication adapter** enforces the publication rules. It keeps
   snapshots immutable, retains the bytes they reference, and accepts only
-  conditional head updates.
+  conditional updates to `head`.
 - The **reader** opens a channel or an exact manifest and checks what it
   reads.
 
@@ -164,7 +164,7 @@ without changing channel or snapshot identity.
 | Manifest | Immutable JSON document binding a snapshot's view to exact stored bytes. |
 | Byte descriptor | `reference`, `digest`, and `size` selecting and checking an exact Version's document bytes. |
 | Snapshot ID | SHA-256 digest of the exact manifest bytes. |
-| Channel | Scoped name whose authoritative head references one manifest. |
+| Channel | Scoped name whose authoritative `head` references one manifest. |
 | Open context | One snapshot selection, with checked manifest and Registry descriptors, scope, and completeness. See [Open Context and Discovery](#open-context-and-discovery). |
 | Open record | Schema-defined JSON representation of an open context. |
 | Publication adapter | Component that enforces this extension over a Core store. |
@@ -228,7 +228,7 @@ that view before storing its manifest; the manifest does not describe itself.
 The publisher is responsible for storing the referenced Version documents,
 directly or through its publication service. Setting `head` does not
 generate, upload, or copy them. The publication adapter validates the prepared
-head before making it visible.
+`head` before making it visible.
 
 This extension defines the representations and their publication behavior,
 not a general upload API for backing storage. An authorized publisher uses
@@ -239,15 +239,13 @@ xRegistry Version document; an arbitrary downloadable file is not a
 publication reference. A read-only binding can expose content prepared
 through another interface without offering publication writes.
 
-Loading the model does not enforce publication immutability, conditional head
-updates, retention, digest identity, or authorization. A publication
+Loading the model does not enforce publication immutability, conditional
+updates to `head`, retention, digest identity, or authorization. A publication
 adapter, such as a server module or storage layer, MUST enforce those
 behaviors. A Core-only store MUST NOT advertise publication
 support merely because it loaded the model. Public APIs MAY be read-only.
 
-The executable samples implement none of these backing stores or upload
-operations. They associate exact Version references with local bytes in
-memory. Their `manifest.json` and `registry.json` names illustrate one
+The example's `manifest.json` and `registry.json` names illustrate one
 snapshot. Publishing another snapshot does not authorize replacing bytes
 reachable from current heads or retained snapshots. An already-open read is
 subject to the same [retention rules](#workflows-and-lifecycle).
@@ -321,8 +319,8 @@ Registry in its `parent` field, which records preparation history rather
 than channel selection.
 
 The following graph distinguishes references from storage layout. Only the
-channel head moves; an open context retains the selected manifest and Registry
-descriptors. Reads do not depend on parent history, when present.
+channel's `head` moves; an open context retains the selected manifest and
+Registry descriptors. Reads do not depend on parent history, when present.
 
 ```mermaid
 flowchart LR
@@ -562,14 +560,14 @@ completeness. A consumer requiring atomic source capture MUST reject
 
 An authorized publisher makes a prepared snapshot visible through a channel
 by updating its `head`. The update procedure below starts with an existing
-channel, rather than creating one and setting its initial head. A reader
+channel, rather than creating one and setting its initial `head`. A reader
 opens the channel once and keeps the snapshot it selected, whatever the
 channel selects later.
 
 ### Publishing a Snapshot
 
-The manifest and necessary content are written before the head update; they
-become part of the channel's published state only when selected by `head`.
+The manifest and necessary content are written before `head` is updated;
+they become part of the channel's published state only when selected by `head`.
 An authorized publisher MUST perform these steps:
 
 1. Read the channel's Meta, retaining `scope`, `head`, and `epoch`.
@@ -591,7 +589,7 @@ It references the retained `intro` Version at
 `/publications/team/objects/registry-capture/versions/content`. An author
 edits `intro`, and the publisher releases the edit as S13:
 
-- Step 1 returns head S12 and epoch 12.
+- Step 1 returns `head` S12 and epoch 12.
 - Step 2 stores the edited `intro` bytes as a new Version. Unchanged Versions
   and their bytes are reused.
 - Step 3 stores the new Registry JSON under an object identity that differs
@@ -621,22 +619,23 @@ so no transaction across document uploads is needed.
 
 ### Head Update Rules
 
-The following rules govern step 4. The checks before exposing a head also
-apply to a channel's initial head:
+The following rules govern step 4. The checks before exposing a `head`
+value also apply to a channel's initial `head`:
 
 - `scope` MUST equal the new manifest's scope.
 - An implementation MUST NOT use the channel's Core default Version as a
   second authority for publication selection.
-- Before making the new head visible, the adapter MUST perform the
+- Before making the new `head` visible, the adapter MUST perform the
   checks on the manifest itself described under
   [Opening a Channel](#opening-a-channel), including its descriptor and
   scope. The adapter MUST enforce the
   [immutability and retention rules](#workflows-and-lifecycle) for the content
-  selected by that head. The adapter is not REQUIRED to repeat the
+  selected by that `head`. The adapter is not REQUIRED to repeat the
   publisher's validation of the Core graph or applicable domain requirements.
-- A stale epoch MUST preserve the old head and return Core's
-  [`mismatched_epoch`](../../core/spec.md#mismatched_epoch).
-- Unconditional channel-head updates MUST be rejected by the adapter.
+- If the supplied epoch is stale, the adapter MUST reject the update with
+  Core's [`mismatched_epoch`](../../core/spec.md#mismatched_epoch) and leave
+  `head` unchanged.
+- The adapter MUST reject unconditional updates to a channel's `head`.
 - An implementation lacking atomic compare-and-update MUST NOT offer
   publication writes.
 
@@ -644,19 +643,19 @@ For example, a second publisher that also read epoch 12 cannot replace S13
 with its own S14. Its update supplies epoch 12, the adapter returns
 `mismatched_epoch`, and `head` stays S13.
 
-Every successful head update MUST advance the Meta epoch, including a
+Every successful update to `head` MUST advance the Meta epoch, including a
 rollback to a previously selected manifest. Rolling `stable` back from S13 to
 S12 moves the epoch from 17 to 21, not back to 12. The same channel Resource
 identity MUST NOT be reused after deletion. An authority MUST retain that
 non-reuse history or use a distinct Resource identity. This avoids an old
 epoch accidentally authorizing a write to a recreated channel.
 
-A timeout does not tell the publisher whether its head update took effect.
-Before retrying a head update after a timeout, the publisher reads back the
-head and epoch and reconciles the result. A matching head can confirm the
-intended selection without showing which request set it. A different head
-can reflect an intervening authorized update. This read-back applies to
-channel-head updates, not to the underlying API's document-write retry semantics.
+A timeout does not tell the publisher whether its update to `head` took
+effect. Before retrying the update, the publisher reads back `head` and the
+epoch and reconciles the result. A matching `head` can confirm the intended
+selection without showing which request set it. A different `head` can
+reflect an intervening authorized update. This read-back applies to updates
+to `head`, not to the underlying API's document-write retry semantics.
 
 ### Opening a Channel
 
@@ -673,7 +672,7 @@ Check the manifest format and the semantics of its `requiredExtensions` under
 [Manifest and Integrity](#manifest-and-integrity). For an open through a
 channel, compare the manifest's `scope` with the channel Meta's `scope`.
 
-A reader opening `stable` after step 4 reads head S13 and epoch 17. It fetches
+A reader opening `stable` after step 4 reads `head` S13 and epoch 17. It fetches
 the manifest through the exact Version reference in `head` and checks its
 size, digest, snapshot identity, and scope. It then fetches and checks the
 Registry JSON through the
@@ -786,9 +785,10 @@ is:
 }
 ```
 
-`snapshot` and `registry` MUST identify the same references, digests, and
-sizes as the selected manifest descriptor and its Registry descriptor.
-Compare references as specified in [Reference Comparison](#reference-comparison).
+`snapshot` and `registry` MUST match the selected manifest descriptor and
+its Registry descriptor, respectively. The references MUST match under
+[Reference Comparison](#reference-comparison), and their digests and sizes
+MUST match exactly.
 `scope` and `completeness` MUST match the checked manifest. In the sample,
 `snapshot` equals the channel's `head`, and
 `registry` equals the manifest's `registry` field.
@@ -806,15 +806,15 @@ unsupported.
 For OPC UA, the caller reads `scope`, the complete `head`, and `MetaEpoch` on
 the selected channel Resource through the
 [binding's Meta representation](../bindings/opcua.md#514-reading-and-updating-resource-metadata).
-The adapter MUST return a coherent selection: a mixed head or a head paired
-with another update's epoch is not an open result. The reader then resolves
-the retained references through the selected bindings. The component that
+The adapter MUST return a coherent selection: a mixed `head` or a `head`
+paired with another update's epoch is not an open result. The reader then
+resolves the retained references through the selected bindings. The component that
 provides publication-context access returns the checked open record to its
 caller. No HTTP Link, standard UA context node, or new companion Method is
 implied.
 
 An adapter that supports publication writes over UA MUST atomically replace
-the complete head under the expected Meta epoch and enforce this extension's
+the complete `head` under the expected Meta epoch and enforce this extension's
 validation and retention rules. A native Meta extension update can be used
 only when it provides those guarantees. Separate UA Property writes or a
 batch of Write requests do not establish atomicity. Otherwise publication
@@ -870,8 +870,8 @@ manifest associations.
 
 ### Export
 
-Export remains a binding operation over the selected view. For HTTP,
-Core [`GET /export`](../../core/http.md#get-export) remains the
+Export is a binding operation over the selected view. For HTTP,
+Core [`GET /export`](../../core/http.md#get-export) is the
 [document-view](../../core/spec.md#doc-flag) and inlining operation. On a
 publication root it MUST serialize only the already selected snapshot.
 Native bindings use their own export operations; this extension does not
@@ -939,9 +939,9 @@ One entry in its `objects` array is:
 
 For `intro.txt`, a reader obtains the 36 local bytes and checks them against
 the document's `content` descriptor in the manifest. Moving the bundle
-preserves that check. With networking disabled, removing the file produces
-`unavailable` in the [example reader](samples/README.md). It does not cause a
-network read through the referenced Registry.
+preserves that check. If `intro.txt` is missing during an offline read,
+the reader reports `unavailable` rather than reading from the referenced
+Registry over the network.
 
 The byte bundle provides direct offline publication access; it does not
 define another Federation native Registry layout. A bundle can accompany a
@@ -1006,7 +1006,8 @@ the interpreted view model, and the exact composition policy MUST be captured
 to claim reproducible composition. The manifest MUST include a descriptor
 in `extensions` under `urn:xregistry:publication:composition:1`. It identifies
 an exact UTF-8 JSON Version document with the following fields, as defined
-by the `composition` definition in the [Publication schema](schemas/publication.json):
+by the `composition` definition in the
+[Publication schema](schemas/publication.json):
 
 | Field | Value |
 | --- | --- |
@@ -1019,10 +1020,11 @@ The composition record is authoritative. The recorded policy identifies its
 inputs in `sources` and defines their precedence; array order does not
 imply precedence. The producer MUST NOT include
 `sources` in an open record unless the manifest has this composition
-extension. If repeated, the array MUST match the checked record entry for
-entry in the same order. Compare Registry access contexts and snapshot
-references under [Reference Comparison](#reference-comparison), and compare
-snapshot sizes and digests exactly.
+extension. If the open record repeats `sources`, the entries MUST match
+those in the checked composition record in the same order. Registry access
+contexts and snapshot references MUST match under
+[Reference Comparison](#reference-comparison). Snapshot sizes and digests
+MUST match exactly.
 
 Before reconstructing, a reader MUST verify the manifest and the composition
 descriptor, reject a mismatch in repeated `sources`, and use the checked
@@ -1092,8 +1094,8 @@ result. Raw exact retrieval remains distinct from validated consumption.
 ## Workflows and Lifecycle
 
 - **Automated conversion.** Reuse unchanged Versions, store changed Versions,
-  capture the complete set, then conditionally advance one head. An attempt
-  that fails before advancement does not update the head.
+  capture the complete set, then conditionally advance one `head`. An attempt
+  that fails before advancement does not update `head`.
 - **Server capture.** Record source revision and provenance. If the server
   lacks consistent capture, disclose live observation. A manifest alone does
   not prove simultaneous source reads.
@@ -1132,7 +1134,7 @@ grant access or authenticate a publisher. Readers MUST apply Federation's
 destination, credential, traversal, and byte-limit policies. Model or schema
 validation alone cannot authorize publication.
 
-## Conformance and Examples
+## Conformance
 
 A read-conformant implementation supports
 [checked descriptors](#manifest-and-integrity),
@@ -1143,13 +1145,6 @@ it claims to support, such as [HTTP projection](#http-projection),
 Write conformance also requires durable
 [conditional heads](#head-update-rules), non-reused channel identities,
 immutable snapshot storage, and the [retention rules](#workflows-and-lifecycle).
-
-[Examples and checks](samples/README.md) use in-memory state to demonstrate
-format validation, byte integrity, shared snapshots, conditional updates,
-stale and rollback epochs, and deletion non-reuse. They do not implement a Core
-server, full Core graph validator, or native package binding, and they do not
-prove storage durability. Adapter and cross-binding integration checks are
-needed to substantiate write support or conformance in a deployment.
 
 Automatic merging, rebasing, and write-through federation are outside this
 extension. It also does not define global document IDs, signature formats

@@ -4,7 +4,6 @@
 <!-- words: py sequencediagram -->
 <!-- words: assetid selectedxid -->
 <!-- words: usda -->
-<!-- words: powershell pytest workingdrafts -->
 <!-- words: contenttype federationdeployment https mqtt opcua staging uint -->
 <!-- words: inspectstage inspecttarget matchversions retryable workflow -->
 <!-- words: comparisonunavailable coreerror maxchunkbytes maxcontrolbytes maxdocumentbytes -->
@@ -328,9 +327,9 @@ multiple reads, the outcome is
 `inconsistent_snapshot`.
 
 Resolution ownership does not promise immutability or offline completeness.
-A producer-resolved HTTP view can be live. A local snapshot can still declare
+A producer-resolved HTTP view can be live. A local snapshot can declare
 consumer resolution if its catalog is intended to be followed. Ordinary
-document URL retrieval and local Core aliases keep their existing semantics.
+document URL retrieval and local Core aliases follow their Core semantics.
 An explicit request to another Registry, or a new composition that uses this
 view as one source, is a separate operation rather than automatic repetition
 of its catalog resolution.
@@ -1090,8 +1089,9 @@ separate from those identities.
 
 ## Selectors
 
-A label selector looks for one matching member of a named collection using Core label
-matching, as described under [the Filter flag](../../core/spec.md#filter-flag).
+A label selector looks for one matching member of a named collection using
+Core label matching, as described under
+[the Filter flag](../../core/spec.md#filter-flag).
 It does not create an entity identifier. The conformance examples illustrate
 a selector with this JSON:
 
@@ -1189,8 +1189,8 @@ missing document. Binary documents MUST NOT pass through text conversion.
 A snapshot is a captured state of a Registry, including the model, metadata,
 and in-scope domain documents or their permitted references. It lets a
 consumer make related reads against one chosen state instead of observing
-different live states between requests. A package stores such a snapshot using the
-[directory mapping](../bindings/mapping.md) or [OCI](../bindings/oci.md)
+different live states between requests. A package stores such a snapshot using
+the [directory mapping](../bindings/mapping.md) or [OCI](../bindings/oci.md)
 representation. Core Resource Versions remain distinct from the revision
 of a snapshot that contains them.
 
@@ -1250,9 +1250,8 @@ Publication descriptors select exact xRegistry Version documents through
 an explicit binding access context and verify their digest and size.
 Captured Registry JSON and manifests are Version documents too. Native UA
 reads use that binding's FileType operations; HTTP GET is not a general
-publication prerequisite. Physical backing storage remains the Registry's
-implementation choice. A binding's ordinary live reads still do not supply
-publication immutability.
+publication prerequisite. The Registry chooses its physical backing storage.
+A binding's ordinary live reads do not supply publication immutability.
 
 Pinning each source does not establish that the sources were captured
 simultaneously. To reproduce a combined view, a reader needs the same local
@@ -1286,8 +1285,6 @@ to a snapshot. It does not define another completeness class.
 
 For the last row, see the
 [WoT closure and acceptance design](../publication/design/design.md#wot-channels-snapshots-and-dependency-bindings).
-The [publication examples](../publication/samples/README.md) exercise
-generic byte replay independently of domain closure.
 
 ## Downstream Deployment
 
@@ -1810,46 +1807,7 @@ and recovery rules for its transfers; a one-off sender need not implement
 upload resumption or the synchronization workflow. Support for reads, generic
 Core writes, or Publication writes does not establish deployment
 conformance. Deployment support does not imply support for all read
-bindings. The [offline deployment examples](tools/test_deployment_examples.py)
-exercise the shared operations and wire mappings; they do not implement a
-production receiver or prove that a live broker or Registry enforces the
-requirements.
-
-The executable examples check the specified behavior offline; they do not
-implement production resolution. The
-[shared selection tests](tools/test_spec_examples.py) distinguish
-identity, selection, and reference cases. Their reduced logical vectors are
-not complete serialized Core API responses. Omitted server-generated metadata
-in a test vector does not authorize an API to omit the same metadata.
-
-[examples.json](samples/examples.json) contains the named Registry examples
-used by the [shared generator](tools/generate_examples.py). The
-[generation and reading instructions](samples/README.md#generating-and-reading-examples)
-describe the source and show how to produce File, Git, and OCI examples.
-The source is non-normative example notation, not another federation
-representation.
-Protocol observations and expected results remain in the
-[HTTP](../bindings/tools/test_http_examples.py),
-[OPC UA](../bindings/tools/test_opcua_examples.py), and other binding tests.
-
-Tests MUST distinguish full graph validation from selective lookup. A
-validator walking everything does not demonstrate efficient selective
-resolution. Run the shared and binding suites from the repository root:
-
-```powershell
-python -B -m pytest workingdrafts\federation\tools workingdrafts\bindings\tools -q
-```
-
-The [source-selection example](tools/federation_resolution_examples.py)
-uses in-memory read functions. It demonstrates local shadow precedence,
-ordered source misses, and selection of one Resource origin for all Version
-reads. It does not introduce a federation wire API. The caller supplies
-already authorized sources with compatible model mappings.
-
-The same helper accepts enabled capabilities on the selected `Source`.
-It demonstrates both the consumer default and direct reads of a
-producer-resolved view, including failures that do not trigger a second
-catalog traversal.
+bindings.
 
 ## References
 

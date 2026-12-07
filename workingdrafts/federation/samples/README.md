@@ -86,16 +86,18 @@ Use the corresponding output paths on Linux. The readers distinguish
 metadata from document operations. A Git commit or OCI digest does not
 replace a Core Version ID. See the
 [File](../../bindings/file.md#motivation-and-example),
-[Git](../../bindings/git.md#conformance), and
-[OCI](../../bindings/oci.md#generate-and-read-a-layout) examples for full
-validation and selective reads.
+[Git](../../bindings/git.md#revision-and-object-selection), and
+[OCI](../../bindings/oci.md#6-native-read-operations) binding descriptions
+for the rules behind those reads.
 
 OCI publication is opt-in. Add
 `--push registry.example.org/team/catalog:example` to copy the generated
-descriptor graph to that destination. The
-[publication procedure](../../bindings/oci.md#publish-or-retry-an-oci-artifact)
-covers login, direct `oras cp`, retries, and digest-pinned retrieval. No
-Dockerfile or container-image tar wrapper is involved.
+descriptor graph to that destination. Authenticate separately with
+`oras login` or a compatible credential store. To copy or retry an
+existing layout, use [`oras cp`](https://oras.land/docs/commands/oras_cp/)
+with `--from-oci-layout`. To retrieve the published graph, select it by
+its root digest and use `--to-oci-layout`. No Dockerfile or
+container-image tar wrapper is involved.
 
 ### Example Source Format
 
