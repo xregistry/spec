@@ -7,6 +7,12 @@
   "name": "WoTIncrementalRegistryDocument",
   "type": "object",
   "properties": {
+    "wotversionprofile": {
+      "type": "string",
+      "enum": [
+        "incremental"
+      ]
+    },
     "thingdescriptiongroups": {
       "type": "map",
       "values": {

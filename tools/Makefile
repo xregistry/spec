@@ -1,5 +1,7 @@
 all: docker models
-	@git diff --name-status --exit-code -- ':(glob)**/schemas/**' > /dev/null 2>&1 || \
+	@untracked=$$(git ls-files --others --exclude-standard -- ':(glob)**/schemas/**') && \
+		test -z "$$untracked" && \
+		git diff --name-status --exit-code -- ':(glob)**/schemas/**' > /dev/null || \
 		( echo "schema files have been updated, make sure you commit them" ; \
 		  exit 1 )
 	@echo "All good!"

@@ -713,8 +713,8 @@ def generate_json_schema(model_definition, for_openapi=False, schema_id='') -> d
                 }
             }
         }
-        document_properties = schema["components"]["schemas"]["document"]["properties"]
         schema_definitions = schema["components"]["schemas"]
+        document_schema = schema_definitions["document"]
     else:
         reference_prefix = "#/definitions/"
         schema = {
@@ -723,9 +723,16 @@ def generate_json_schema(model_definition, for_openapi=False, schema_id='') -> d
             "properties": {},
             "definitions": {}
         }
-        document_properties = schema["properties"]
         schema_definitions = schema["definitions"]
+        document_schema = schema
 
+    registry_attributes = model_definition.get("attributes", {})
+    handle_attributes(document_schema, registry_attributes)
+    document_properties = document_schema["properties"]
+    for name, definition in registry_attributes.items():
+        if (name in document_properties and definition["type"] not in ("array", "map", "object")
+                and definition.get("strict") and "enum" in definition):
+            document_properties[name]["enum"] = copy.deepcopy(definition["enum"])
 
     for key, group in model_definition.get("groups", {}).items():
         if "plural" not in group: group["plural"] = key
@@ -1023,7 +1030,9 @@ def generate_json_structure(model_definition, schema_id='', schema_name='') -> d
         "createdat": {"type": "timestamp", "description": "Creation time"},
         "modifiedat": {"type": "timestamp", "description": "Modification time"}
     }
-    root_properties = {}
+    root_name = type_identifier(schema_name or "xRegistryDocument")
+    root_schema = object_schema(model_definition.get("attributes", {}), "Registry", root_name)
+    root_properties = root_schema["properties"]
     group_metadata = {}
     groups = model_definition.get("groups", {})
 
@@ -1188,10 +1197,8 @@ def generate_json_structure(model_definition, schema_id='', schema_name='') -> d
         "$schema": "https://json-structure.org/meta/extended/v0/#",
         "$id": schema_id or "https://xregistry.io/schemas/xregistry.struct.json",
         "$uses": ["JSONStructureAlternateNames"],
-        "name": type_identifier(schema_name or "xRegistryDocument"),
-        "type": "object",
-        "properties": root_properties,
-        "additionalProperties": False,
+        "name": root_name,
+        **root_schema,
         "definitions": definitions
     }
 
@@ -1234,7 +1241,8 @@ def generate_avro_schema(model_definition) -> dict:
         return False
 
     # Check if GenericRecord is needed in the entire model
-    generic_record_needed = False
+    registry_attributes = model_definition.get("attributes", {})
+    generic_record_needed = needs_generic_record(registry_attributes)
     for _, group in model_definition.get("groups", {}).items():
         if "attributes" in group and needs_generic_record(group["attributes"]):
             generic_record_needed = True
@@ -1462,6 +1470,9 @@ def generate_avro_schema(model_definition) -> dict:
         }
         document_properties.append(generic_record_field)
 
+    group_namespace = document_type["namespace"]
+    handle_attributes(document_type, registry_attributes, "Document")
+
     for key, group in model_definition.get("groups", {}).items():
         if "plural" not in group: group["plural"] = key
         groups_name = group["plural"]
@@ -1657,12 +1668,14 @@ def main():
     args = parser.parse_args()
 
     json_schema = None
-    model_definition = { "groups": {} }
+    model_definition = {"groups": {}, "attributes": {}}
     for input_file in args.input_files:
         with open(input_file, encoding='utf-8') as file:
             print(f"> {input_file} as '{args.type}'")
             input_definition = json.load(file)
             input_definition = resolve_imports(os.path.dirname(input_file), input_definition)
+            for name, definition in input_definition.get("attributes", {}).items():
+                model_definition["attributes"].setdefault(name, definition)
             if "groups" in input_definition:
                 for group_name, group_definition in input_definition["groups"].items():
                     # convert file.name to using OS separators

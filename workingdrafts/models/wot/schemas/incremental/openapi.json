@@ -4491,6 +4491,12 @@
       "document": {
         "type": "object",
         "properties": {
+          "wotversionprofile": {
+            "type": "string",
+            "enum": [
+              "incremental"
+            ]
+          },
           "thingdescriptiongroups": {
             "type": "object",
             "additionalProperties": {

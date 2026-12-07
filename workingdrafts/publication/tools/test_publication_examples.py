@@ -49,6 +49,13 @@ def test_checked_authored_bytes_and_context(publication):
     validate("channel", json.loads((SAMPLES / "channel.json").read_text(encoding="utf-8")))
 
 
+def test_channel_rejects_malformed_scope_uri():
+    channel = json.loads((SAMPLES / "channel.json").read_text(encoding="utf-8"))
+    channel["scope"] = "https://example.test/invalid scope"
+    with pytest.raises(jsonschema.ValidationError, match="is not a 'uri'"):
+        validate("channel", channel)
+
+
 @pytest.fixture
 def composed_publication(publication):
     context, objects = publication

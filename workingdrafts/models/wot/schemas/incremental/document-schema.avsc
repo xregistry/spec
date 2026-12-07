@@ -49,6 +49,10 @@
       "doc": "Internal field to define GenericRecord type for use in extension attributes"
     },
     {
+      "type": "string",
+      "name": "wotversionprofile"
+    },
+    {
       "name": "thingdescriptiongroups",
       "type": {
         "type": "map",

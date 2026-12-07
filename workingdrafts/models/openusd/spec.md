@@ -259,11 +259,18 @@ USD layer reference to another artifact, as defined by
 storage location. An asset resolver produces a retrievable path from it.
 
 The Registry's `assetidentifier` holds the Group-relative normalized
-identifier, not the assigned `usdassetid`. Normalization removes a leading
-`./` and preserves subpaths and package-relative selectors. For example,
+identifier, not the assigned `usdassetid`. For a layer-relative reference,
+anchor the path to the authoring layer in the Group's logical layout before
+expressing it relative to the Group. Use
+[OpenUSD's layer-relative path rules][OpenUSD layer anchor]; do not use
+the layer's retrieval URL or cache location as the Group namespace.
+Normalization removes a leading `./` and preserves subpaths and
+package-relative selectors. For example, from a layer at the Group root,
 `@./pump.usda@` yields `pump.usda`.
 `@textures/albedo.png@` yields `textures/albedo.png`. `@pkg.usdz[tex/a.png]@`
-yields `pkg.usdz[tex/a.png]`.
+yields `pkg.usdz[tex/a.png]`. The same `@./pump.usda@` yields
+`east/pump.usda` from `east/assembly.usda` and `west/pump.usda` from
+`west/assembly.usda`.
 
 #### 2.2.3. Schema Plugin
 
@@ -830,7 +837,8 @@ assignment MUST fail.
 **Bounded forward resolution.** A Consumer uses at most two distinct metadata
 locations within one selected Group and consistent Registry context:
 
-1. Normalize the authored identifier as specified in Section 2.2.2 and compute
+1. Derive the Group-relative identifier from the authored identifier and its
+   layer context under [Section 2.2.2](#222-asset-identifier), then compute
    `C`. Read the Resource's metadata at `C`, using the binding's metadata
    representation (for example HTTP `$details`), not an artifact acquisition
    inferred from the source string.
@@ -1073,6 +1081,7 @@ Operators SHOULD be aware of three domain-specific considerations:
 ---
 
 [OpenUSD]: https://openusd.org/release/index.html
+[OpenUSD layer anchor]: https://openusd.org/release/api/layer_utils_8h.html#a855f23ef600c8cbd45687743e1f165ab
 [OpenUSD plugins]: https://openusd.org/release/api/class_plug_registry.html
 [OpenUSD schemas]: https://openusd.org/release/api/_usd__page__generating_schemas.html
 [USDZ]: https://openusd.org/release/spec_usdz.html

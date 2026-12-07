@@ -7,6 +7,12 @@
   "name": "WoTRegistryDocument",
   "type": "object",
   "properties": {
+    "wotversionprofile": {
+      "type": "string",
+      "enum": [
+        "semver"
+      ]
+    },
     "thingdescriptiongroups": {
       "type": "map",
       "values": {

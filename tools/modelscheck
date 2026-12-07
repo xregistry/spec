@@ -35,11 +35,11 @@ docker run -qdti --name xrserver -p 8383:8080 $XRSERVER_IMAGE \
 while ! curl --silent --fail $XR_SERVER > /dev/null;do echo -n . && sleep .1;done
 echo ; echo
 
-# Validate all model.json files in the entire repo
-for fn in `find . -name \*model.json`; do
+# Validate standalone models and named model profiles.
+while IFS= read -r -d '' fn; do
     echo "# Model: $fn"
     echo "  # Verifying"
-    $XR model verify $fn
+    $XR model verify "$fn"
 
     # Look for anti-patterns in the model
     for pattern in "${badPatterns[@]}" ; do
@@ -50,14 +50,20 @@ for fn in `find . -name \*model.json`; do
     done
 
     echo "  # Loading"
-    $XR model update $fn
+    $XR model update "$fn"
 
-    dir=$(dirname $fn)
-    echo "  # Looking for samples (*.xreg.json) in: $dir"
-    for data in `find $dir -name \*xreg.json`; do
+    dir=$(dirname "$fn")
+    model_name=${fn##*/}
+    sample_pattern='*.xreg.json'
+    if [[ "$model_name" == model-*.json ]]; then
+        profile=${model_name#model-}
+        sample_pattern="*.xreg-${profile%.json}.json"
+    fi
+    echo "  # Looking for samples ($sample_pattern) in: $dir"
+    while IFS= read -r -d '' data; do
         echo "  # Sample: $data"
-        $XR update / -d @$data
-    done
+        $XR update / -d "@$data"
+    done < <(find "$dir" -type f -name "$sample_pattern" -print0)
 
     list=$($XR model group list | grep -v GROUP | sed "s/\/.*//g")
     list=$(echo $list)
@@ -71,5 +77,5 @@ for fn in `find . -name \*model.json`; do
     $XR update / --replace -d '{"modelsource":{}}'
 
 echo
-done
+done < <(find . -type f \( -name '*model.json' -o -name 'model-*.json' \) -print0)
 

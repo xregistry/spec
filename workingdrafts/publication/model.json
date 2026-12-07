@@ -31,7 +31,7 @@
                       "attributes": {
                         "binding": {"type": "string", "required": true},
                         "endpoint": {"type": "uri", "required": true},
-                        "parameters": {"type": "object"}
+                        "parameters": {"type": "map", "item": {"type": "string"}}
                       }
                     },
                     "version": {"type": "xid", "required": true}

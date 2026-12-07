@@ -1188,13 +1188,18 @@ It MUST retain the authored source bytes separately. The Descriptor Publisher
 MUST NOT reference an authored source Version whose bytes do not represent
 the resolved view.
 
-When the resolved view or its source closure changes, the Producer MUST create
-a new publication Version according to [Section 1.3](#13-versioning) and MUST
-NOT reuse an authored instance version for the changed view. The Descriptor
-Publisher MUST NOT change the resolved view at a previously published Version
-URL and MUST publish a new Descriptor Version that references the new
-publication Version. These rules apply to publication Versions referenced by
-this profile, not to all xRegistry Versions.
+The Producer MUST use a separate Thing Description Resource sequence for
+generated resolved views, distinct from the authored source sequence.
+When the resolved view or its source closure changes, the Producer MUST
+publish a new Version containing a generated TD with a fresh
+`version.instance` valid for the publication sequence's profile.
+The Registry assigns the new publication Version's
+`versionid` from that value under the
+[SemVer](#13-versioning) or [Incremental](#55-incremental-profile) rules.
+The Producer leaves the stored authored TD and its `version.instance`
+unchanged. The Descriptor Publisher MUST publish a new Descriptor Version
+that points to the exact new resolved TD Version. Bytes at previously
+published Version URLs remain unchanged.
 
 The entry's OPTIONAL `affordanceselector` is a plain JSON Pointer selecting a
 property, action or event in the referenced Version's resolved Document bytes,
@@ -1204,9 +1209,11 @@ Descriptor, TD or selector rather than substitute another description.
 
 A Consumer MAY retrieve the published resolved TD or reconstruct the same
 logical view from a complete pinned source closure and the applicable
-resolution rules. If the closure cannot establish that result, the Consumer
-MUST obtain the published view or report failure. It MUST NOT substitute live
-dependencies or a pointer into an unresolved source document.
+resolution rules. For a reconstructed view, the published Version's
+`versionid` supplies `version.instance`, not the source TD's version.
+If the closure cannot establish that result, the Consumer MUST obtain the
+published view or report failure. It MUST NOT substitute live dependencies
+or a pointer into an unresolved source document.
 [Section 5.4.4](#544-publication-closure) records unresolved closure mappings;
 the existing closure extension and schema alone do not establish that such
 reconstruction is possible.
@@ -1218,10 +1225,12 @@ The CloudEvents `type` identifies the payload contract, not the Registry
 Resource or TD Version; its revision is independent of `version.instance`,
 `version.model`, `versionid`, and the Descriptor Version.
 
-**Example (informative).** A site publishes a resolved TD for a pump to
-an authorized audience. The event's `describedby` selects a Descriptor
-Version for that audience. Its `thingdescription` entry uses this document
-URL:
+**Example (informative).** A site keeps the pump's authored TD at
+`version.instance: "2.0.0"`. It publishes the resolved view in a separate
+Resource sequence for an authorized audience. A changed dependency leads
+the site to generate a TD with `version.instance: "2.1.0"` in that
+sequence. The event's `describedby` selects the new Descriptor Version.
+Its `thingdescription` entry uses this document URL:
 
 ```text
 https://site.example/thingdescriptiongroups/shared/thingdescriptions/pump/versions/2.1.0

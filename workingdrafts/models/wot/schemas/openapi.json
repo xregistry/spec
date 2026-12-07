@@ -4446,6 +4446,12 @@
       "document": {
         "type": "object",
         "properties": {
+          "wotversionprofile": {
+            "type": "string",
+            "enum": [
+              "semver"
+            ]
+          },
           "thingdescriptiongroups": {
             "type": "object",
             "additionalProperties": {

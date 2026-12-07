@@ -39,6 +39,12 @@ metadata, not a series of write requests. Clients can omit `versionorigin`
 from a write: the Registry assigns it under the
 [versioning rules](../spec.md#13-versioning).
 
+The Core server check loads [registry.xreg.json](registry.xreg.json) with
+the SemVer model and
+[registry.xreg-incremental.json](registry.xreg-incremental.json) with the
+Incremental model. Each fixture supplies an authored TD and the matching
+Version ID for its profile.
+
 [publication-closure.json](publication-closure.json) separately illustrates the
 [proposed closure envelope](../../../publication/design/design.md#selection-and-acceptance).
 It is neither Registry content nor a complete snapshot.

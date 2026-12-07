@@ -2,6 +2,12 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://xregistry.io/workingdrafts/models/wot/schemas/document-schema.json",
   "properties": {
+    "wotversionprofile": {
+      "type": "string",
+      "enum": [
+        "semver"
+      ]
+    },
     "thingdescriptiongroups": {
       "type": "object",
       "additionalProperties": {

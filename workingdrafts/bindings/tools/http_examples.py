@@ -10,6 +10,8 @@ from workingdrafts.federation.tools.federation_examples import (
     FederationError, resource_type, select_label, validate_profile, validate_xid,
 )
 
+CORE_NOT_FOUND = "https://github.com/xregistry/spec/blob/main/core/spec.md#not_found"
+
 
 def _require(condition, message, code="invalid_package"):
     if not condition:
@@ -216,14 +218,17 @@ def interpret_transcript(
         if status >= 400:
             detail = response.get("json", {})
             core_error = detail.get("type", "") if isinstance(detail, dict) else ""
-            if core_error.rsplit("#", 1)[-1] in ("not_available", "api_not_found"):
+            error_name = core_error.rsplit("#", 1)[-1] if isinstance(core_error, str) else ""
+            if error_name in ("not_available", "api_not_found"):
                 code = "unsupported_operation"
-            elif core_error.rsplit("#", 1)[-1] == "unsupported_specversion":
+            elif error_name == "unsupported_specversion":
                 code = "unsupported_version"
             elif was_page:
                 code = "inconsistent_snapshot"
+            elif status == 404 and core_error == CORE_NOT_FOUND:
+                code = "not_found"
             else:
-                code = "not_found" if status == 404 else "unavailable"
+                code = "unavailable"
             raise FederationError(code, f"HTTP {status}: {core_error}")
         body, encoded = _body(response)
         total_bytes += len(encoded)

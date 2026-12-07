@@ -128,6 +128,24 @@ class TestGeneratedSchemas:
         assert data == checked
         self.assert_valid_schema(data, schema_type)
 
+    @pytest.mark.parametrize("profile", ["semver", "incremental"])
+    @pytest.mark.parametrize(
+        "filename", ["document-schema.json", "document-schema.struct.json", "openapi.json"],
+    )
+    def test_generated_wot_schemas_reject_the_other_version_profile(
+        self, tools_dir, filename, profile
+    ):
+        schema_dir = tools_dir.parent / "workingdrafts" / "models" / "wot" / "schemas"
+        if profile == "incremental":
+            schema_dir /= "incremental"
+        schema = json.loads((schema_dir / filename).read_text(encoding="utf-8"))
+        if filename == "openapi.json":
+            schema = schema["components"]["schemas"]["document"]
+        validator = jsonschema.Draft7Validator(schema["properties"]["wotversionprofile"])
+        other = "incremental" if profile == "semver" else "semver"
+        assert validator.is_valid(profile)
+        assert not validator.is_valid(other)
+
     def test_registry_model_avro_schema_valid(self, tools_dir, tmp_path):
         model = tools_dir.parent / 'workingdrafts' / 'models' / 'registry' / 'model.json'
         data = self.generate_schema([model], 'avro-schema', tools_dir, tmp_path)

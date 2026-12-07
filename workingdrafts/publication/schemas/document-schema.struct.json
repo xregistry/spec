@@ -203,9 +203,10 @@
                             "type": "uri"
                           },
                           "parameters": {
-                            "type": "object",
-                            "properties": {},
-                            "additionalProperties": false
+                            "type": "map",
+                            "values": {
+                              "type": "string"
+                            }
                           }
                         },
                         "additionalProperties": false,

@@ -341,6 +341,26 @@ def test_http_failed_transcripts_keep_specific_error_and_real_trace(name, code):
     ]
 
 
+@pytest.mark.parametrize("detail,code", [
+    ({}, "unavailable"),
+    ({"type": "https://github.com/xregistry/spec/blob/main/core/spec.md#not_found"}, "not_found"),
+])
+def test_http_404_requires_core_absence_evidence(detail, code):
+    endpoint = MAPPING["endpoint"]
+    response = {"status": 404}
+    if detail:
+        response["json"] = detail
+    with pytest.raises(FederationError) as error:
+        interpret_transcript({
+            "endpoint": endpoint,
+            "exchanges": [{
+                "request": {"url": endpoint + "documents/main/assets/item$details"},
+                "response": response,
+            }],
+        })
+    assert error.value.code == code
+
+
 def test_http_no_filter_catalog_resolves_metadata_without_document_download():
     case = TRANSCRIPTS["no-filter-catalog"]
     result = interpret_transcript(case)
