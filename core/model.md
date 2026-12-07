@@ -391,8 +391,9 @@ The following describes the attributes of the Registry model:
   be populated by the server (e.g. it has a default value defined) the client
   MAY omit it.
 - A `true` value also implies that this attribute MUST be serialized in any
-  response from the server - with the exception of the optimizations
-  specified for [document view](./spec.md#registry-model).
+  response from the server, except for the omissions specified for
+  [document view](./spec.md#doc-flag) and for complex top-level attributes in
+  [raw HTTP document responses](./http.md#serializing-resource-domain-specific-documents).
 - When not specified the default value MUST be `false`.
 - When the attribute name is `*` then `required` MUST NOT be set to `true`.
 - When a default value (`attributes.<STRING>.default`) is defined, then this
