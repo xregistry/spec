@@ -623,7 +623,7 @@ For easy reference, the JSON serialization of a Registry adheres to this form:
 
             "defaultversionid": "<STRING>",
             "defaultversionurl": "<URL>",
-            "defaultversionsticky": <BOOLEAN> ?    # Default=false
+            "defaultversionsticky": <BOOLEAN>      # Default=false
           }, ?
 
           "versions": {                            # Only if inlined
@@ -2990,7 +2990,7 @@ The serialization of the Meta entity MUST adhere to this form:
 
   "defaultversionid": "<STRING>",
   "defaultversionurl": "<URL>",
-  "defaultversionsticky": <BOOLEAN> ?
+  "defaultversionsticky": <BOOLEAN>
 }
 ```
 
