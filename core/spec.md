@@ -623,7 +623,7 @@ For easy reference, the JSON serialization of a Registry adheres to this form:
 
             "defaultversionid": "<STRING>",
             "defaultversionurl": "<URL>",
-            "defaultversionsticky": <BOOLEAN> ?    # Default=false
+            "defaultversionsticky": <BOOLEAN>      # Default=false
           }, ?
 
           "versions": {                            # Only if inlined
@@ -2990,7 +2990,7 @@ The serialization of the Meta entity MUST adhere to this form:
 
   "defaultversionid": "<STRING>",
   "defaultversionurl": "<URL>",
-  "defaultversionsticky": <BOOLEAN> ?
+  "defaultversionsticky": <BOOLEAN>
 }
 ```
 
@@ -3942,8 +3942,9 @@ POST http://targetRegistry.com/
 The `doc` flag MAY be used to indicate that the response MUST use "document
 view" when serializing entities and MUST be modified to do the following:
 - MUST remove the default Version attributes from a Resource's serialization.
-- MUST remove the Version `formatvalidated` and `compatibilityvalidated`
-  attributes from Version serializations.
+- MUST remove `formatvalidated`, `formatvalidatedreason`,
+  `compatibilityvalidated` and `compatibilityvalidatedreason` from Version
+  serializations.
 - MUST remove the `shortself` attribute from all entity serializations.
 - When a Resource (source) uses the `xref` feature, the target Resource's
   attributes MUST be excluded from the source's serialization.
@@ -4014,8 +4015,8 @@ document view MUST adhere to the following:
     "deprecated": { ... }, ?
 
     "defaultversionid": "<STRING>",
-    "defaultversionurl": "<URL>"
-    "defaultversionsticky": <BOOLEAN> ?
+    "defaultversionurl": "<URL>",
+    "defaultversionsticky": <BOOLEAN>
   }
 }
 ```
