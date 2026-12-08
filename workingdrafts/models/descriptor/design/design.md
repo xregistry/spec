@@ -47,9 +47,10 @@ server can publish the same portable properties without Core metadata.
 
 Core properties describe the Registry entity, not extra interpretation
 inputs. Epochs, lineage and default-Version selection retain Core semantics.
-`entityid` uses `matchversions` for retained-Version comparison, while
-publication policy prevents historical reassignment after deletion or
-simultaneous updates.
+The Registry applies Core `matchversions` to `entityid`. The Publisher
+checks exact identity across retained Versions before publication.
+The publication rule against reassigning a Resource URL also covers
+deletion and updates to all retained Versions.
 
 ## 4. Identifiers from other systems
 
@@ -89,11 +90,10 @@ grant access to its links or establish that their contents are unchanged.
 
 ## 7. Ownership and limits
 
-CloudEvents owns the common selection and failure rules, property
-definitions and applicable profile JSON Schemas.
-Profiles define source/subject interpretation,
-schema precedence and native metadata conveyance. This draft owns native
-Registry storage, Core writes and publication stability.
+The CloudEvents Descriptor Reference extension defines `describedby`, the
+portable document, and its `endpoint` and `message` properties. The profiles
+define their own properties, interpretation rules and JSON Schemas.
+This draft defines Registry storage, Core writes and publication stability.
 
 The [OpenUSD working draft](../../openusd/spec.md) provisions artifact
 representations; the [CloudEvents OpenUSD profile] defines its portable

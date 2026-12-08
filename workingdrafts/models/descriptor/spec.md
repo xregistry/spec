@@ -8,7 +8,7 @@
 <!-- words: usdasset usdassetgroups usdassets opcua standalone -->
 <!-- words: opcuapublisherid opcuadatasetwriterid opcuadatasetwritername -->
 <!-- words: UInt16 affordanceselector processData thingmodel -->
-<!-- words: descriptorurl ETags OpenUSD -->
+<!-- words: documenturl ETags OpenUSD -->
 <!-- words: ECLASS IEC namespace opc ua -->
 
 ## Abstract
@@ -17,8 +17,9 @@ This specification defines a Descriptor Registry extension to the xRegistry
 document format and API [specification][Core]. It exposes portable
 Descriptor fields as native Resource Version metadata. The CloudEvents
 [Descriptor Reference extension][Descriptor format] defines the portable
-Descriptor document and `endpoint` property. The [WoT profile],
-[OPC UA profile] and [OpenUSD profile] define their own properties.
+Descriptor document and its `endpoint` and `message` properties. The
+[WoT profile], [OPC UA profile] and [OpenUSD profile] define their own
+properties.
 xRegistry adds Registry identity, writes, publication and Version management.
 
 ## Table of Contents
@@ -51,19 +52,17 @@ messages. A property can link to a representation or carry information
 directly. The extension that defines the property specifies its value
 and any selection rules.
 
-The portable representation is defined by CloudEvents and can be served
-without xRegistry. This domain maps those fields directly to native Version
-metadata. An ordinary GET returns them together with Core bookkeeping;
-there is no translation adapter or separate portable view.
+The CloudEvents Descriptor Reference extension defines the portable
+document, which a server can expose without xRegistry. A Descriptor Registry
+returns the portable properties alongside Core metadata in one JSON object.
 
-An Actor description identifies a participant independently of its
-conversation roles. Publisher, Producer and Consumer denote responsibilities
-that a participant can combine. A Processing Descriptor supplies shared
-interpretation inputs. It does not describe an observed execution: a
-property or endpoint description establishes neither message delivery nor
-successful processing.
+An actor description identifies a participant independently of the roles the
+participant takes in a conversation. One participant can publish Descriptors,
+produce CloudEvents and consume them. A Processing Descriptor supplies
+shared interpretation inputs. A description does not prove message delivery
+or successful processing.
 
-CloudEvents owns the common `describedby` contract and failure boundary.
+CloudEvents defines the `describedby` contract and Descriptor document.
 Applicable profiles own property definitions, `source` and `subject`
 interpretation, schema selection and native metadata conveyance. This
 domain owns their native storage and Core operation semantics.
@@ -76,17 +75,18 @@ described in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
 
 | Term | Meaning |
 | --- | --- |
-| Descriptor | A metadata-only `descriptor` Resource. Its default Version fields appear at the Resource URL. |
+| Descriptor document | The JSON object defined by the [CloudEvents Descriptor Reference extension][Descriptor format]. |
+| Descriptor Resource | A metadata-only `descriptor` Resource. Its default Version fields appear at its Resource URL. Unless qualified, “Descriptor” in Registry operations means a Descriptor Resource. |
 | Publisher | A client that stores and publishes Descriptors and makes their REQUIRED representations available. |
+| Producer | A participant that emits CloudEvents. |
 | Consumer | A client that retrieves a Descriptor or uses its properties. |
-| Processing Descriptor | A Descriptor selected by a message binding to supply processing inputs. |
-| Publication profile | The rules that Producers and Consumers use for an event stream, as defined by the applicable CloudEvents extension. They select named objects in Descriptor properties and can declare that `source` identifies the described entity. |
+| Processing Descriptor | The Descriptor document that supplies inputs for interpreting an event. When the Descriptor Reference extension is used, the event's `describedby` identifies that document. |
+| Publication profile | The rules Producers and Consumers use for an event stream. These include rules defined by the applicable CloudEvents extensions and any choices agreed for the stream. They can select named objects in Descriptor properties or enable `source` matching under [Section 4.4](#44-entityid-and-entitytype-attributes). |
 
 In pseudo-JSON, `?` denotes an OPTIONAL attribute, `*` permits zero or more
 map entries, and `+` denotes one or more array items. Ellipses denote
-omissions. Concrete `json` examples are valid JSON. Core's extension
-support, omission, validation and resource limits
-apply to metadata writes.
+omissions. Concrete `json` examples are valid JSON. Core's
+[HTTP write rules][HTTP processing] apply to metadata writes.
 
 ## 3. Descriptor Registry Model
 
@@ -131,19 +131,17 @@ The Resource includes its default Version's portable fields.
 }
 ```
 
-`hasdocument` is `false`. Ordinary Resource or Version retrieval returns
-metadata without `$details`. The Core document attributes `descriptor`,
-`descriptorurl` and `descriptorbase64` are not defined for this Resource.
-
-Generated schemas describe the native structure. They do not replace
-validation against the applicable portable property definitions.
+The model sets Core's [`hasdocument` aspect][Core hasdocument] to `false`.
+Ordinary Resource or Version retrieval returns metadata without requiring
+`$details`. Core does not define a `documenturl` or domain-specific document
+attributes for this Resource type.
 
 ## 4. Descriptor Registry
 
 Groups, Resources, Versions and operations inherit their behavior from
 [Core][Core]. Implementations MAY define Core-compatible metadata extensions.
-Core-only properties describe the Registry entity. Consumers MUST NOT use them to
-replace REQUIRED profile inputs.
+Core-only properties describe the Registry entity. Consumers MUST NOT use
+them to replace REQUIRED profile inputs.
 
 ### 4.1. Descriptor Groups
 
@@ -152,19 +150,23 @@ Every Descriptor Resource MUST reside in a Descriptor Group.
 
 Group organization is application-defined. Names such as `devices`,
 `actors` and `streams` do not establish classifications. Consumers MUST NOT
-infer entry semantics, participant identity or permissions from Group or
+infer property semantics, participant identity or permissions from Group or
 Resource names.
 
 ### 4.2. Descriptor Resources
 
 The Resource Type is `descriptor`, with collection name `descriptors`.
-It permits unlimited Versions (`maxversions: 0`) and client-specified
-Version IDs (`setversionid: true`).
+The model sets [`maxversions`][Core maxversions] to `0`, which declares no
+numerical limit and does not guarantee retention. With
+[`setversionid`][Core setversionid] set to `true`, a client MAY supply
+`versionid` when creating a Version.
 
-`descriptorid` and `versionid` are Core IDs. Core validates their supplied
-values and determines the addressed Version. A Resource URL selects its
-default Version. Consumers
-requiring a fixed interpretation SHOULD select a specific Version URL.
+The Registry applies Core's [identifier rules][Core ID] to `descriptorid`
+and `versionid`. A Resource URL selects the Resource's [default Version][Core
+default Version]. Consumers requiring a fixed interpretation SHOULD use a
+specific Version URL. A Producer MUST use a fixed Descriptor Version URL
+when the event's `describedby` points to a Descriptor that supplies stream
+metadata under the [OPC UA profile].
 
 ### 4.3. Descriptor Properties
 
@@ -176,7 +178,8 @@ and other Registry metadata. The CloudEvents
 
 | Property | Value |
 | --- | --- |
-| `endpoint` | A string containing the absolute HTTP(S) URL of xRegistry Endpoint Group metadata. |
+| `endpoint` | A string containing the absolute, fragment-free HTTP(S) URL of xRegistry Endpoint Group metadata. |
+| `message` | A string containing the absolute, fragment-free HTTP(S) URL of an xRegistry Message Definition for the CloudEvent. |
 | `opcua` | One object. |
 | `thingdescription`, `thingmodel`, `usdasset` | An object whose members are named objects. |
 
@@ -188,38 +191,60 @@ objects.
 
 Root extension attribute names MUST satisfy Core's [attribute and extension
 rules][Core extensions] and MUST NOT collide with Registry attributes.
-Core's rules for values under `any` still apply. A Registry can declare a
-concrete type for a property when needed for Core operations, without
-changing the shape defined by its extension. These Registry constraints
+Core's [rules for values under `any`][Core attributes] apply. A Registry
+can declare a concrete type for a property when needed for Core operations
+without changing the shape defined by its extension. These constraints
 do not apply to a standalone CloudEvents Descriptor.
 
 ### 4.4. `entityid` and `entitytype` Attributes
 
-`entityid` is OPTIONAL and identifies the described entity, independently
-of Core `descriptorid`. Its value MUST be a nonempty RFC 3986 URI with a
-scheme and no fragment. Comparison MUST be exact, without normalization.
-URNs are permitted. The model declares scalar `entityid` with
-`matchversions: true`; its presence and value MUST agree across retained
-Versions.
+The Version's OPTIONAL `entityid` identifies the described entity, not the
+Descriptor Resource. Its value MUST be a nonempty absolute [RFC 3986] URI
+without a fragment. URNs are permitted. The Registry applies Core's
+[`matchversions` check][Core matchversions] to the Version's `entityid`.
+Before publication, the Publisher MUST verify that `entityid` is absent
+from every retained Version of the Resource or is present with the same
+decoded string in each. Do not normalize the string.
 
-When a CloudEvents publication profile explicitly declares that `source`
-identifies the described entity, the event's `source` MUST match the
-`entityid` in that entity's description exactly, without normalization.
-The event's `describedby`, not `source`, selects the description used for
-the event. This profile rule does not change Core behavior or require the
-Processing Descriptor to carry `entityid`.
+When a publication profile explicitly declares that `source`
+identifies the described entity, the profile MUST identify which
+Descriptor supplies the `entityid` for the comparison. This can be the
+Descriptor selected by `describedby` or a separate Descriptor. The event's
+`source` MUST match the designated Descriptor's `entityid` exactly. The
+Producer and Consumer compare the decoded strings without normalization.
+The event's `describedby` identifies the Processing Descriptor independently
+of this comparison.
 
-`entitytype` is OPTIONAL xRegistry metadata describing the entity's type
-under an applicable vocabulary. It requires a non-null `entityid` and a
-URI with a scheme. A fragment MAY identify an ontology class. Its comparison
-MUST be exact. It does not select a property.
+When checking the match, the Consumer MUST distinguish these outcomes:
+
+| Condition | Result |
+| --- | --- |
+| The Consumer cannot retrieve the designated Descriptor. | Report that the comparison Descriptor is unavailable. |
+| The Descriptor document or its `entityid` is invalid. | Report which Descriptor input is invalid. |
+| The Consumer retrieves a valid Descriptor document, but `entityid` is absent. | Report that `entityid` is missing. |
+| The CloudEvent's `source` is invalid. | Report that `source` is invalid. |
+| Both inputs are valid but the decoded values differ. | Report a mismatch. |
+| Both inputs are valid and the decoded values are identical. | The comparison succeeds. |
+
+Only the last outcome is a match. The Consumer MUST NOT report a match
+unless it has validated both inputs and compared their decoded values.
+For an otherwise valid event, the publication profile determines whether
+the Consumer continues processing after a failed comparison.
+
+The Version's OPTIONAL `entitytype` describes the entity's type under an
+applicable vocabulary. If `entitytype` is present, the same Version MUST
+have a non-null `entityid`. `entitytype` MUST be a URI with a scheme. A
+fragment MAY identify an ontology class. Publishers and Consumers MUST
+compare the complete decoded string, including any fragment, without
+normalization. `entitytype` does not select a Descriptor property.
 
 Examples of entity identity include `https://assets.example/devices/pump7`
 and `urn:example:asset:pump7`. Type examples include
 `https://models.example/ontologies/devices.owl#Device` and
 `https://models.example/classes/software-actor`.
 
-Changing or adding an entity association requires a new Descriptor Resource.
+To change or add an entity association, the Publisher MUST use a new
+Descriptor Resource.
 The Publisher MUST NOT repurpose a published Resource URL for another
 entity, including after deletion. Updating the sole Version or every
 retained Version together does not bypass this history rule.
@@ -229,7 +254,7 @@ retained Version together does not bypass this history rule.
 `identifiers` is OPTIONAL xRegistry metadata that lists identifiers other
 systems assign to the entity named by `entityid`, such as a serial number,
 a site asset tag or a device ID issued by a provisioning service. It
-requires a non-null `entityid`.
+requires a non-null `entityid` in the same Version.
 
 When present, `identifiers` MUST be a non-empty array. Each item MUST be an
 object with exactly these two members:
@@ -239,10 +264,11 @@ object with exactly these two members:
 | `scheme` | REQUIRED. An absolute URI that names the system or namespace that assigns `value` and defines its scope. |
 | `value` | REQUIRED. The non-empty identifier assigned under `scheme`, as a string even when it contains only digits. |
 
-Two items match only if both `scheme` and `value` match exactly.
-Publishers and Consumers MUST NOT normalize either string, including by
-changing case or percent-encoding. An array MUST NOT contain two matching
-items.
+Two items match only if their respective decoded `scheme` and `value`
+strings match exactly. Publishers and Consumers MUST NOT normalize either
+string, including by changing case or percent-encoding. Different JSON
+escape spellings of the same decoded value do not make two items distinct.
+An array MUST NOT contain two matching items.
 
 Each item MUST identify the described entity itself. A class or dictionary
 entry that can apply to many entities, such as an ECLASS or IEC Common Data
@@ -257,10 +283,10 @@ Version (see [Section 5.3](#53-publication-and-identity-stability)).
 
 ### 4.6. Core Property Semantics
 
-Core `epoch`, `createdat`, `modifiedat`, `ancestorid`, `self`, `xid`,
-default-Version selection and other bookkeeping describe the Registry
-entity. They follow Core unchanged and MAY accompany the portable fields.
-An ordinary Version response needs no conversion to expose those fields.
+The Registry applies the [Core Version rules][Core Version] to
+`epoch`, `createdat`, `modifiedat`, `ancestorid`, `self`, and `xid`.
+It serializes these fields together with the Descriptor properties under
+Core's metadata view rules.
 
 Core `matchversions` compares retained Versions; it does not preserve deleted
 history or implement publication retention. Epochs and ETags have different
@@ -270,7 +296,7 @@ roles: a Registry epoch does not validate remotely referenced content.
 
 ### 5.1. Ordinary Retrieval
 
-A Consumer requests the selected Descriptor URL unchanged:
+A Consumer requests the selected Descriptor URL unchanged. For example:
 
 ```http
 GET /descriptorgroups/streams/descriptors/pump7-telemetry/versions/1 HTTP/1.1
@@ -278,16 +304,17 @@ Host: registry.example
 Accept: application/json
 ```
 
-The response contains one native metadata object as `application/json`.
-The Consumer MUST check status, media type and shape, then apply the
-profiles needed for its operation. Consumers use linked URLs as supplied,
-subject to retrieval policy. This domain defines no bundled representation
-or bundle negotiation.
+On success, the Registry returns one metadata object as `application/json`,
+as shown in [Section 6](#6-examples). Before applying the publication
+profile, the Consumer MUST check the response as described in
+[Section 7](#7-validation-and-failure-handling). Consumers use linked URLs
+as supplied, subject to retrieval policy. This domain defines no bundled
+representation or bundle negotiation.
 
 For catalog discovery on a server that supports the [HTTP `filter`
-flag][HTTP filter], the following requests search the `devices` Group in
-the [sample](samples/descriptor.json) by `entityid`, by asset `url`, and
-by an identifier from another system, respectively.
+flag][HTTP filter], the following requests search the `devices` Group by the
+Descriptor Version's `entityid`, an asset reference's `url`, and an item in
+the Descriptor Version's `identifiers` array, respectively.
 
 ```http
 GET /descriptorgroups/devices/descriptors?filter=entityid=urn%3Aexample%3Aasset%3Apump7 HTTP/1.1
@@ -302,38 +329,42 @@ Accept: application/json
 ```
 
 ```http
-GET /descriptorgroups/devices/descriptors?filter=identifiers[*].value=PUMP-007 HTTP/1.1
+GET /descriptorgroups/devices/descriptors?filter=identifiers%5B*%5D.value=PUMP-007 HTTP/1.1
 Host: registry.example
 Accept: application/json
 ```
 
 These queries filter the default Version fields exposed in Resource metadata,
-not the `/meta` entity or all retained Versions. With the sample's Version `1`
-as the default, all three responses include the `pump7` Descriptor. The URL
-filter matches `usdasset.geometry.url`. The `*` in `usdasset.*.url` searches
+not the Meta entity at `/meta` or all retained Versions. With `1` as the
+default Version of the `pump7` Descriptor Resource, all three requests
+select that Resource. The URL filter matches `usdasset.geometry.url`.
+The `*` in `usdasset.*.url` searches
 across asset names, and `[*]` matches any array item. The responses contain
 matching Descriptors, not the matched assets or identifier items.
 
-Core filters compare strings, URIs and URLs without regard to case and support
-`*` wildcards in filter values. For a literal `*` in a value, escape it as `\*`
-before URL encoding (`%5C%2A` in the request). Compare each returned
-`entityid`, asset `url`, or identifier pair to the sought value exactly,
-without normalization. Filters combined with AND apply to the whole
-Descriptor, so `identifiers[*].scheme` and `identifiers[*].value` can match
-different items. Before using a result, verify that both strings match in
-one returned item. No lookup establishes uniqueness, so do not select the
+The Core [`filter` flag][Core filter] compares strings, URIs and URLs
+without regard to case. For equality and inequality filters, escape a
+literal `*` as `\*` before URL encoding (`%5C%2A` in the request). The
+Consumer MUST verify the decoded `entityid`, asset `url`, or identifier
+pair exactly, without normalization. Filters combined with AND apply to the
+whole Descriptor Resource, so `identifiers[*].scheme` and
+`identifiers[*].value` can match different items. Before using a result,
+the Consumer MUST verify that both strings match in one returned item.
+No lookup establishes uniqueness, so do not select the
 first result.
 A linked URL is a retrieval location, not an entity identifier.
 
-To search retained Versions of a known Descriptor, apply the filter to its
-`versionsurl`. To check a specific Version, use that Version's URL and
-verify the value there. Neither lookup replaces the event's `describedby`.
+To search retained Versions, apply the filter to the Descriptor Resource's
+`versionsurl`. To check a known Version, retrieve that Version and compare
+the corresponding field in the Version metadata. Catalog lookups do not
+replace the event's `describedby`.
 
 ### 5.2. Writes and Null Values
 
-Publishers use ordinary Core metadata operations to create or update a
-Descriptor. This separate example stores a scalar defined by a deployment
-extension:
+Publishers use Core metadata operations to create or update a Descriptor.
+For an existing, unpublished Version, the following `PUT` replaces the
+Version's mutable metadata with the supplied deployment attribute `age`,
+subject to Core rules for omitted fields:
 
 ```http
 PUT /descriptorgroups/devices/descriptors/pump8/versions/1 HTTP/1.1
@@ -347,13 +378,14 @@ Content-Type: application/json
 }
 ```
 
-Core validates IDs and types and applies
-[HTTP metadata write semantics][HTTP processing]. PUT and POST replace
-specified entities; PATCH updates explicitly supplied attributes. A supplied
-complex attribute replaces its previous value under Core's rules; PATCH does
-not recursively merge its members. At the root, `null` follows Core deletion
-or reset semantics. The applicable extension defines the meaning and validity
-of nested values. Core write semantics do not apply to standalone Descriptors.
+The Registry validates the request under [Core HTTP write rules][HTTP
+processing]. A `POST` to a Descriptor Resource creates a Version. On `PATCH`
+to a single Resource or Version, the Registry leaves omitted mutable
+attributes unchanged, except where other Core rules apply. An explicit
+`null` requests deletion, subject to Core's attribute rules. The Registry
+replaces a supplied non-collection complex attribute as a whole; it does
+not merge individual members. The extension defines the meaning and
+validity of nested values.
 
 ### 5.3. Publication and Identity Stability
 
@@ -363,10 +395,9 @@ require a new Version. Making a description available to catalog readers
 counts as publication for use, independently of whether an event has
 carried its URL.
 
-Publisher permissions and retained history enforce the no-reassignment
-rule in [Section 4.4](#44-entityid-and-entitytype-attributes), including cases
-that retained-Version comparison cannot detect. Core bookkeeping retains
-its Core behavior.
+The Publisher MUST NOT reassign the published Resource URL, even after the
+Registry prunes its Versions; see
+[Section 4.4](#44-entityid-and-entitytype-attributes).
 
 Publishers MUST keep REQUIRED linked representations stable and available
 for the intended processing and replay period. A Version URL does not
@@ -374,28 +405,29 @@ independently guarantee retention, byte integrity or authorization.
 
 A Resource URL can select a new default Version. Consumers SHOULD bound
 cache freshness when using that alias. If a selected historical Version is
-unavailable, Consumers MUST report the missing input and MUST NOT silently
-substitute the current Version.
+unavailable, Consumers MUST report that the Version could not be retrieved
+and MUST NOT substitute the current Version.
 
 ### 5.4. Publication Within and Across Registries
 
 Core root publication can include Descriptors and linked resources in one
 request when the Registry supports the relevant Group types and operation.
-The [sample](samples/descriptor.json) contains ordinary Core create/update
-inputs. Atomic write processing does not prove that external URLs
-resolve or satisfy their declared profiles.
+An atomic Registry write does not establish that external URLs resolve or
+that their targets satisfy the applicable profiles.
 
 Across Registries, the Publisher MUST make REQUIRED representations
-available and verify them before publishing the Descriptor for use.
-A failed prerequisite stops publication for use. This domain adds no
-cross-registry transaction or runtime admission service.
+available and verify them before publishing the Descriptor for use. If the
+Publisher cannot verify a REQUIRED representation, the Publisher MUST NOT
+publish the Descriptor for use. This domain defines no cross-Registry
+transaction.
 
 ## 6. Examples
 
 The response to the Version GET in [Section 5.1](#51-ordinary-retrieval)
 includes the following properties. Other Core metadata is omitted for
-brevity. The CloudEvents publication profile selects the `pump7` Thing
-Description and reads the inline writer identity.
+brevity. No Thing Description name is configured for this example. The WoT
+Consumer uses the sole `thingdescription` object, `pump7`. The `opcua`
+object supplies the publisher and writer identities.
 
 ```json
 {
@@ -416,28 +448,38 @@ Description and reads the inline writer identity.
 }
 ```
 
-The [sample](samples/descriptor.json) is a Core write input. It contains the
-same telemetry properties and separate descriptions for an asset and an actor.
-
 ## 7. Validation and Failure Handling
 
-Before publication for use, Publishers MUST validate native metadata and
-check conformance to the applicable profiles, including any profile JSON
-Schemas and REQUIRED dependencies. Core model validation alone does not
-establish all profile requirements.
+Before publishing, the Publisher MUST validate the Version metadata,
+including the identity rules in Sections [4.4](#44-entityid-and-entitytype-attributes)
+and [4.5](#45-identifiers-attribute). The Publisher MUST check the Descriptor
+properties against applicable profile rules and JSON Schemas and verify
+REQUIRED linked representations. These publication checks do not add
+Registry write errors.
 
-Consumers MUST validate the applicable portable properties before
-interpretation. Consumers MUST report invalid or unavailable REQUIRED
-inputs and MUST NOT report successful interpretation in that case.
+The Registry applies no updates when a write fails, as specified by the
+[Core HTTP write rules][HTTP processing]. The Registry reports a malformed
+value for a mutable attribute under those rules as
+[`invalid_attribute`][Core invalid attribute], and a violation of the
+model's `matchversions` rule as
+[`mismatched_version_attribute`][Core mismatched version]. Registry errors
+are distinct from Consumer interpretation results.
 
-Core HTTP errors, conditional writes and extension handling retain their
-Core definitions. The generic model permits extension properties under `*`
-without enforcing their profile semantics. This domain adds no
-Core error codes, attribute types or profile-specific selection rules.
+When an event uses a Processing Descriptor, the Consumer MUST check the
+retrieval status, media type and Descriptor document shape, then validate
+the properties and linked representations needed by the applicable
+profiles. The Consumer
+MUST report an unsuccessful retrieval separately from a retrieved but
+invalid response. The Consumer MUST also distinguish an unavailable
+REQUIRED linked input from one that is present but invalid. In either
+case, the Consumer MUST NOT report successful interpretation. The
+separate opt-in `source` comparison uses the outcomes in
+[Section 4.4](#44-entityid-and-entitytype-attributes).
 
 ## 8. Security
 
-Deployments authenticate and authorize Registry operations under Core.
+Deployments define authentication and authorization policy for Registry
+operations; Core does not define that policy.
 Access to a Descriptor does not grant access to linked documents or
 permission to invoke an operation. Entity identity and property names
 do not establish authenticated origin or ownership.
@@ -446,16 +488,29 @@ Linked URLs and profile values are untrusted input. Before retrieving or
 using a linked representation, Consumers MUST apply caller-specific
 authorization, outbound request and content-validation policies.
 
-Access controls MUST account for the entire response, including inline
-properties and Core metadata. Documents and metadata can disclose participant
-identities, network locations and operational information. Observations
+When authorizing a Descriptor read, the Registry MUST account for the
+complete response, including inline properties and Core metadata. Documents
+and metadata can disclose participant identities, network locations and
+operational information. Observations
 and provenance retain their own evidence and disclosure rules; publishing
 a description does not establish execution evidence.
 
 [Core]: ../../../core/spec.md
 [Core extensions]: ../../../core/spec.md#extensions
+[Core attributes]: ../../../core/spec.md#attributes
+[Core hasdocument]: ../../../core/model.md#groupsstringresourcesstringhasdocument
+[Core maxversions]: ../../../core/model.md#groupsstringresourcesstringmaxversions
+[Core setversionid]: ../../../core/model.md#groupsstringresourcesstringsetversionid
+[Core ID]: ../../../core/spec.md#singularid-id-attribute
+[Core default Version]: ../../../core/spec.md#default-version-of-a-resource
+[Core matchversions]: ../../../core/model.md#attributesstringmatchversions
+[Core Version]: ../../../core/spec.md#version-entity
+[Core filter]: ../../../core/spec.md#filter-flag
+[Core invalid attribute]: ../../../core/spec.md#invalid_attribute
+[Core mismatched version]: ../../../core/spec.md#mismatched_version_attribute
 [HTTP filter]: ../../../core/http.md#filter-flag
 [HTTP processing]: ../../../core/http.md#creating-or-updating-entities
+[RFC 3986]: https://www.rfc-editor.org/rfc/rfc3986
 [Descriptor format]: https://github.com/cloudevents/spec/pull/1406
 [WoT profile]: https://github.com/cloudevents/spec/pull/1420
 [OPC UA profile]: https://github.com/cloudevents/spec/pull/1419
