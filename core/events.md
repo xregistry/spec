@@ -184,6 +184,16 @@ Example:
 This REQUIRED attribute MUST be an absolute URL to the root of the xRegistry
 in which the entity exists.
 
+Due to environmental/deployment choices, a single instance of an xRegistry
+server might not always be accessible via the same URL by all clients. As
+such, the value of this attribute for each event sent to each event consumer
+SHOULD be correlated to the URL of the authority (i.e. Registry root) as seen
+by the client that established the interest in receiving events. In other
+words, in a simple pub/sub model, when a "subscription" is created a reference
+to an xRegistry instance will be associated with that request; the Registry
+root of that reference would be the event's `registry` attribute for all
+events published for that subscription.
+
 This value MUST also appear as the CloudEvents
 [`source`](https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md#source-1)
 context attribute.
