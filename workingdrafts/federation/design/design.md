@@ -6,6 +6,7 @@
 <!-- words: namespace reserialization workflow -->
 <!-- words: py sequencediagram standalone weburl xregurl -->
 <!-- words: opc opcua ua -->
+<!-- words: registryuri expectedregistryuri selectedxid registryroot applicationuri topicbase -->
 
 This guide explains the design behind the
 [Federation specification](../spec.md). It builds on the
@@ -29,6 +30,7 @@ behavior and wire formats; this guide illustrates them.
   - [Source discovery and binding selection](#source-discovery-and-binding-selection)
   - [Resource selection and shadowing](#resource-selection-and-shadowing)
   - [Identity, navigation, and origin](#identity-navigation-and-origin)
+  - [Bridged access](#bridged-access)
 - [Snapshots, packages, and Publication](#snapshots-packages-and-publication)
 - [Downstream deployment](#downstream-deployment)
   - [Deployment to one downstream Registry](#deployment-to-one-downstream-registry)
@@ -295,6 +297,59 @@ document-local JSON Pointers for included targets. Navigation to an omitted
 target isn't rewritten to a local pointer. When a producer combines records
 into one document, it adjusts the pointers to that document. The origin
 remains separate from both forms.
+
+### Bridged access
+
+The [bridge catalog](../../models/registry/samples/bridge-catalog.json)
+describes a plant Registry with identity `urn:example:plant:line3:registry`.
+One advertisement selects its root over OPC UA. The second serves that
+same Registry through an OPC UA to MQTT connector and names the connector
+in `via`. Neither the OPC UA Application URI nor the MQTT broker is the
+Registry identity.
+
+The caller's policy authorizes the connector to serve that Registry on
+`plant/line3/xreg` at the selected broker. After selecting MQTT, the
+resolver reads `plant/line3/xreg/read/` and compares the reported
+`registryuri` with the description's value before reading any asset.
+If a successful root read supplies no identity or a different valid
+one, the resolver reports `integrity_error` without trying the OPC UA
+advertisement. Receiving the expected string does not authenticate
+the connector or the source.
+
+The caller can also supply the expectation in an abstract read request.
+This object illustrates resolver inputs, not an MQTT message:
+
+```json
+{
+  "operation": "document",
+  "target": "/documents/main/assets/item/versions/7",
+  "expectedregistryuri": "urn:example:plant:line3:registry"
+}
+```
+
+When disclosure is authorized, an MQTT result for the selected Version
+can carry this origin. `source` is local to the serving Registry's
+reporting context; `registryuri` names the logical source. Neither
+asserts an immutable revision:
+
+```json
+{
+  "source": "line3-mqtt",
+  "selectedxid": "/documents/main/assets/item/versions/7",
+  "revision": null,
+  "registryuri": "urn:example:plant:line3:registry",
+  "catalog": {
+    "source": "plant-catalog",
+    "selectedxid": "/categories/plant/registries/line3/versions/1",
+    "advertisement": {
+      "binding": "mqtt",
+      "endpoint": "mqtts://broker.example.com",
+      "parameters": {"topicbase": "plant/line3/xreg"},
+      "via": "urn:example:plant:opcua-mqtt-connector"
+    }
+  }
+}
+```
 
 ## Snapshots, packages, and Publication
 

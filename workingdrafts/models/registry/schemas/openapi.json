@@ -1218,6 +1218,9 @@
               "xRegistry-compatibilityvalidated": {
                 "$ref": "#/components/headers/xRegistry-compatibilityvalidated"
               },
+              "xRegistry-registryuri": {
+                "$ref": "#/components/headers/xRegistry-registryuri"
+              },
               "xRegistry-xregurl": {
                 "$ref": "#/components/headers/xRegistry-xregurl"
               },
@@ -1325,6 +1328,9 @@
             "$ref": "#/components/parameters/xRegistry-modifiedat"
           },
           {
+            "$ref": "#/components/parameters/xRegistry-registryuri"
+          },
+          {
             "$ref": "#/components/parameters/xRegistry-xregurl"
           },
           {
@@ -1414,6 +1420,9 @@
               },
               "xRegistry-compatibilityvalidated": {
                 "$ref": "#/components/headers/xRegistry-compatibilityvalidated"
+              },
+              "xRegistry-registryuri": {
+                "$ref": "#/components/headers/xRegistry-registryuri"
               },
               "xRegistry-xregurl": {
                 "$ref": "#/components/headers/xRegistry-xregurl"
@@ -1518,6 +1527,9 @@
             "$ref": "#/components/parameters/xRegistry-modifiedat"
           },
           {
+            "$ref": "#/components/parameters/xRegistry-registryuri"
+          },
+          {
             "$ref": "#/components/parameters/xRegistry-xregurl"
           },
           {
@@ -1607,6 +1619,9 @@
               },
               "xRegistry-compatibilityvalidated": {
                 "$ref": "#/components/headers/xRegistry-compatibilityvalidated"
+              },
+              "xRegistry-registryuri": {
+                "$ref": "#/components/headers/xRegistry-registryuri"
               },
               "xRegistry-xregurl": {
                 "$ref": "#/components/headers/xRegistry-xregurl"
@@ -1940,6 +1955,9 @@
               "xRegistry-compatibilityvalidated": {
                 "$ref": "#/components/headers/xRegistry-compatibilityvalidated"
               },
+              "xRegistry-registryuri": {
+                "$ref": "#/components/headers/xRegistry-registryuri"
+              },
               "xRegistry-xregurl": {
                 "$ref": "#/components/headers/xRegistry-xregurl"
               },
@@ -2181,6 +2199,15 @@
         "in": "header",
         "required": false,
         "description": "The modifiedat attribute.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "xRegistry-registryuri": {
+        "name": "xRegistry-registryuri",
+        "in": "header",
+        "required": false,
+        "description": "The registryuri attribute.",
         "schema": {
           "type": "string"
         }
@@ -2635,6 +2662,15 @@
             "format": "date-time",
             "description": "Time of the object modification"
           },
+          "registryuri": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:",
+            "not": {
+              "pattern": "[#\\s]"
+            },
+            "description": "Identity of the described logical Registry. Not an endpoint or a trust claim."
+          },
           "xregurl": {
             "type": "string",
             "format": "uri-reference",
@@ -2681,6 +2717,15 @@
                   "type": "object",
                   "description": "Binding parameters. Absence means an empty object.",
                   "properties": {}
+                },
+                "via": {
+                  "type": "string",
+                  "format": "uri",
+                  "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:",
+                  "not": {
+                    "pattern": "[#\\s]"
+                  },
+                  "description": "Identity of the intermediary serving this access method. Not an endpoint."
                 }
               },
               "required": [
@@ -2768,6 +2813,15 @@
             "format": "date-time",
             "description": "Time of the object modification"
           },
+          "registryuri": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:",
+            "not": {
+              "pattern": "[#\\s]"
+            },
+            "description": "Identity of the described logical Registry. Not an endpoint or a trust claim."
+          },
           "xregurl": {
             "type": "string",
             "format": "uri-reference",
@@ -2814,6 +2868,15 @@
                   "type": "object",
                   "description": "Binding parameters. Absence means an empty object.",
                   "properties": {}
+                },
+                "via": {
+                  "type": "string",
+                  "format": "uri",
+                  "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:",
+                  "not": {
+                    "pattern": "[#\\s]"
+                  },
+                  "description": "Identity of the intermediary serving this access method. Not an endpoint."
                 }
               },
               "required": [
@@ -3034,6 +3097,12 @@
       },
       "xRegistry-compatibilityvalidated": {
         "description": "The compatibilityvalidated attribute.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "xRegistry-registryuri": {
+        "description": "The registryuri attribute.",
         "schema": {
           "type": "string"
         }

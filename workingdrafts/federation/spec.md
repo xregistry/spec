@@ -10,6 +10,7 @@
 <!-- words: maxpreconditionageseconds maxstagebytes maxstages nextoffset readablefields -->
 <!-- words: stagelifetimeseconds statemarker writablefields -->
 <!-- words: filetype -->
+<!-- words: registryuri expectedregistryuri uriabsolute -->
 
 ## Abstract
 
@@ -39,6 +40,7 @@ write access.
 - [Read Operations](#read-operations)
   - [MQTT Native Reads](#mqtt-native-reads)
 - [Identity and References](#identity-and-references)
+  - [Registry Identity](#registry-identity)
 - [Selectors](#selectors)
 - [Representations](#representations)
 - [Snapshots and Completeness](#snapshots-and-completeness)
@@ -121,6 +123,8 @@ edition, a catalog-description Version ID, or a target Resource's Version ID.
 | Catalog entry | A `registry` Resource under a `category` Group. |
 | Advertisement | A record describing one access method in a catalog-description Version. |
 | Registry context | The selected logical Registry, model, and access context in which an XID is interpreted. |
+| Registry identity | An absolute URI naming a logical Registry independently of endpoints, catalog entries, and revisions. See [Registry Identity](#registry-identity). |
+| Intermediary | A component that serves an access method for a Registry it does not host, such as a protocol bridge. |
 | Revision pin | A binding's immutable snapshot selection, when supported. See [Snapshots and Completeness](#snapshots-and-completeness). |
 | Origin | The selected context and revision, when pinned, from which a result was obtained. See [Read Operations](#read-operations). |
 | Resolver | The component that selects a source and retrieves a requested entity or document. It can run in a consumer, in an API server, or when a producer assembles a stored view. |
@@ -143,6 +147,9 @@ Registry root's `registryid` have different scopes. Their values need not
 match. A catalog-description `versionid`, target Resource's Version ID, OCI
 digest, Git commit, and endpoint address MUST NOT be treated as
 interchangeable.
+
+Equal `registryid` values, endpoints, or catalog entry XIDs do not
+establish [Registry identity](#registry-identity).
 
 ## Design: Hosting Models
 
@@ -713,9 +720,10 @@ or a descriptive relationship.
 A website-only entry is valid catalog data, but has no advertisement to
 resolve and yields `unsupported_binding`.
 
-The domain's `federationprofiles` array contains advertisements with `binding`,
-`endpoint`, OPTIONAL `priority`, and OPTIONAL `parameters`. `binding` values
-are case-sensitive. The values defined by this family are:
+The domain's `federationprofiles` array contains advertisements with
+`binding`, `endpoint`, OPTIONAL `priority`, OPTIONAL `parameters`, and
+OPTIONAL [`via`](../models/registry/spec.md#515-via). `binding` values are
+case-sensitive. The values defined by this family are:
 
 | Binding | Endpoint | Parameters |
 | --- | --- | --- |
@@ -745,15 +753,12 @@ order for ties. The resolver MUST validate binding-specific parameters
 only for the selected advertisement, before establishing the target
 Registry context.
 
-A present `xregurl` contributes an implicit HTTP advertisement of priority
-zero, after explicit advertisements for tie-breaking. This applies even if
-an explicit advertisement names the same endpoint at another priority. If
-explicit HTTP advertisements exist, at least one decoded `endpoint` string
-MUST match the decoded `xregurl` string exactly, without URI normalization.
-This comparison checks advertisement consistency, not URI identity.
-If explicit HTTP advertisements exist and none matches, the resolver
-reports `invalid_package` for the contradictory entry under the
-[catalog error rules](../models/registry/spec.md#8-error-handling).
+A valid `xregurl` contributes an implicit HTTP advertisement of priority
+zero, after explicit advertisements for tie-breaking. The
+[Registry domain's selection procedure](../models/registry/spec.md#62-advertisement-selection)
+defines exact endpoint matching and rejects an `xregurl` that overlaps a
+relayed HTTP advertisement. The implicit candidate cannot bypass relay
+policy.
 
 The resolver reports `policy_denied` if policy denies an explicitly
 selected advertisement or all otherwise supported candidates matching
@@ -771,6 +776,13 @@ A Resource miss can advance source-entry traversal, not select a second
 advertisement for the same entry. A catalog entry's advertisements describe
 the same logical Registry, but need not expose the same instantaneous state.
 Credentials and trust are established independently.
+
+The resolver checks any expected `registryuri` under
+[Registry Identity](#registry-identity). An advertisement with `via`
+reaches the Registry through an intermediary. Caller policy MUST
+authorize the serving peer and configured route for that intermediary
+and expected Registry. The binding does not authenticate the target
+Registry merely by authenticating the transport peer.
 
 The Registry domain's
 [selection table](../models/registry/spec.md#62-advertisement-selection)
@@ -814,6 +826,13 @@ returning Core metadata for that target, as the
 [MQTT binding](#mqtt-native-reads) does. This exception does
 not permit returning metadata when a domain document is missing or unreadable.
 
+Before contacting the target, the resolver MUST reconcile any
+`expectedregistryuri` supplied by the caller with the selected catalog
+description's `registryuri`. If both are present and differ, the resolver
+MUST report `integrity_error` without contacting the target. Otherwise
+either supplies the expectation. `expectedregistryuri` is an input in the
+[abstract example request](schemas/request.json), not a wire field.
+
 For each single-source binding read a resolver MUST:
 
 1. Establish the selected Registry root and any revision pin.
@@ -824,13 +843,17 @@ For each single-source binding read a resolver MUST:
    snapshots, or inline representations.
    Read the exposed view without traversing the selected source's own catalog
    as part of this operation.
-4. Resolve the typed target and any selector in that Registry context.
-5. Apply Core Resource, default-Version,
+4. If a Registry identity is expected, read the selected root in the
+   same context and apply the [identity check](#registry-identity)
+   before resolving the target or returning a result. Reuse a root read
+   from bootstrap when it was made in that context.
+5. Resolve the typed target and any selector in that Registry context.
+6. Apply Core Resource, default-Version,
    [Meta](../../core/spec.md#meta-entity), and
    [`xref`](../../core/spec.md#cross-referencing-resources) semantics.
-6. Retrieve the requested view, checking the binding's integrity and
+7. Retrieve the requested view, checking the binding's integrity and
    consistency rules.
-7. Return the result with its origin and revision context, or a specific
+8. Return the result with its origin and revision context, or a specific
    failure.
 
 The model and capabilities acquired in steps 2 and 3 supply the results for
@@ -838,7 +861,11 @@ The model and capabilities acquired in steps 2 and 3 supply the results for
 requests for those same results.
 
 Origin information MUST identify the selected source context, origin XID,
-and revision pin or the absence of an immutable pin. For catalog-based
+and revision pin or the absence of an immutable pin. It MUST include the
+source Registry's `registryuri` when the source reported one and policy
+permits disclosure. It MUST omit the value otherwise. Unlike the source
+context, the value identifies the supplying Registry across bindings and
+hops, not the path by which the result arrived. For catalog-based
 access, it MUST also identify the chosen advertisement and catalog-description
 Version. A standalone endpoint or local data has no selected catalog
 advertisement unless the resolver obtained it through the catalog. Origin
@@ -909,7 +936,8 @@ For reads without arguments, send an empty payload or `{}` under the
 [request property rules](../bindings/mqtt.md#mqtt-publish-properties).
 A collection read can send `page` arguments when pagination is supported.
 
-The resolver MUST keep these reads in the selected Registry context. A
+The resolver MUST keep these reads in the selected Registry context. For
+an identity check, it reads the root with `<topicbase>/read/`. A
 producer-resolved view applies composition before serving the reads.
 Its MQTT replies MUST provide the [result provenance][mqtt-provenance]
 for that view, including member origins on every collection page.
@@ -973,6 +1001,59 @@ that the entities or their bytes are identical.
 Storage bindings MUST preserve
 [Core's ID rules](../../core/spec.md#singularid-id-attribute) for uniqueness
 and lookup.
+
+### Registry Identity
+
+A Registry MAY report the Registry-level extension attribute
+`registryuri`, declared in its model as `uriabsolute`. The operator MAY
+assign this value to an existing Registry. Ordinary metadata writes
+MUST NOT assign or change it. Once assigned, the operator MUST preserve
+it for the lifetime of the Registry and MUST NOT assign it to another
+Registry, including after deletion.
+
+The value MUST be an absolute URI without a fragment. Resolvers MUST
+compare decoded strings exactly, without URI normalization. They MUST
+NOT use `registryuri` as an endpoint, a base for XIDs or references, or a
+retrieval instruction, even when it uses HTTP or HTTPS.
+
+A binding, intermediary, or replica that exposes the same logical
+Registry MUST report its assigned identity unchanged where disclosure
+is authorized. A package MUST preserve the identity reported in the
+captured view. A package captured before assignment does not acquire
+an identity later. A change in endpoint, authorization view, or
+snapshot revision does not create another Registry. A federating
+Registry serving its own combined view uses its own identity, if
+assigned, and retains disclosed source identities in member origins.
+
+When an expectation applies, the resolver MUST report `invalid_package`
+for a malformed value on the selected root. If a successful root read
+reports no value or a different valid value, the resolver MUST report
+`integrity_error`. If the root read fails, the resolver MUST report that
+failure. It MUST NOT fall back to another advertisement after selection.
+The response establishes a matching assertion, not authentication or
+equivalent state. Equal identities do not make revision pins
+interchangeable.
+
+`registryid`, an endpoint, an OPC UA Application URI, and a catalog
+entry XID are distinct from Registry identity. The
+[OPC UA mapping](../bindings/opcua.md#46-attribute-mapping) and
+[Publication document associations](../publication/spec.md#registry-json-and-document-associations)
+specify how the identity is retained. `registryuri` names a Registry,
+not the entities inside it.
+
+The following model fragment declares the server-controlled extension:
+
+```json
+{
+  "attributes": {
+    "registryuri": {
+      "type": "uriabsolute",
+      "readonly": true,
+      "description": "Identity of this Registry under xRegistry Federation"
+    }
+  }
+}
+```
 
 ### Local Cross-References
 
@@ -1769,7 +1850,7 @@ or mandates for new HTTP status codes:
 | `not_found` | No selected entity, Version, root, or label match. |
 | `ambiguous` | More than one eligible result without disambiguation. |
 | `policy_denied` | Access, credential, trust, or traversal policy rejected the operation. |
-| `integrity_error` | Size, digest, or authenticated identity check failed. |
+| `integrity_error` | Size, digest, authenticated peer identity, or Registry identity check failed. |
 | `invalid_package` | Malformed advertisement, metadata, or containment structure. |
 | `inconsistent_snapshot` | Data cannot be read as the selected state. |
 | `limit_exceeded` | A resource or traversal bound prevents completion. |
@@ -1790,6 +1871,14 @@ documents. A resolver MUST scope credentials to the authenticated
 destination, and MUST NOT forward them merely because a catalog entry or
 redirect names it.
 
+A reported Registry identity is an assertion by the serving context, or
+asserted data relayed by an intermediary. Neither `registryuri` nor
+`via` authenticates the target or authorizes access. In particular,
+authenticating an MQTT broker alone does not identify the connector
+serving a topic. The caller MUST establish the permitted peer and route
+independently and MUST apply disclosure policy to source identities in
+origin information.
+
 Resolvers MUST bound traversal depth, request count, and aggregate bytes,
 detect cycles in the discovery and redirects they actually follow, and
 report when a bound is exhausted. A cycle or exhausted bound does not
@@ -1807,7 +1896,8 @@ also satisfies the domain's stricter advertisement requirements.
 
 A federation resolver MUST implement the resolution-owner signaling,
 selection, context, Core semantics, representations, and failures defined
-above and identify each binding it implements. Conformance to one binding
+above, including the identity check when an expectation is supplied.
+It MUST identify each binding it implements. Conformance to one binding
 does not imply support for another.
 
 A snapshot producer MUST identify its format, scope, and completeness class

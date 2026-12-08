@@ -79,6 +79,7 @@
 <!-- words: nativesnapshots nativewrite opendocument originregistry readdocument readdocumentpart -->
 <!-- words: registrycapabilitiessnapshotdatatype registrynullvaluedatatype -->
 <!-- words: registryvaluedatatype stringify uristring writedocument -->
+<!-- words: registryuri -->
 
 ## Abstract
 
@@ -1074,6 +1075,7 @@ The base model Properties map to xRegistry attributes as follows.
 | xRegistry attribute | OPC UA Property or Object | Applies to |
 |---|---|---|
 | `registryid` | `RegistryId` | `RegistryType` |
+| `registryuri` | `RegistryUri`, where a domain exposes this model-defined extension Property | Registry root |
 | `specversion` | `SpecVersion` | `RegistryType` |
 | `capabilities` | Mandatory `Capabilities` Object (`FileType`) for the complete authoritative JSON document; `CapabilitiesSnapshot` (`CapabilitiesSnapshotDataType`) is the canonical typed view for standard fields, while `CapabilitiesInfo` is a partial convenience view | `RegistryType` |
 | `model` | Mandatory `Model` Object (`FileType`) for the JSON document; `TypedAccess.ReadRegistryState` provides a structured view when supported | `RegistryType` |
@@ -1219,6 +1221,11 @@ The base Properties include `RegistryId`, `SpecVersion`, `Xid`, `Epoch`,
 are OPTIONAL. The OPC 30460-1 RC2 `XREG-Capabilities` conformance unit
 requires `CapabilitiesSnapshot`; `CapabilitiesInfo` is an OPTIONAL
 partial view.
+
+`RegistryUri`, where exposed, reports the
+[Registry identity](../federation/spec.md#registry-identity). It is an
+OPTIONAL model-defined extension, not a standard Property of the
+OPC 30460-1 RC2 `RegistryType`.
 
 `Capabilities` and the effective `Model` are Mandatory `FileType`
 component Objects. Both MUST expose all Mandatory FileType children
@@ -2504,6 +2511,9 @@ identity. Changing an endpoint or moving the AddressSpace does not
 implicitly change `EventSourceUrl`. Clients MUST NOT use the value to
 resolve native OPC UA nodes.
 
+`EventSourceUrl` locates the Registry for events; it is distinct from
+its [Registry identity](../federation/spec.md#registry-identity).
+
 ### 9.4. Interaction and emission rules
 
 The [compact mutation outcomes](#514-reading-and-updating-resource-metadata)
@@ -2734,8 +2744,16 @@ Before interpreting entities, the resolver reads `SpecVersion` and the
 necessary model and capabilities. It reports `unsupported_version` if the
 Core version is incompatible, or `unsupported_operation` if the selected
 Registry lacks a usable model or the mapping needed for the request.
-The root's `RegistryId`, a catalog entry's Resource ID and the Application
-URI identify different scopes.
+The root's `RegistryId`, the catalog entry's Resource ID, and the
+Application URI identify different scopes. The Application URI names
+the Server application, not the Registry at the selected root. When
+an expected identity applies, the resolver reads the selected root's
+`registryuri` through its documented mapping, such as `RegistryUri`.
+It applies the
+[Federation identity check](../federation/spec.md#registry-identity)
+before resolving a target or returning a result. The resolver reports
+`integrity_error` if a successful root read supplies no identity or a
+different valid one.
 
 Section 4.2 maps common `entity`, `collection`, `model`, `capabilities` and
 `document` requests. Resource document reads select the documented Core
@@ -2786,6 +2804,11 @@ The resolver MUST validate the asserted origin against its configured or
 verified provider binding before selecting a locator. The assertion alone
 does not establish trust. URI comparison is exact, with no case folding,
 trimming, percent decoding or other URI normalization.
+
+When the stable `OriginUri` form is used and the source reports a
+`registryuri` that can be disclosed, `OriginUri` MUST equal that value.
+The native Application URI and Registry-root NodeId form remains valid.
+It does not replace a separate identity check at the selected root.
 
 A declared provider mapping can use the stable `OriginUri` form and an
 authorized locator without a native UA reference when the provider is not

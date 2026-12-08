@@ -10,6 +10,8 @@ from pathlib import Path
 import re
 from urllib.parse import quote, unquote_to_bytes, urlsplit
 
+from rfc3986_validator import validate_rfc3986
+
 
 class FederationError(ValueError):
     def __init__(self, code, message):
@@ -281,11 +283,30 @@ def _unsigned_integer(value):
     return False
 
 
+def _validate_identity(value, field):
+    match = validate_rfc3986(value, rule="URI") if isinstance(value, str) else None
+    if match is None or match.end() != len(value) or "#" in value:
+        raise FederationError(
+            "invalid_package", f"{field} must be an absolute URI without a fragment",
+        )
+
+
+def _catalog_identity(entry):
+    if not isinstance(entry, dict):
+        raise FederationError("invalid_package", "Catalog entry must be an object")
+    if "registryuri" in entry:
+        _validate_identity(entry["registryuri"], "registryuri")
+        return entry["registryuri"]
+    return None
+
+
 def validate_profile(profile):
     if not isinstance(profile, dict):
         raise FederationError("invalid_package", "Advertisement must be an object")
-    if profile.keys() - {"binding", "endpoint", "priority", "parameters"}:
+    if profile.keys() - {"binding", "endpoint", "priority", "parameters", "via"}:
         raise FederationError("invalid_package", "Unknown advertisement field")
+    if "via" in profile:
+        _validate_identity(profile["via"], "via")
     binding = profile.get("binding")
     if not isinstance(binding, str) or not binding:
         raise FederationError("invalid_package", "Missing binding")
@@ -380,10 +401,9 @@ def validate_profile(profile):
             raise FederationError("invalid_package", "Invalid MQTT topic base")
 
 
-def select_profile(entry, supported, *, binding=None):
-    """Choose once. Validation failures never trigger a weaker fallback."""
-    if not isinstance(entry, dict):
-        raise FederationError("invalid_package", "Catalog entry must be an object")
+def select_profile(entry, supported, *, binding=None, allow_relay=None):
+    """Choose once, using allow_relay to represent the caller's route policy."""
+    identity = _catalog_identity(entry)
     candidates = entry.get("federationprofiles", [])
     if not isinstance(candidates, list):
         raise FederationError("invalid_package", "Profiles must be an array")
@@ -394,6 +414,11 @@ def select_profile(entry, supported, *, binding=None):
         for item in candidates
     ):
         raise FederationError("invalid_package", "Missing binding")
+    for profile in candidates:
+        if "via" in profile:
+            _validate_identity(profile["via"], "via")
+            if identity is None:
+                raise FederationError("invalid_package", "via requires a catalog registryuri")
     candidates = list(candidates)
     xregurl = entry.get("xregurl")
     explicit_http = [p for p in candidates if p.get("binding") == "http"]
@@ -401,6 +426,8 @@ def select_profile(entry, supported, *, binding=None):
         validate_profile({"binding": "http", "endpoint": xregurl})
         if explicit_http and not any(p.get("endpoint") == xregurl for p in explicit_http):
             raise FederationError("invalid_package", "Conflicting xregurl")
+        if any(p.get("endpoint") == xregurl and "via" in p for p in explicit_http):
+            raise FederationError("invalid_package", "xregurl overlaps a relayed HTTP advertisement")
         candidates.append({"binding": "http", "endpoint": xregurl})
     eligible = [
         p for p in candidates
@@ -408,6 +435,12 @@ def select_profile(entry, supported, *, binding=None):
     ]
     if not eligible:
         raise FederationError("unsupported_binding", "No supported advertisement")
+    eligible = [
+        p for p in eligible
+        if "via" not in p or (allow_relay is not None and allow_relay(p, identity))
+    ]
+    if not eligible:
+        raise FederationError("policy_denied", "No authorized advertisement")
     for profile in eligible:
         priority = profile.get("priority", 0)
         if not _unsigned_integer(priority):
@@ -417,9 +450,33 @@ def select_profile(entry, supported, *, binding=None):
     return selected
 
 
-def execute_selected(entry, supported, read, *, binding=None):
-    """Exercise one selected read. Failures propagate without another candidate."""
-    return read(select_profile(entry, supported, binding=binding))
+def execute_selected(
+    entry, supported, read, *, binding=None, read_root=None,
+    expectedregistryuri=None, allow_relay=None,
+):
+    """Check the selected root before a target read, without retrying selection."""
+    catalog_identity = _catalog_identity(entry)
+    if expectedregistryuri is not None:
+        _validate_identity(expectedregistryuri, "expectedregistryuri")
+        if catalog_identity is not None and expectedregistryuri != catalog_identity:
+            raise FederationError(
+                "integrity_error", "Caller and catalog Registry identities differ",
+            )
+    expected = expectedregistryuri if expectedregistryuri is not None else catalog_identity
+    selected = select_profile(entry, supported, binding=binding, allow_relay=allow_relay)
+    if expected is not None:
+        if read_root is None:
+            raise FederationError("unsupported_operation", "Registry identity check requires a root read")
+        root = read_root(selected)
+        if not isinstance(root, dict):
+            raise FederationError("invalid_package", "Registry root metadata must be an object")
+        if "registryuri" in root:
+            _validate_identity(root["registryuri"], "root registryuri")
+        if root.get("registryuri") != expected:
+            raise FederationError(
+                "integrity_error", "Selected Registry did not report the expected identity",
+            )
+    return read(selected)
 
 
 def select_label(entities, key, value):

@@ -8,6 +8,7 @@
 <!-- words: website websites -->
 <!-- words: compatibilityvalidated formatvalidated -->
 <!-- words: registriesurl validators walkthrough -->
+<!-- words: registryuri matchversions uriabsolute parametersapplicationuri -->
 
 ## Abstract
 
@@ -38,8 +39,10 @@ describes.
   - [4.5. `federationprofiles`](#45-federationprofiles)
   - [4.6. `relationships`](#46-relationships)
   - [4.7. Core Labels](#47-core-labels)
+  - [4.8. `registryuri`](#48-registryuri)
 - [5. Federation Advertisements](#5-federation-advertisements)
   - [5.1. Common Fields](#51-common-fields)
+    - [5.1.5. `via`](#515-via)
   - [5.2. HTTP](#52-http)
   - [5.3. OCI](#53-oci)
   - [5.4. Git](#54-git)
@@ -51,6 +54,7 @@ describes.
   - [6.1. Entry Selection](#61-entry-selection)
   - [6.2. Advertisement Selection](#62-advertisement-selection)
   - [6.3. Consistency and Failure](#63-consistency-and-failure)
+  - [6.4. Identity Check](#64-identity-check)
 - [7. Descriptive Relationships](#7-descriptive-relationships)
 - [8. Error Handling](#8-error-handling)
 - [9. Security Considerations](#9-security-considerations)
@@ -111,11 +115,21 @@ distinctions:
   within which a target XID is interpreted.
 - **Revision pin:** A binding-specific immutable snapshot reference,
   distinct from both catalog and target Resource Version IDs.
+- **Registry identity:** A URI naming the logical target Registry
+  independently of catalog entries and access methods. See
+  [`registryuri`](#48-registryuri).
+- **Intermediary:** A component that serves an access method for the
+  target Registry without hosting it, such as a protocol bridge. See
+  [`via`](#515-via).
 
 The catalog root's `registryid`, the entry's `registryid`, and the target
 Registry root's `registryid` are independently scoped and need not match.
 A URI, Category membership, label, or equal XID in separate Registries does
 not establish global entity identity.
+
+Equal [`registryuri`](#48-registryuri) values in catalog entries assert
+the same logical target Registry. The [identity check](#64-identity-check)
+compares the assertion with what the selected root reports.
 
 All attribute names introduced here are lowercase Core attribute names.
 Profile identifiers and relationship types are string values, not new
@@ -129,7 +143,7 @@ both that model and this specification's semantic constraints. Core is
 authoritative for entity IDs, navigation, labels, Version management, and Meta
 attributes.
 
-All six domain attributes describe a catalog-description Version. The model
+All seven domain attributes describe a catalog-description Version. The model
 therefore defines them in the Resource's `attributes` map, not Core's reserved
 `resourceattributes` map. The model defines no `metaattributes`.
 Resource-wide extensions belong in `metaattributes`, as defined by
@@ -146,6 +160,7 @@ an OPTIONAL attribute, and `*` permits zero or more occurrences.
         "<registryid>": {
           "versions": {
             "<versionid>": {
+              "registryuri": "<URI>", ?
               "xregurl": "<URL>", ?
               "weburl": "<URL>", ?
               "registrytypes": [ "<STRING>" * ], ?
@@ -155,7 +170,8 @@ an OPTIONAL attribute, and `*` permits zero or more occurrences.
                   "binding": "<STRING>",
                   "endpoint": "<URI>",
                   "priority": <UINTEGER>, ?
-                  "parameters": { ... } ?
+                  "parameters": { ... }, ?
+                  "via": "<URI>" ?
                 } *
               ], ?
               "relationships": [
@@ -335,6 +351,8 @@ by the model.
   - When supplied with explicit `http` advertisements, at least one
     explicit endpoint MUST match it exactly, as specified in
     [advertisement selection](#62-advertisement-selection).
+  - Producers MUST omit `xregurl` if a matching explicit HTTP
+    advertisement declares [`via`](#515-via).
   - Its presence is not evidence that the target is reachable or supports
     the Consumer's Core version.
 - Examples:
@@ -413,8 +431,8 @@ by the model.
   - Producers MUST preserve array order. It determines preference when
     priorities are equal.
   - Multiple advertisements assert access to the same logical Registry,
-    but MUST NOT be taken as a guarantee of identical instantaneous
-    snapshots or interchangeable revision identifiers.
+    which [`registryuri`](#48-registryuri) names when present. They do not
+    guarantee identical state or interchangeable revision identifiers.
 - Examples:
   - The advertisements in
     [multi-profile-catalog.json](samples/multi-profile-catalog.json).
@@ -445,12 +463,34 @@ remain Resource-wide Core metadata and MUST NOT silently replace Version
 labels during selection. An application MAY use language-like keys by
 agreement without changing Core comparison rules.
 
+### 4.8. `registryuri`
+
+- Type: `uriabsolute`.
+- Description: The
+  [Registry identity](../../federation/spec.md#registry-identity) of the
+  logical target that the entry describes.
+- Constraints:
+  - OPTIONAL. When present, it MUST be an absolute URI without a
+    fragment. Compare decoded strings exactly, without normalization.
+  - The model declares Core `matchversions`. Presence and exact value
+    MUST agree across the entry's description Versions. Producers MUST
+    create a new entry to name a different Registry or to supply an
+    identity when earlier description Versions omitted it.
+  - MUST NOT be used as an endpoint, an XID, or a retrieval instruction,
+    and MUST NOT contribute an advertisement.
+  - Supplies the expected value in the [identity check](#64-identity-check).
+    Equal values in different entries assert the same Registry, not the
+    same advertisements, `authority`, relationships, or state.
+- Examples:
+  - `urn:example:registry:supplier`
+
 ## 5. Federation Advertisements
 
 ### 5.1. Common Fields
 
-An advertisement contains `binding`, `endpoint`, OPTIONAL `priority`, and
-OPTIONAL `parameters`. The object MUST NOT contain other fields.
+An advertisement contains `binding`, `endpoint`, OPTIONAL `priority`,
+OPTIONAL `parameters`, and OPTIONAL `via`. The object MUST NOT contain
+other fields.
 Parameter names MUST follow the model's Core attribute-name rules.
 Profile-specific extensions belong inside `parameters`.
 
@@ -524,6 +564,29 @@ Profile-specific extensions belong inside `parameters`.
 - Examples:
   - `{}`
   - `{"reference": "stable"}`
+
+#### 5.1.5. `via`
+
+- Type: `uriabsolute`.
+- Description: The identity of an intermediary serving this access
+  method, such as a protocol bridge.
+- Constraints:
+  - OPTIONAL. Absence makes no assertion about intermediaries.
+  - MUST be an absolute URI without a fragment, compared as an exact
+    decoded string without normalization.
+  - MUST NOT be used as an endpoint, the target Registry's identity,
+    authentication, or authorization.
+  - The enclosing description Version MUST supply
+    [`registryuri`](#48-registryuri). The resolver MUST apply the
+    [identity check](#64-identity-check) if it selects this advertisement.
+  - Caller choice and access policy MAY narrow candidates by `via` under
+    [Section 6.2](#62-advertisement-selection). `via` does not change
+    ranking.
+  - A component serving its own combined view advertises that
+    federating Registry. It reports the view's own identity if assigned,
+    not a source's identity through `via`.
+- Examples:
+  - `urn:example:gateway:opcua-mqtt`
 
 ### 5.2. HTTP
 
@@ -829,15 +892,21 @@ from different description Versions.
 
 Selection MUST use the following procedure:
 
-1. Read the explicit `federationprofiles` array in its original order.
-   An absent array is empty. Validate common advertisement fields and
-   preserve unknown `binding` values as catalog data.
+1. Validate any `registryuri` on the selected description Version. Read
+   the explicit `federationprofiles` array in its original order, treating
+   an absent array as empty. Validate common advertisement fields and
+   preserve unknown `binding` values as catalog data. Report
+   `invalid_package` if any advertisement declares `via` and the
+   selected description Version omits `registryuri`, even if the
+   advertisement would not be selected.
 2. If `xregurl` is present, validate it as an HTTP root. If explicit
    `http` advertisements also exist, at least one decoded `endpoint`
    string MUST match the decoded `xregurl` string exactly, without URI
    normalization. Otherwise the entry is contradictory and resolution
-   MUST fail. This comparison checks advertisement consistency, not URI
-   identity.
+   MUST fail with `invalid_package`. Also report `invalid_package` if
+   any matching explicit HTTP advertisement declares `via`. This check
+   precedes filtering, so an implicit candidate cannot bypass the
+   intermediary's access policy.
 3. A present `xregurl` contributes an implicit `http` candidate with that
    endpoint, priority `0`, and empty parameters, ordered after the explicit
    advertisements. Its selection defaults MUST NOT be inherited from a
@@ -849,8 +918,9 @@ Selection MUST use the following procedure:
 5. From the matching advertisements (all advertisements if the caller did
    not narrow the choice), exclude `binding` values the Consumer does not
    support. If none remain, report `unsupported_binding`. Apply access
-   policy to the supported candidates. If all are denied, report
-   `policy_denied`; otherwise continue with the permitted candidates.
+   policy to the supported candidates, including any `via`. If all are
+   denied, report `policy_denied`; otherwise continue with the permitted
+   candidates.
    The Consumer MUST NOT contact a denied target.
 6. Order eligible candidates by ascending priority, treating an absent
    value as `0`. Preserve original array order for equal priorities,
@@ -902,6 +972,7 @@ Registry view. Neither `registrytypes` nor a successful endpoint
 connection replaces those checks. If the available evidence shows that
 advertisements identify different logical Registries, the Consumer MUST
 report that inconsistency as a resolution failure rather than merge them.
+A missing or different identity fails the [identity check](#64-identity-check).
 This check does not require contacting unselected endpoints.
 
 Once a candidate has been selected, the Consumer MUST NOT fall back to
@@ -909,6 +980,31 @@ another candidate after a failure. A caller MAY initiate a new operation
 with an explicit alternative after inspecting the failure. This specification
 does not authorize automatic retries through weaker trust or integrity
 mechanisms.
+
+### 6.4. Identity Check
+
+When the selected description Version supplies `registryuri`, the resolver
+MUST use it as the expected identity under
+[Federation Read Operations](../../federation/spec.md#read-operations).
+After the binding establishes the target context and before resolving
+the requested XID or returning a result, the resolver MUST compare that
+expectation with the selected root's identity under
+[Federation Registry Identity](../../federation/spec.md#registry-identity).
+If a successful root read supplies no identity or a different valid one,
+the resolver MUST report `integrity_error` and MUST NOT try another
+advertisement. A root read failure retains its own outcome.
+
+A match establishes that the selected context claims the described
+Registry. It does not authenticate the claim, establish equal state, or
+replace binding checks such as
+[`applicationuri`](#562-parametersapplicationuri). For `via`, caller
+policy MUST authorize the serving peer and configured route for the
+target Registry.
+
+If the description Version omits `registryuri`, the caller can still
+supply an expectation. When no expectation applies, the resolver does
+not compare identities. It reports a source identity in origin
+information only when the source reports one and policy permits disclosure.
 
 ## 7. Descriptive Relationships
 
@@ -1003,6 +1099,8 @@ built-in profile. The
 distinguishes `unsupported_binding` from `policy_denied`. If the resolver
 cannot read the selected endpoint, it MUST report the applicable
 [Federation error][Errors] rather than return an empty Registry as success.
+The resolver reports `integrity_error` for an identity mismatch or an
+absent expected identity on an otherwise successful root read.
 
 Normal dangling Core `xref` serialization is not a new federation error.
 A dangling descriptive relationship also does not invalidate its source
@@ -1035,6 +1133,10 @@ and publisher trust separately, including native OPC UA application and
 certificate checks. Catalog mutation, mutable tags, and changing endpoints
 can make previously observed descriptions stale.
 
+Consumers MUST NOT treat `registryuri`, `via`, or an identity match as
+authentication. Access through an intermediary requires authorization
+of the serving peer and route, not just a matching relayed value.
+
 ## 10. Conformance
 
 ### 10.1. Base Catalog
@@ -1043,7 +1145,7 @@ A base catalog implementation MUST conform to Core 1.0-rc4, implement the
 authoritative domain model, and preserve this specification's hierarchy,
 metadata-only Resources, and Version semantics. It MUST accept conforming
 entries without labels, `registrytypes`, `authority`, `relationships`,
-`federationprofiles`, `xregurl`, or `weburl`.
+`federationprofiles`, `xregurl`, `weburl`, or `registryuri`.
 
 When a domain attribute is supplied, its types and semantic constraints
 apply. Unknown `binding` values and relationship types MUST remain valid
@@ -1062,6 +1164,8 @@ advertisement for a binding supported by the Consumer, either explicitly
 or through `xregurl`, with all parameters needed to identify the target.
 The consistency constraint between `xregurl` and explicit HTTP
 advertisements MUST also hold when applicable.
+If any advertisement declares `via`, the selected description Version
+MUST supply `registryuri`.
 
 These requirements are relative to the Consumer's supported bindings and
 access policy. They do not guarantee that a given selection will succeed:
@@ -1096,6 +1200,9 @@ checks performed using the derived schemas:
 - Core metadata completeness,
 - URI bases,
 - HTTP consistency,
+- Exact `registryuri` agreement across description Versions,
+- The `via` dependency on `registryuri` and its exclusion of overlapping
+  `xregurl` access,
 - Deterministic selection.
 
 JSON object order cannot encode advertisement preference.

@@ -1,6 +1,6 @@
 # Working Drafts
 
-<!-- words: mqtt opc opcua openusd ua wot -->
+<!-- words: mqtt opc opcua openusd ua wot registryuri -->
 
 These drafts are not part of a released xRegistry specification.
 
@@ -9,6 +9,7 @@ These drafts are not part of a released xRegistry specification.
 - [xRegistry Federation](federation/spec.md)
 - [Registry of Registries](models/registry/spec.md)
 - [xRegistry Publications: Channels and Snapshots](publication/spec.md)
+- [Registry identity (`registryuri`) and bridged access](federation/design/design.md#bridged-access)
 
 ## Bindings and Formats
 

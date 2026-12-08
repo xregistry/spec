@@ -5,6 +5,7 @@
 <!-- words: capabilitiesoffered contentlocation setdefaultversionid txid xregtxid -->
 <!-- words: assetid protver stat upsert -->
 <!-- words: maxchunkbytes maxcontrolbytes nextoffset ywi -->
+<!-- words: registryuri -->
 
 ## Abstract
 
@@ -273,7 +274,8 @@ requirements apply to each page when a collection is paginated. The
 collection's origin identifies the exposed collection view; it does not
 replace the origin of each member.
 
-An origin object contains `source`, `selectedxid`, and `revision`.
+An origin object contains `source`, `selectedxid`, `revision`, and
+OPTIONAL `registryuri`.
 `source` is a nonempty opaque label for the selected Registry access
 context, scoped to the serving Registry's origin reporting. It is not
 a retrieval URI, a transferable or persistent identifier, or a trust
@@ -286,6 +288,18 @@ when the source has no such pin. Before comparing revision identifiers,
 the client MUST independently establish that both identifiers refer to the
 same source Registry and binding. A revision identifier is not a Core
 Version ID, a catalog-description Version ID, or a global equality test.
+Equal `registryuri` values alone do not establish that the revisions
+use the same binding context or revision scheme.
+
+The serving Registry MUST include the source's
+[`registryuri`](../federation/spec.md#registry-identity) unchanged when
+the source reported it and policy permits disclosure. Otherwise the
+serving Registry MUST omit it. This assertion can be compared across
+serving Registries but does not establish trust. A client MUST reject
+a malformed `registryuri`. If the caller supplies an expected identity
+for a result's origin or a member origin, the client MUST reject the
+reply when it omits the applicable origin's `registryuri` or reports a
+different value under Federation's exact comparison rule.
 
 The serving Registry MUST include `catalog` in an origin or member origin
 if it used a catalog to select that origin's source. Otherwise the
@@ -483,6 +497,9 @@ CloudEvents `source` use the MQTT root read URI. The event's
 path. For an entity the Registry API can read, replacing the root `/`
 at the end of `source` with that entity's XID, escaped according to
 [Navigation URIs](#navigation-uris), yields its read URI.
+These values locate the Registry through MQTT. They are distinct from
+the [Registry identity](../federation/spec.md#registry-identity) and can
+differ from the locators other bindings use for the same Registry.
 
 A Registry SHOULD include the xRegistry transaction ID in each `200`
 reply, whether it contains a `result` or an `error` and whether or not

@@ -236,6 +236,11 @@
                     },
                     {
                       "type": "string",
+                      "doc": "Identity of the described logical Registry. Not an endpoint or a trust claim.",
+                      "name": "registryuri"
+                    },
+                    {
+                      "type": "string",
                       "doc": "xRegistry HTTP Registry root URL.",
                       "name": "xregurl"
                     },
@@ -287,6 +292,11 @@
                               "type": "io.xregistry.GenericRecord",
                               "name": "parameters",
                               "doc": "Binding parameters. Absence means an empty object."
+                            },
+                            {
+                              "type": "string",
+                              "doc": "Identity of the intermediary serving this access method. Not an endpoint.",
+                              "name": "via"
                             }
                           ]
                         }

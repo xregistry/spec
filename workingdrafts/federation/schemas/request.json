@@ -12,6 +12,13 @@
       "type": "string",
       "pattern": "^/"
     },
+    "expectedregistryuri": {
+      "description": "Expected logical Registry identity supplied to the resolver.",
+      "type": "string",
+      "format": "uri",
+      "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:",
+      "not": {"pattern": "[#\\s]"}
+    },
     "selector": {
       "type": "object",
       "properties": {

@@ -17,6 +17,11 @@
           "hasdocument": false,
           "description": "Versioned descriptions of independently managed Registries.",
           "attributes": {
+            "registryuri": {
+              "type": "uriabsolute",
+              "matchversions": true,
+              "description": "Identity of the described logical Registry. Not an endpoint or a trust claim."
+            },
             "xregurl": {
               "type": "url",
               "description": "xRegistry HTTP Registry root URL."
@@ -73,6 +78,10 @@
                         "type": "any"
                       }
                     }
+                  },
+                  "via": {
+                    "type": "uriabsolute",
+                    "description": "Identity of the intermediary serving this access method. Not an endpoint."
                   }
                 }
               }

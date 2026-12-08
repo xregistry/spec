@@ -8,10 +8,11 @@ import re
 from unittest.mock import Mock
 from uuid import RFC_4122, UUID
 
+import jsonschema
 import pytest
 
 from workingdrafts.federation.tools.federation_examples import (
-    FederationError, select_label, select_profile, select_version, validate_profile,
+    FederationError, execute_selected, select_label, select_profile, select_version, validate_profile,
     validate_xid,
 )
 from workingdrafts.federation.tools.federation_resolution_examples import (
@@ -263,6 +264,154 @@ def test_select_profile_does_not_fallback_after_selected_validation_error(select
     assert str(raised.value) == message
     assert entry == before
     assert alternate == {"binding": "http", "endpoint": "https://alternate.example.test/registry", "priority": 5}
+
+
+@pytest.fixture
+def bridge_entry():
+    registry = Path(__file__).resolve().parents[2] / "models" / "registry"
+    catalog = json.loads((registry / "samples" / "bridge-catalog.json").read_text(encoding="utf-8"))
+    schema = json.loads((registry / "schemas" / "document-schema.json").read_text(encoding="utf-8"))
+    jsonschema.Draft7Validator(schema, format_checker=jsonschema.FormatChecker()).validate(catalog)
+    resource = catalog["categories"]["plant"]["registries"]["line3"]
+    entry = resource["versions"][resource["meta"]["defaultversionid"]]
+    entry["federationprofiles"].reverse()  # Prefer the relay but keep the native route eligible.
+    return entry
+
+
+@pytest.mark.parametrize("root", [{}, {"registryuri": "URN:example:plant:line3:registry"}])
+def test_mqtt_relay_identity_mismatch_never_falls_back_to_opcua(bridge_entry, root):
+    mqtt, opcua = bridge_entry["federationprofiles"]
+    assert select_profile(bridge_entry, {"opcua"}) is opcua
+    read_root = Mock(return_value=root)
+    read = Mock()
+    allow_relay = Mock(return_value=True)
+
+    with pytest.raises(FederationError) as error:
+        execute_selected(
+            bridge_entry, {"mqtt", "opcua"}, read,
+            read_root=read_root, allow_relay=allow_relay,
+        )
+
+    assert error.value.code == "integrity_error"
+    allow_relay.assert_called_once_with(mqtt, bridge_entry["registryuri"])
+    read_root.assert_called_once_with(mqtt)
+    read.assert_not_called()
+
+
+def test_identity_match_reads_the_target_only_after_checking_the_relay_root(bridge_entry):
+    mqtt = bridge_entry["federationprofiles"][0]
+    operations = Mock()
+    operations.root.return_value = {"registryuri": bridge_entry["registryuri"]}
+    operations.read.return_value = b"v7\n"
+
+    result = execute_selected(
+        bridge_entry, {"mqtt", "opcua"}, operations.read,
+        expectedregistryuri=bridge_entry["registryuri"], read_root=operations.root,
+        allow_relay=lambda profile, identity: profile is mqtt and identity == bridge_entry["registryuri"],
+    )
+
+    assert result == b"v7\n"
+    assert [call[0] for call in operations.mock_calls] == ["root", "read"]
+    operations.root.assert_called_once_with(mqtt)
+    operations.read.assert_called_once_with(mqtt)
+
+
+def test_via_without_registryuri_rejects_even_an_unselected_advertisement(bridge_entry):
+    del bridge_entry["registryuri"]
+    with pytest.raises(FederationError, match="via requires") as error:
+        select_profile(bridge_entry, {"opcua"})
+    assert error.value.code == "invalid_package"
+
+
+def test_malformed_via_rejects_even_an_unselected_advertisement(bridge_entry):
+    bridge_entry["federationprofiles"][0]["via"] = "urn:example:relay#fragment"
+    with pytest.raises(FederationError, match="via must be an absolute URI") as error:
+        select_profile(bridge_entry, {"opcua"})
+    assert error.value.code == "invalid_package"
+
+
+def test_xregurl_cannot_bypass_the_matching_http_relay_policy(bridge_entry):
+    bridge_entry["xregurl"] = "https://relay.example.com/xreg"
+    bridge_entry["federationprofiles"].append({
+        "binding": "http", "endpoint": bridge_entry["xregurl"],
+        "via": "urn:example:plant:relay",
+    })
+    allow_relay = Mock(return_value=False)
+    with pytest.raises(FederationError, match="xregurl overlaps") as error:
+        select_profile(bridge_entry, {"http"}, allow_relay=allow_relay)
+    assert error.value.code == "invalid_package"
+    allow_relay.assert_not_called()
+
+
+def test_relay_without_route_authorization_is_not_contacted(bridge_entry):
+    read_root, read = Mock(), Mock()
+    with pytest.raises(FederationError) as error:
+        execute_selected(bridge_entry, {"mqtt"}, read, read_root=read_root)
+    assert error.value.code == "policy_denied"
+    read_root.assert_not_called()
+    read.assert_not_called()
+
+
+def test_conflicting_identity_expectations_fail_before_target_access(bridge_entry):
+    read_root, read = Mock(), Mock()
+    allow_relay = Mock(return_value=True)
+    with pytest.raises(FederationError, match="Caller and catalog") as error:
+        execute_selected(
+            bridge_entry, {"mqtt", "opcua"}, read, allow_relay=allow_relay,
+            expectedregistryuri="urn:example:other", read_root=read_root,
+        )
+    assert error.value.code == "integrity_error"
+    allow_relay.assert_not_called()
+    read_root.assert_not_called()
+    read.assert_not_called()
+
+
+def test_caller_can_require_identity_on_a_legacy_catalog_entry(bridge_entry):
+    _, opcua = bridge_entry["federationprofiles"]
+    entry = {"federationprofiles": [opcua]}
+    read_root = Mock(return_value={"registryuri": bridge_entry["registryuri"]})
+    read = Mock(return_value=b"v1\n")
+
+    assert execute_selected(
+        entry, {"opcua"}, read,
+        expectedregistryuri=bridge_entry["registryuri"], read_root=read_root,
+    ) == b"v1\n"
+    read_root.assert_called_once_with(opcua)
+    read.assert_called_once_with(opcua)
+
+
+def test_identity_check_preserves_the_root_read_failure(bridge_entry):
+    failure = FederationError("unavailable", "Cannot read the Registry root")
+    read_root, read = Mock(side_effect=failure), Mock()
+    with pytest.raises(FederationError) as error:
+        execute_selected(bridge_entry, {"opcua"}, read, read_root=read_root)
+    assert error.value is failure
+    read_root.assert_called_once_with(bridge_entry["federationprofiles"][1])
+    read.assert_not_called()
+
+
+@pytest.mark.parametrize("malformed", [None, "/relative", "urn:example:registry#fragment"])
+def test_identity_check_rejects_a_malformed_reported_uri(bridge_entry, malformed):
+    read_root, read = Mock(return_value={"registryuri": malformed}), Mock()
+    with pytest.raises(FederationError, match="root registryuri") as error:
+        execute_selected(bridge_entry, {"opcua"}, read, read_root=read_root)
+    assert error.value.code == "invalid_package"
+    read.assert_not_called()
+
+
+@pytest.mark.parametrize("invalid", [None, "/relative", "urn:example:registry#fragment"])
+def test_abstract_request_requires_an_absolute_fragment_free_expected_identity(invalid):
+    federation = Path(__file__).resolve().parents[1]
+    schema = json.loads((federation / "schemas" / "request.json").read_text(encoding="utf-8"))
+    design = (federation / "design" / "design.md").read_text(encoding="utf-8")
+    bridge = design.split("\n### Bridged access\n", 1)[1]
+    read = json.loads(bridge.split("```json\n", 1)[1].split("```", 1)[0])
+    validator = jsonschema.Draft202012Validator(schema)
+    assert read["expectedregistryuri"] == "urn:example:plant:line3:registry"
+    validator.validate(read)
+    validator.validate({k: v for k, v in read.items() if k != "expectedregistryuri"})
+    with pytest.raises(jsonschema.ValidationError):
+        validator.validate({**read, "expectedregistryuri": invalid})
 
 
 XID = "/documents/main/assets/item"

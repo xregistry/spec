@@ -51,6 +51,7 @@ avro_type_mapping = {
     "object": {"type": "record"},
     "map": {"type": { "type": "map"}},
     "uri": {"type": "string"},
+    "uriabsolute": {"type": "string"},
     "url": {"type": "string"},
     "datetime": {"type": {"type":"int", "logicalType": "time-millis"}},
     "integer": {"type": "int"},
@@ -70,6 +71,11 @@ json_type_mapping = {
     "object": {"type": "object"},
     "map": {"type": "object"},
     "uri": {"type": "string", "format": "uri-reference"},
+    "uriabsolute": {
+        "type": "string", "format": "uri",
+        "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:",
+        "not": {"pattern": "[#\\s]"},
+    },
     "url": {"type": "string", "format": "uri-reference"},
     "xid": {"type": "string", "format": "uri-reference"},
     "datetime": {"type": "string", "format": "date-time"},
@@ -87,6 +93,7 @@ json_type_mapping = {
 json_structure_type_mapping = {
     "string": "string",
     "uri": "uri",
+    "uriabsolute": "uri",
     "url": "uri",
     "xid": "uri",
     "datetime": "datetime",

@@ -39,6 +39,10 @@
             "properties": {},
             "additionalProperties": true,
             "description": "Binding parameters. Absence means an empty object."
+          },
+          "via": {
+            "type": "uri",
+            "description": "Identity of the intermediary serving this access method. Not an endpoint."
           }
         },
         "additionalProperties": false,
@@ -92,6 +96,10 @@
             "properties": {},
             "additionalProperties": true,
             "description": "Binding parameters. Absence means an empty object."
+          },
+          "via": {
+            "type": "uri",
+            "description": "Identity of the intermediary serving this access method. Not an endpoint."
           }
         },
         "additionalProperties": false,
@@ -173,6 +181,10 @@
           "modifiedat": {
             "type": "datetime",
             "description": "Modification time"
+          },
+          "registryuri": {
+            "type": "uri",
+            "description": "Identity of the described logical Registry. Not an endpoint or a trust claim."
           },
           "xregurl": {
             "type": "uri",
@@ -258,6 +270,10 @@
           "modifiedat": {
             "type": "datetime",
             "description": "Modification time"
+          },
+          "registryuri": {
+            "type": "uri",
+            "description": "Identity of the described logical Registry. Not an endpoint or a trust claim."
           },
           "xregurl": {
             "type": "uri",

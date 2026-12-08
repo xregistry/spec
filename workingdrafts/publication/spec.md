@@ -9,6 +9,7 @@
 <!-- words: sequencediagram -->
 <!-- words: viewversion publication -->
 <!-- words: filetransfer filetype metaepoch nodeid nsu opc opcua registryroot ua -->
+<!-- words: registryuri -->
 
 ## Abstract
 
@@ -513,13 +514,16 @@ captured metadata. Registry JSON MUST use Core
 internal graph and sufficient model material, including immutable model
 includes, as specified by Federation. Its enabled capabilities MUST describe
 the captured view rather than the source server's write capabilities.
+The captured JSON MUST preserve the view's reported `registryuri` at
+its root where disclosure is authorized. That identity is within the
+bytes the manifest checks.
 
 Each document association identifies one captured document:
 
 | Field | Meaning |
 | --- | --- |
 | `viewVersion` | Version XID in the captured view. |
-| `originRegistry` | Original absolute Registry identity URI; provenance, not a retrieval instruction. |
+| `originRegistry` | Original absolute Registry identity URI; provenance, not a retrieval instruction. If the source reports `registryuri`, this value MUST equal it. |
 | `originVersion` | That source's Version XID. |
 | `base` | Original absolute document URI used as the base for relative references. |
 | `content` | Byte descriptor of the exact document bytes. |
@@ -529,6 +533,11 @@ document's source identity and `base` preserves the base for its relative
 references. View Version XIDs MUST be unique, including under Core's
 case-insensitive uniqueness rules. The association MUST NOT change the
 document's authored identifiers.
+
+If the source reports no `registryuri`, the publisher uses its existing
+origin URI for that source as provenance. The publisher MUST NOT infer
+`registryuri` from a serving endpoint. If policy forbids disclosing a
+reported identity, the publisher MUST NOT publish the association.
 
 An offline-complete manifest MUST supply a document association for every
 declared Version document in the captured view. A Core alias whose document
@@ -996,7 +1005,9 @@ consumer MUST verify an explicit access mapping to the same unchanged
 manifest. The mapping MUST establish that the alternate binding preserves
 the model, metadata, and associations from exact Version references to
 document bytes fixed by the manifest. Neither an equal Registry ID nor an
-unchecked assertion of equivalence establishes the mapping. Binding-specific
+unchecked assertion of equivalence establishes the mapping. Two
+bindings reporting equal `registryuri` values assert access to the
+same logical Registry, not the state fixed by this manifest. Binding-specific
 Git commits, OCI digests, and Snapshot IDs remain distinct. A binding without
 such a checked mapping MUST NOT claim that Snapshot ID.
 

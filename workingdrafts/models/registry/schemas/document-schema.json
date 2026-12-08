@@ -63,6 +63,15 @@
             "format": "date-time",
             "description": "Time of the object modification"
           },
+          "registryuri": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:",
+            "not": {
+              "pattern": "[#\\s]"
+            },
+            "description": "Identity of the described logical Registry. Not an endpoint or a trust claim."
+          },
           "xregurl": {
             "type": "string",
             "format": "uri-reference",
@@ -109,6 +118,15 @@
                   "type": "object",
                   "description": "Binding parameters. Absence means an empty object.",
                   "properties": {}
+                },
+                "via": {
+                  "type": "string",
+                  "format": "uri",
+                  "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:",
+                  "not": {
+                    "pattern": "[#\\s]"
+                  },
+                  "description": "Identity of the intermediary serving this access method. Not an endpoint."
                 }
               },
               "required": [
@@ -196,6 +214,15 @@
             "format": "date-time",
             "description": "Time of the object modification"
           },
+          "registryuri": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:",
+            "not": {
+              "pattern": "[#\\s]"
+            },
+            "description": "Identity of the described logical Registry. Not an endpoint or a trust claim."
+          },
           "xregurl": {
             "type": "string",
             "format": "uri-reference",
@@ -242,6 +269,15 @@
                   "type": "object",
                   "description": "Binding parameters. Absence means an empty object.",
                   "properties": {}
+                },
+                "via": {
+                  "type": "string",
+                  "format": "uri",
+                  "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:",
+                  "not": {
+                    "pattern": "[#\\s]"
+                  },
+                  "description": "Identity of the intermediary serving this access method. Not an endpoint."
                 }
               },
               "required": [

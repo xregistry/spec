@@ -8,6 +8,7 @@
 <!-- words: federationerror revalidates -->
 <!-- words: coreerror inspectstage inspecttarget nextoffset -->
 <!-- words: unprocessable -->
+<!-- words: registryuri -->
 
 ## Abstract
 
@@ -113,15 +114,13 @@ endpoints.
 
 Selection, priorities, ties, and implicit `xregurl` handling follow
 [Federation discovery](../federation/spec.md#discovery-and-binding-selection).
-If explicit HTTP advertisements coexist with `xregurl`, at least one
-decoded `endpoint` string MUST match the decoded `xregurl` string exactly,
-without URI normalization. `weburl` is a website, not an API fallback.
+`weburl` is a website, not an API fallback.
 
 A resolver bootstrapping from a catalog MUST read the catalog Registry's
 model before interpreting the catalog's `categories` and `registries`
 collections. The catalog Resources have `hasdocument: false`, so the
-resolver reads `xregurl`, `weburl`, and any `federationprofiles` from
-the catalog Resource Version's metadata.
+resolver reads `xregurl`, `weburl`, `registryuri`, and any
+`federationprofiles` from the catalog Resource Version's metadata.
 
 If the caller selects an explicit catalog-description Version, the resolver
 uses that Version. Otherwise, it uses the catalog Resource's Core default
@@ -130,7 +129,9 @@ entry ID.
 
 The chosen advertisement establishes a new Registry context. The resolver
 MUST discover the target's version, model, and capabilities independently
-of the catalog. The resolver MUST NOT transfer catalog credentials,
+of the catalog. If an identity is expected, it applies the
+[Federation identity check](../federation/spec.md#registry-identity)
+to the selected root. The resolver MUST NOT transfer catalog credentials,
 compatibility assumptions, or label requirements to that target.
 
 ## Registry Root and Version Discovery

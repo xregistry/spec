@@ -4,6 +4,7 @@
 <!-- words: namespace nsu opc opcua readme registryroot ua website -->
 <!-- words: compatibilityvalidated formatvalidated -->
 <!-- words: federationerror publicschemas py -->
+<!-- words: registryuri mqtt -->
 
 These examples show the [authoritative domain model](../model.json) as full
 Core 1.0-rc4 document views. Each document inlines all of its Categories,
@@ -33,6 +34,12 @@ The checked full-document examples follow the
 Core's [Multiple Document View](../../../../core/spec.md#multiple-document-view).
 The linked domain section includes an abbreviated Category response that
 shows both local pointers and absolute URLs for their omitted targets.
+
+[bridge-catalog.json](bridge-catalog.json) names one Registry with
+`registryuri` and advertises native OPC UA access and relayed MQTT
+access. See the
+[bridged access example](../../../federation/design/design.md#bridged-access)
+for the identity check and selected origin.
 
 The document views omit `shortself`, Version `formatvalidated` and
 `compatibilityvalidated`, and duplicated default-Version attributes on
