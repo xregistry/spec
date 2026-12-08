@@ -945,6 +945,12 @@
                   }
                 }
               }
+            },
+            "AMQP": {
+              "$include": "model.json#/groups/endpoints/attributes/protocol/ifvalues/AMQP~11.0"
+            },
+            "MQTT": {
+              "$include": "model.json#/groups/endpoints/attributes/protocol/ifvalues/MQTT~15.0"
             }
           }
         },
