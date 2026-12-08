@@ -55,6 +55,7 @@
         "values": {
           "type": "record",
           "name": "DescriptorgroupType",
+          "namespace": "io.xregistry.descriptorgroups",
           "fields": [
             {
               "name": "descriptorgroupid",
@@ -239,6 +240,39 @@
                       "doc": "Time of the object modification"
                     },
                     {
+                      "name": "versionid",
+                      "type": [
+                        "null",
+                        "string"
+                      ],
+                      "description": "ID of the descriptor version",
+                      "default": null
+                    },
+                    {
+                      "name": "ancestorid",
+                      "type": [
+                        "null",
+                        "string"
+                      ],
+                      "default": null
+                    },
+                    {
+                      "name": "isdefault",
+                      "type": [
+                        "null",
+                        "boolean"
+                      ],
+                      "default": null
+                    },
+                    {
+                      "name": "contenttype",
+                      "type": [
+                        "null",
+                        "string"
+                      ],
+                      "default": null
+                    },
+                    {
                       "type": [
                         "null",
                         "string"
@@ -266,6 +300,171 @@
                           "default": {},
                           "values": "io.xregistry.GenericRecord"
                         }
+                      ],
+                      "default": null
+                    },
+                    {
+                      "name": "versions",
+                      "type": [
+                        "null",
+                        {
+                          "type": "map",
+                          "values": {
+                            "type": "record",
+                            "name": "DescriptorVersionType",
+                            "namespace": "io.xregistry.descriptorgroups",
+                            "fields": [
+                              {
+                                "name": "descriptorid",
+                                "type": "string",
+                                "description": "ID of the descriptor object"
+                              },
+                              {
+                                "name": "name",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "doc": "Name of the object"
+                              },
+                              {
+                                "name": "epoch",
+                                "type": [
+                                  "int",
+                                  "null"
+                                ],
+                                "doc": "Epoch time of the object creation"
+                              },
+                              {
+                                "name": "self",
+                                "type": "string",
+                                "doc": "URL of the object"
+                              },
+                              {
+                                "name": "xid",
+                                "type": "string",
+                                "doc": "XID of the object"
+                              },
+                              {
+                                "name": "description",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "doc": "Description of the object"
+                              },
+                              {
+                                "name": "documentation",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "doc": "URI of the documentation of the object"
+                              },
+                              {
+                                "name": "labels",
+                                "type": {
+                                  "type": "map",
+                                  "values": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "doc": "Labels for the object"
+                              },
+                              {
+                                "name": "createdat",
+                                "type": [
+                                  {
+                                    "type": "int",
+                                    "logicalType": "time-millis"
+                                  },
+                                  "null"
+                                ],
+                                "doc": "Time of the object creation"
+                              },
+                              {
+                                "name": "modifiedat",
+                                "type": [
+                                  {
+                                    "type": "int",
+                                    "logicalType": "time-millis"
+                                  },
+                                  "null"
+                                ],
+                                "doc": "Time of the object modification"
+                              },
+                              {
+                                "name": "versionid",
+                                "type": "string",
+                                "description": "ID of the descriptor version"
+                              },
+                              {
+                                "name": "ancestorid",
+                                "type": "string"
+                              },
+                              {
+                                "name": "isdefault",
+                                "type": "boolean"
+                              },
+                              {
+                                "name": "contenttype",
+                                "type": [
+                                  "null",
+                                  "string"
+                                ],
+                                "default": null
+                              },
+                              {
+                                "type": [
+                                  "null",
+                                  "string"
+                                ],
+                                "doc": "Absolute fragment-free identity URI of the described entity; stable across retained Versions",
+                                "name": "entityid",
+                                "default": null
+                              },
+                              {
+                                "type": [
+                                  "null",
+                                  "string"
+                                ],
+                                "doc": "Type URI with a scheme; ontology fragments permitted; requires entityid",
+                                "name": "entitytype",
+                                "default": null
+                              },
+                              {
+                                "name": "Extensions",
+                                "type": [
+                                  "null",
+                                  {
+                                    "type": "map",
+                                    "name": "ExtensionsType",
+                                    "default": {},
+                                    "values": "io.xregistry.GenericRecord"
+                                  }
+                                ],
+                                "default": null
+                              }
+                            ]
+                          }
+                        }
+                      ],
+                      "default": null
+                    },
+                    {
+                      "name": "versionsurl",
+                      "type": [
+                        "null",
+                        "string"
+                      ],
+                      "default": null
+                    },
+                    {
+                      "name": "versionscount",
+                      "type": [
+                        "null",
+                        "long"
                       ],
                       "default": null
                     }

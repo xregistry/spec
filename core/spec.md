@@ -3,7 +3,7 @@
 <!-- words: validatecompatibility validateformat strictvalidation -->
 <!-- words: compat formatvalidated compatibilityvalidated -->
 <!-- words: compat formatvalidatedreason compatibilityvalidatedreason -->
-<!-- words: matchversions excludeall -->
+<!-- words: matchversions excludeall subnamespaces -->
 <!-- words: myarray myobject txid -->
 <!-- words: href schemaregistry missingschema webpage -->
 <!-- words: documenturl -->
@@ -121,8 +121,9 @@ interpreted as described in [RFC 2119](https://tools.ietf.org/html/rfc2119).
 
 For clarity, OPTIONAL attributes (specification-defined and extensions) are
 OPTIONAL for clients to use, but the servers' responsibility will vary.
-Server-unknown extension attributes MUST be silently stored in the backing
-datastore. Specification-defined attributes and server-known extension
+The server MUST silently store [extension attributes](#extensions) that the
+Registry model permits but whose semantics the server does not know.
+Specification-defined attributes and server-known extension
 attributes MUST generate an error if the corresponding feature is not supported
 or enabled. However, as with all attributes, if accepting the attribute results
 in a bad state (such as exceeding a size limit or resulting in a security
@@ -512,6 +513,14 @@ For easy reference, the JSON serialization of a Registry adheres to this form:
         "attributes": { ... }, ?          # Group-level attributes/extensions
         "ximportresources": [ "<XIDTYPE>", * ], ?   # Include these Resources,
                                                     # only for "modelsource"
+        "constraints": {
+          "<RESOURCES>.<PATH>": {          # Resource-plural + attribute path
+            "default": <VALUE>, ?          # Group specific default
+            "enum": [ <VALUE> * ], ?       # Allowed subset of values
+            "equals": "<PATH>" ?           # Matching Group attribute path
+          } *
+        }, ?
+
         "resources": {
           "<STRING>": {                   # Key=plural name, e.g. "messages"
             "plural": "<STRING>",         # e.g. "messages"
@@ -623,7 +632,7 @@ For easy reference, the JSON serialization of a Registry adheres to this form:
 
             "defaultversionid": "<STRING>",
             "defaultversionurl": "<URL>",
-            "defaultversionsticky": <BOOLEAN> ?    # Default=false
+            "defaultversionsticky": <BOOLEAN>      # Default=false
           }, ?
 
           "versions": {                            # Only if inlined
@@ -1018,6 +1027,14 @@ attributes. However, they MUST adhere to the following rules:
   potential conflicts with future xRegistry specification-defined attributes.
   For example, use of a model (or domain) specific prefix could be used to help
   avoid possible future conflicts.
+
+If an attribute's value refers to an entity defined by an xRegistry model, a
+namespace can distinguish it from similarly named entities. The base
+namespace for entities defined by xRegistry specifications is `io.xregistry`.
+For finer-grained namespaces, append the Group and Resource type plural names,
+separated by dots. Additional components MAY distinguish nested entities.
+Vendor-defined entities MUST use namespaces outside `io.xregistry` and its
+subnamespaces.
 
 Use of an attribute (specification-defined, or extension) that does not
 conform to this specification MUST generate an error
@@ -2990,7 +3007,7 @@ The serialization of the Meta entity MUST adhere to this form:
 
   "defaultversionid": "<STRING>",
   "defaultversionurl": "<URL>",
-  "defaultversionsticky": <BOOLEAN> ?
+  "defaultversionsticky": <BOOLEAN>
 }
 ```
 
@@ -3942,8 +3959,9 @@ POST http://targetRegistry.com/
 The `doc` flag MAY be used to indicate that the response MUST use "document
 view" when serializing entities and MUST be modified to do the following:
 - MUST remove the default Version attributes from a Resource's serialization.
-- MUST remove the Version `formatvalidated` and `compatibilityvalidated`
-  attributes from Version serializations.
+- MUST remove `formatvalidated`, `formatvalidatedreason`,
+  `compatibilityvalidated` and `compatibilityvalidatedreason` from Version
+  serializations.
 - MUST remove the `shortself` attribute from all entity serializations.
 - When a Resource (source) uses the `xref` feature, the target Resource's
   attributes MUST be excluded from the source's serialization.
@@ -4014,8 +4032,8 @@ document view MUST adhere to the following:
     "deprecated": { ... }, ?
 
     "defaultversionid": "<STRING>",
-    "defaultversionurl": "<URL>"
-    "defaultversionsticky": <BOOLEAN> ?
+    "defaultversionurl": "<URL>",
+    "defaultversionsticky": <BOOLEAN>
   }
 }
 ```
