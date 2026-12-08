@@ -257,34 +257,6 @@
                       "default": null
                     },
                     {
-                      "type": [
-                        "null",
-                        {
-                          "type": "array",
-                          "name": "IdentifiersArrayType",
-                          "items": {
-                            "type": "record",
-                            "name": "IdentifiersItemType",
-                            "fields": [
-                              {
-                                "type": "string",
-                                "doc": "Absolute URI naming the system or namespace that assigns value and defines its scope",
-                                "name": "scheme"
-                              },
-                              {
-                                "type": "string",
-                                "doc": "Identifier assigned under scheme; compared exactly",
-                                "name": "value"
-                              }
-                            ]
-                          }
-                        }
-                      ],
-                      "name": "identifiers",
-                      "doc": "Identifiers that other systems assign to the entity named by entityid; requires entityid",
-                      "default": null
-                    },
-                    {
                       "name": "Extensions",
                       "type": [
                         "null",

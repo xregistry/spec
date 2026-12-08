@@ -72,28 +72,6 @@
             "type": "string",
             "format": "uri-reference",
             "description": "Type URI with a scheme; ontology fragments permitted; requires entityid"
-          },
-          "identifiers": {
-            "type": "array",
-            "description": "Identifiers that other systems assign to the entity named by entityid; requires entityid",
-            "items": {
-              "type": "object",
-              "properties": {
-                "scheme": {
-                  "type": "string",
-                  "format": "uri-reference",
-                  "description": "Absolute URI naming the system or namespace that assigns value and defines its scope"
-                },
-                "value": {
-                  "type": "string",
-                  "description": "Identifier assigned under scheme; compared exactly"
-                }
-              },
-              "required": [
-                "scheme",
-                "value"
-              ]
-            }
           }
         },
         "allOf": [
@@ -106,29 +84,10 @@
               "entitytype": {
                 "format": "uri",
                 "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:(?:[A-Za-z0-9._~:/?\\[\\]@!$&'()*+,;=-]|%[A-Fa-f0-9]{2})*(?:#(?:[A-Za-z0-9._~:/?@!$&'()*+,;=-]|%[A-Fa-f0-9]{2})*)?(?![\\s\\S])"
-              },
-              "identifiers": {
-                "minItems": 1,
-                "uniqueItems": true,
-                "items": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "scheme": {
-                      "format": "uri",
-                      "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:(?:[A-Za-z0-9._~:/?\\[\\]@!$&'()*+,;=-]|%[A-Fa-f0-9]{2})*(?![\\s\\S])"
-                    },
-                    "value": {
-                      "minLength": 1
-                    }
-                  }
-                }
               }
             },
             "dependencies": {
               "entitytype": [
-                "entityid"
-              ],
-              "identifiers": [
                 "entityid"
               ]
             }
@@ -193,28 +152,6 @@
             "format": "uri-reference",
             "description": "Type URI with a scheme; ontology fragments permitted; requires entityid"
           },
-          "identifiers": {
-            "type": "array",
-            "description": "Identifiers that other systems assign to the entity named by entityid; requires entityid",
-            "items": {
-              "type": "object",
-              "properties": {
-                "scheme": {
-                  "type": "string",
-                  "format": "uri-reference",
-                  "description": "Absolute URI naming the system or namespace that assigns value and defines its scope"
-                },
-                "value": {
-                  "type": "string",
-                  "description": "Identifier assigned under scheme; compared exactly"
-                }
-              },
-              "required": [
-                "scheme",
-                "value"
-              ]
-            }
-          },
           "versionsurl": {
             "type": "string",
             "format": "uri"
@@ -239,29 +176,10 @@
               "entitytype": {
                 "format": "uri",
                 "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:(?:[A-Za-z0-9._~:/?\\[\\]@!$&'()*+,;=-]|%[A-Fa-f0-9]{2})*(?:#(?:[A-Za-z0-9._~:/?@!$&'()*+,;=-]|%[A-Fa-f0-9]{2})*)?(?![\\s\\S])"
-              },
-              "identifiers": {
-                "minItems": 1,
-                "uniqueItems": true,
-                "items": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "scheme": {
-                      "format": "uri",
-                      "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:(?:[A-Za-z0-9._~:/?\\[\\]@!$&'()*+,;=-]|%[A-Fa-f0-9]{2})*(?![\\s\\S])"
-                    },
-                    "value": {
-                      "minLength": 1
-                    }
-                  }
-                }
               }
             },
             "dependencies": {
               "entitytype": [
-                "entityid"
-              ],
-              "identifiers": [
                 "entityid"
               ]
             }

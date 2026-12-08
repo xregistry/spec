@@ -17,13 +17,7 @@
             "geometry": {
               "url": "https://assets.example/usdassetgroups/line1/usdassets/pump7/versions/2"
             }
-          },
-          "identifiers": [
-            {
-              "scheme": "https://assets.example/identifiers/serial",
-              "value": "PUMP-007"
-            }
-          ]
+          }
         }
       }
     },

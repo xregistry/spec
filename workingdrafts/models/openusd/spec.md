@@ -826,8 +826,8 @@ specification defines no correlation mechanism.
 
 ### 5.7. Descriptor Provisioning
 
-The [CloudEvents OpenUSD profile][Descriptor profiles] defines the portable
-`usdasset` property. Producers and Consumers can agree which asset names to
+The [CloudEvents OpenUSD extension] defines the portable `usdasset`
+property. Producers and Consumers can agree which asset names to
 use for an event stream. The [Descriptor Registry](../descriptor/spec.md)
 stores and versions that metadata. This artifact registry provides the
 linked asset representation.
@@ -916,4 +916,4 @@ Operators SHOULD be aware of three domain-specific considerations:
 [xRegistry unknown attribute]: ../../../core/spec.md#unknown_attribute
 [xRegistry xref]: ../../../core/spec.md#xref-attribute
 [xRegistry cross references]: ../../../core/spec.md#cross-referencing-resources
-[Descriptor profiles]: https://github.com/cloudevents/spec/pull/1421
+[CloudEvents OpenUSD extension]: https://github.com/cloudevents/spec/pull/1421

@@ -31,28 +31,6 @@
               "type": "uri",
               "description": "Type URI with a scheme; ontology fragments permitted; requires entityid"
             },
-            "identifiers": {
-              "name": "identifiers",
-              "type": "array",
-              "description": "Identifiers that other systems assign to the entity named by entityid; requires entityid",
-              "item": {
-                "type": "object",
-                "attributes": {
-                  "scheme": {
-                    "name": "scheme",
-                    "type": "uri",
-                    "required": true,
-                    "description": "Absolute URI naming the system or namespace that assigns value and defines its scope"
-                  },
-                  "value": {
-                    "name": "value",
-                    "type": "string",
-                    "required": true,
-                    "description": "Identifier assigned under scheme; compared exactly"
-                  }
-                }
-              }
-            },
             "*": {
               "name": "*",
               "type": "any"
