@@ -3,7 +3,7 @@
 <!-- words: validatecompatibility validateformat strictvalidation -->
 <!-- words: compat formatvalidated compatibilityvalidated -->
 <!-- words: compat formatvalidatedreason compatibilityvalidatedreason -->
-<!-- words: matchversions excludeall -->
+<!-- words: matchversions excludeall subnamespaces -->
 <!-- words: myarray myobject txid -->
 <!-- words: href schemaregistry missingschema webpage -->
 <!-- words: documenturl -->
@@ -1027,6 +1027,14 @@ attributes. However, they MUST adhere to the following rules:
   potential conflicts with future xRegistry specification-defined attributes.
   For example, use of a model (or domain) specific prefix could be used to help
   avoid possible future conflicts.
+
+If an attribute's value refers to an entity defined by an xRegistry model, a
+namespace can distinguish it from similarly named entities. The base
+namespace for entities defined by xRegistry specifications is `io.xregistry`.
+For finer-grained namespaces, append the Group and Resource type plural names,
+separated by dots. Additional components MAY distinguish nested entities.
+Vendor-defined entities MUST use namespaces outside `io.xregistry` and its
+subnamespaces.
 
 Use of an attribute (specification-defined, or extension) that does not
 conform to this specification MUST generate an error
