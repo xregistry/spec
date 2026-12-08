@@ -440,7 +440,15 @@ events.
 
       Note that a `io.xregistry.version.updated` event MUST NOT be generated
       for either the prior or new default Version due to the default Version
-      changing.
+      changing despite their `isdefault` attributes changing. See the
+      [Attributes "read-only" clarification text](spec.md#read-only-changed)
+      for more information. In general, an `updated` event will be generated
+      for an entity when its `epoch` attribute is changed during an interaction.
+
+  - When a Resource's domain-specific document that is stored within the
+    Registry is modified, then the Resource's `SINGULAR` attribute MUST be
+    included in `changed`, not `SINGULARbase64` - even if the `base64` variant
+    is used during serialization of the Resource.
 
 - Action: `deprecated`
   - MUST be generated when a Resource's `meta.deprecated` sub-object is set,
