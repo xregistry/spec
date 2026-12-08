@@ -171,14 +171,13 @@ specification.
   - OPTIONAL.
   - If present, MUST be an unsigned integer and MUST be 0-based; meaning, the
     first record of the first result set is `0` (zero) not `1`.
-  - If the current set of records does not contain any records then this
-    attribute MUST NOT be present.
+  - If the set of records referenced by the link is empty, this attribute
+    MUST NOT be present.
   - STRONGLY RECOMMENDED to appear on the `self` Link attribute.
   - MAY be present for other Link attributes, and if so, it MUST have the
-    appropriate value for the referenced set of records. For example, in
-    the simple case the `next` Link attribute, its `offset` value would be
-    the current `self` link's `offset` value plus the number of records in the
-    current response message.
+    appropriate value for the referenced set of records. For example, for
+    consecutive nonempty pages, a `next` link's `offset` is the current
+    `self` link's `offset` plus the number of records in the current response.
 
 #### limit
 

@@ -2323,7 +2323,7 @@ def generate_avro_schema(model_definition) -> dict:
     record_types = set()
     enum_types = {}
 
-    def avro_enum_type(name, symbols):
+    def avro_enum_type(name, symbols, namespace):
         """One shared named `enum` definition per distinct value set.
 
         Avro admits a named type once per schema, so an identical set reuses
@@ -2334,14 +2334,14 @@ def generate_avro_schema(model_definition) -> dict:
         candidate = name
         ordinal = 1
         while True:
-            qualified = f"io.xregistry.{candidate}"
+            qualified = f"{namespace}.{candidate}"
             known = enum_types.get(qualified)
             if known is None:
                 enum_types[qualified] = symbols
                 return {
                     "type": "enum",
                     "name": candidate,
-                    "namespace": "io.xregistry",
+                    "namespace": namespace,
                     "symbols": symbols,
                 }
             if known == symbols:
@@ -2349,47 +2349,57 @@ def generate_avro_schema(model_definition) -> dict:
             ordinal += 1
             candidate = f"{name}{ordinal}"
 
-    def handle_item(resource_schema, type, item, name, prefix):
+    def reference_named_types(schema):
+        # The Resource overlay defines these types before the Versions use them.
+        if isinstance(schema, list):
+            return [reference_named_types(item) for item in schema]
+        if isinstance(schema, dict):
+            if schema.get("type") in ("record", "enum", "fixed"):
+                return f"{schema['namespace']}.{schema['name']}"
+            return {key: reference_named_types(value) for key, value in schema.items()}
+        return schema
+
+    def handle_item(resource_schema, type, item, name, namespace="io.xregistry"):
         symbols = avro_enum_symbols(item_enum(name, item))
         if type == "object":
             if "attributes" in item:
-                item_schema = { "type": "record", "name" : prefix+name+"Type", "fields": []}
-                handle_attributes(item_schema, item["attributes"], prefix)
+                item_schema = { "type": "record", "namespace": namespace, "name" : name+"Type", "fields": []}
+                handle_attributes(item_schema, item["attributes"], f"{namespace}.{name}")
                 resource_schema["type"] = item_schema
             else:
                 # Use GenericRecord reference (it's defined at document level if needed)
                 resource_schema["type"] = avro_generic_record_qualified_name
         elif type == "map":
-            resource_schema["type"] =  { "type": "map", "name": prefix+name+"Type","values": "" }
+            resource_schema["type"] =  { "type": "map", "name": name+"Type","values": "" }
             if "type" in item:
                 item_schema = copy.deepcopy(avro_type_mapping[item["type"]])
                 if item["type"] == "object":
-                    handle_item(item_schema, "object", item, name+"Item", prefix)
+                    handle_item(item_schema, "object", item, name+"Item", namespace=namespace)
                 elif item["type"] == "map" or item["type"] == "array":
                     if "item" in item:
-                        handle_item(item_schema, item["type"], item["item"], name+"Item", prefix)
+                        handle_item(item_schema, item["type"], item["item"], name+"Item", namespace=namespace)
                 elif symbols is not None:
                     item_schema = {
-                        "type": avro_enum_type(prefix+name+"EnumType", symbols)
+                        "type": avro_enum_type(name+"EnumType", symbols, namespace)
                     }
                 resource_schema["type"]["values"] = item_schema["type"]
             else:
                 raise Exception("Map item must have a type specified")
         elif type == "array":
-            resource_schema["type"] = { "type": "array", "name": prefix+name+"ArrayType", "items": "" }
+            resource_schema["type"] = { "type": "array", "name": name+"ArrayType", "items": "" }
             if "type" in item:
                 item_schema = copy.deepcopy(avro_type_mapping[item["type"]])
                 if item["type"] == "object":
-                    handle_item(item_schema, "object", item, name+"Item", prefix)
+                    handle_item(item_schema, "object", item, name+"Item", namespace=namespace)
                     resource_schema["type"]["items"] = item_schema["type"]
                 elif item["type"] == "map" or item["type"] == "array":
                     if "item" in item:
-                        handle_item(item_schema, item["type"], item["item"], name, prefix)
+                        handle_item(item_schema, item["type"], item["item"], name, namespace=namespace)
                         resource_schema["type"]["items"] = item_schema["type"]
                 else:
                     if symbols is not None:
                         item_schema = avro_enum_type(
-                            prefix+name+"EnumType", symbols)
+                            name+"EnumType", symbols, namespace)
                     elif item["type"] in ["any", "var"]:
                         item_schema = item_schema["type"]
                     resource_schema["type"]["items"] = item_schema
@@ -2397,8 +2407,16 @@ def generate_avro_schema(model_definition) -> dict:
                 raise Exception("Array item must have a type specified")
 
 
-    def handle_attributes(resource_schema, attributes, type_prefix=""):
+    def handle_attributes(resource_schema, attributes, namespace="io.xregistry"):
         nonlocal avro_generic_record_emitted
+
+        def emit(field):
+            for index, existing in enumerate(resource_schema["fields"]):
+                if existing["name"] == field["name"]:
+                    resource_schema["fields"][index] = field
+                    return
+            resource_schema["fields"].append(field)
+
         for attr_name, attr_props in attributes.items():
             reject_container_value_set(attr_name, attr_props)
             pascal_attr_name = pascal(attr_name)
@@ -2413,11 +2431,11 @@ def generate_avro_schema(model_definition) -> dict:
             # Do not add "name" for simple types or references like "any"/"var".
             if attr_name != "*" and attr_props["type"] not in ["any", "var"]:
                 if isinstance(attr_schema.get("type"), dict) and attr_schema["type"].get("type") == "record":
-                    attr_schema["name"] = type_prefix+pascal_attr_name+"Type"
+                    attr_schema["name"] = pascal_attr_name+"Type"
                 if isinstance(attr_schema.get("type"), dict) or attr_schema.get("type") == "record":
-                    attr_schema["name"] = type_prefix+pascal_attr_name+"Type"
+                    attr_schema["name"] = pascal_attr_name+"Type"
                 if isinstance(attr_schema.get("type"), dict) or attr_schema.get("type") == "record":
-                    attr_schema["name"] = type_prefix+pascal_attr_name+"Type"
+                    attr_schema["name"] = pascal_attr_name+"Type"
 
             # add the description, if any, as a doc attribute
             if "description" in attr_props:
@@ -2425,7 +2443,7 @@ def generate_avro_schema(model_definition) -> dict:
 
             if attr_props["type"] == "object" or attr_props["type"] == "map" or attr_props["type"] == "array":
                 if "item" in attr_props:
-                    handle_item(attr_schema, attr_props["type"], attr_props["item"], pascal_attr_name, type_prefix)
+                    handle_item(attr_schema, attr_props["type"], attr_props["item"], pascal_attr_name, namespace=namespace)
                 else:
                     if attr_props["type"] == "object":
                         # Use GenericRecord reference (it's defined at document level if needed)
@@ -2446,11 +2464,11 @@ def generate_avro_schema(model_definition) -> dict:
                     condition_schema_identifier = pascal_attr_name + pascal("".join([c if c.isalnum() else "_" for c in condition_value]))
                     conditional_schema = {
                                 "type": "record",
-                                "namespace": group_namespace,
-                                "name": type_prefix+condition_schema_identifier+"Type",
+                                "namespace": namespace,
+                                "name": condition_schema_identifier+"Type",
                                 "fields": []
                             }
-                    handle_attributes(conditional_schema,  condition_props.get("siblingattributes", {}), condition_schema_identifier)
+                    handle_attributes(conditional_schema, condition_props.get("siblingattributes", {}), f"{namespace}.{condition_schema_identifier}")
                     union.append(conditional_schema)
                 if len(union) > 0:
                     field_schema = {
@@ -2459,7 +2477,7 @@ def generate_avro_schema(model_definition) -> dict:
                     }
                     if "description" in attr_props:
                         field_schema["doc"] = attr_props["description"]
-                    resource_schema["fields"].append(field_schema)
+                    emit(field_schema)
             else:
                 if attr_name == "*":
                     values_type = attr_schema["type"]
@@ -2472,19 +2490,19 @@ def generate_avro_schema(model_definition) -> dict:
                             "name": "Extensions",
                             "type":  {
                                "type": "map",
-                               "name": type_prefix+"ExtensionsType",
+                               "name": "ExtensionsType",
                                "default": {},
                                "values": values_type_ref
                              }}
                     if "description" in attr_props:
                         field_schema["doc"] = attr_props["description"]
-                    resource_schema["fields"].append(field_schema)
+                    emit(field_schema)
                 else:
                     attr_schema["name"] = camel(pascal_attr_name)
                     # if the attribute is not required, union the type with null
                     #if not "required" in attr_props or attr_props["required"] == False:
                     #    attr_schema = ["null", attr_schema]
-                    resource_schema["fields"].append(attr_schema)
+                    emit(attr_schema)
 
 
 
@@ -2561,7 +2579,7 @@ def generate_avro_schema(model_definition) -> dict:
             if "plural" not in resource: resource["plural"] = rKey
             resource = resolve_resource(group, resource)
             resource_name = resource["singular"]
-            if resource_name in record_types:
+            if (group_namespace, resource_name) in record_types:
                 resource_collection_fields.append({
                     "name": camel(resource["plural"]),
                     "type" :{
@@ -2570,7 +2588,7 @@ def generate_avro_schema(model_definition) -> dict:
                     }
                     })
             else:
-                record_types.add(resource_name)
+                record_types.add((group_namespace, resource_name))
                 props = copy.deepcopy(avro_common_attributes)
                 props.insert(0, {"name": resource_name+"id", "type": "string", "description": f"ID of the {resource_name} object"})
                 resource_schema = {
@@ -2580,37 +2598,44 @@ def generate_avro_schema(model_definition) -> dict:
                     "fields": props
                 }
                 attributes = resource.get("attributes", {})
-                if resource.get("versions", 1) != 1:
-                    resource_version_schema = copy.deepcopy(resource_schema)
-                    resource_version_schema["fields"].insert(0, {"name" : "versionid", "type": "string", "description": f"ID of the {resource_name} version"})
-                    handle_attributes(resource_version_schema, attributes)
-                    resource_version_schema["name"] = pascal(resource_name)+"VersionType"
-                    resource_schema["fields"].append(
-                        {
-                            "name": "versions",
-                            "type": [
-                                {
-                                    "type": "map",
-                                    "values": resource_version_schema
-                                },
-                                {
-                                    "type": "record",
-                                    "name": pascal(resource_name)+"VersionInfo",
-                                    "fields": [
-                                        {
-                                            "name": "versionsUrl",
-                                            "type": "string"
-                                        },
-                                        {
-                                            "name": "versionCount",
-                                            "type": "int"
-                                        }
-                                    ]
-                                }
-                            ]
-                        })
-                else:
-                    handle_attributes(resource_schema, attributes)
+                version_fields = [
+                    {"name": "versionid", "type": "string", "description": f"ID of the {resource_name} version"},
+                    {"name": "ancestorid", "type": "string"},
+                    {"name": "isdefault", "type": "boolean"},
+                    {"name": "contenttype", "type": ["null", "string"], "default": None}
+                ]
+                resource_version_schema = copy.deepcopy(resource_schema)
+                resource_version_schema["fields"].extend(copy.deepcopy(version_fields))
+                resource_version_schema["name"] = pascal(resource_name)+"VersionType"
+                overlay = {"fields": copy.deepcopy(version_fields)}
+                handle_attributes(overlay, attributes, f"{group_namespace}.{resource['plural']}")
+                for field in overlay["fields"]:
+                    version_field = copy.deepcopy(field)
+                    version_field["type"] = reference_named_types(version_field["type"])
+                    for index, existing in enumerate(resource_version_schema["fields"]):
+                        if existing["name"] == version_field["name"]:
+                            resource_version_schema["fields"][index] = version_field
+                            break
+                    else:
+                        resource_version_schema["fields"].append(version_field)
+                    branches = field["type"] if isinstance(field["type"], list) else [field["type"]]
+                    field["type"] = ["null", *[branch for branch in branches if branch != "null"]]
+                    field["default"] = None
+                    for index, existing in enumerate(resource_schema["fields"]):
+                        if existing["name"] == field["name"]:
+                            resource_schema["fields"][index] = field
+                            break
+                    else:
+                        resource_schema["fields"].append(field)
+                resource_schema["fields"].extend([
+                    {
+                        "name": "versions",
+                        "type": ["null", {"type": "map", "values": resource_version_schema}],
+                        "default": None
+                    },
+                    {"name": "versionsurl", "type": ["null", "string"], "default": None},
+                    {"name": "versionscount", "type": ["null", "long"], "default": None}
+                ])
 
                 resource_collection_fields.append({
                     "name": camel(resource["plural"]),
@@ -2637,10 +2662,11 @@ def generate_avro_schema(model_definition) -> dict:
         group_schema = {
             "type": "record",
             "name": pascal(group_name)+"Type",
+            "namespace": group_namespace,
             "fields": props,
         }
         attributes = group.get("attributes", {})
-        handle_attributes(group_schema, attributes)
+        handle_attributes(group_schema, attributes, group_namespace)
         for resource_collection in resource_collection_fields:
             group_schema["fields"].append(resource_collection)
         groups_schema = {
