@@ -152,8 +152,13 @@ class TestGeneratedSchemas:
         schema = self.assert_valid_schema(data, 'avro-schema')
         category = schema.fields_dict['categories'].type.values
         registry = category.fields_dict['registries'].type.values
-        profile = registry.fields_dict['federationprofiles'].type.items
-        relationship = registry.fields_dict['relationships'].type.items
+        version = registry.fields_dict['versions'].type.schemas[1].values
+        for name in ('federationprofiles', 'relationships'):
+            overlay = registry.fields_dict[name].type
+            assert [branch.type for branch in overlay.schemas] == ['null', 'array']
+            assert overlay.schemas[1].items is version.fields_dict[name].type.items
+        profile = version.fields_dict['federationprofiles'].type.items
+        relationship = version.fields_dict['relationships'].type.items
         assert profile.fields_dict['binding'].type.type == 'string'
         assert profile.fields_dict['endpoint'].type.type == 'string'
         parameters = profile.fields_dict['parameters'].type

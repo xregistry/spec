@@ -55,6 +55,7 @@
         "values": {
           "type": "record",
           "name": "CategoryType",
+          "namespace": "io.xregistry.categories",
           "fields": [
             {
               "name": "categoryid",
@@ -235,116 +236,375 @@
                       "doc": "Time of the object modification"
                     },
                     {
-                      "type": "string",
+                      "name": "versionid",
+                      "type": [
+                        "null",
+                        "string"
+                      ],
+                      "description": "ID of the registry version",
+                      "default": null
+                    },
+                    {
+                      "name": "ancestorid",
+                      "type": [
+                        "null",
+                        "string"
+                      ],
+                      "default": null
+                    },
+                    {
+                      "name": "isdefault",
+                      "type": [
+                        "null",
+                        "boolean"
+                      ],
+                      "default": null
+                    },
+                    {
+                      "name": "contenttype",
+                      "type": [
+                        "null",
+                        "string"
+                      ],
+                      "default": null
+                    },
+                    {
+                      "type": [
+                        "null",
+                        "string"
+                      ],
                       "doc": "Identity of the described logical Registry. Not an endpoint or a trust claim.",
-                      "name": "registryuri"
+                      "name": "registryuri",
+                      "default": null
                     },
                     {
-                      "type": "string",
+                      "type": [
+                        "null",
+                        "string"
+                      ],
                       "doc": "xRegistry HTTP Registry root URL.",
-                      "name": "xregurl"
+                      "name": "xregurl",
+                      "default": null
                     },
                     {
-                      "type": "string",
+                      "type": [
+                        "null",
+                        "string"
+                      ],
                       "doc": "Human-facing website. Not a resolution advertisement.",
-                      "name": "weburl"
+                      "name": "weburl",
+                      "default": null
                     },
                     {
-                      "type": {
-                        "type": "array",
-                        "name": "RegistrytypesArrayType",
-                        "items": {
-                          "type": "string"
+                      "type": [
+                        "null",
+                        {
+                          "type": "array",
+                          "name": "RegistrytypesArrayType",
+                          "items": {
+                            "type": "string"
+                          }
                         }
-                      },
+                      ],
                       "name": "registrytypes",
-                      "doc": "Descriptive domain or model URI identifiers."
+                      "doc": "Descriptive domain or model URI identifiers.",
+                      "default": null
                     },
                     {
-                      "type": "string",
+                      "type": [
+                        "null",
+                        "string"
+                      ],
                       "doc": "Administrative authority identifier. Not a trust claim.",
-                      "name": "authority"
+                      "name": "authority",
+                      "default": null
                     },
                     {
-                      "type": {
-                        "type": "array",
-                        "name": "FederationprofilesArrayType",
-                        "items": {
-                          "type": "record",
-                          "name": "FederationprofilesItemType",
-                          "fields": [
-                            {
-                              "type": "string",
-                              "doc": "Nonempty, case-sensitive binding identifier.",
-                              "name": "binding"
-                            },
-                            {
-                              "type": "string",
-                              "doc": "Absolute, credential-free binding endpoint URI.",
-                              "name": "endpoint"
-                            },
-                            {
-                              "type": "int",
-                              "doc": "Lower values are preferred. Absence means 0.",
-                              "name": "priority"
-                            },
-                            {
-                              "type": "io.xregistry.GenericRecord",
-                              "name": "parameters",
-                              "doc": "Binding parameters. Absence means an empty object."
-                            },
-                            {
-                              "type": "string",
-                              "doc": "Identity of the intermediary serving this access method. Not an endpoint.",
-                              "name": "via"
-                            }
-                          ]
-                        }
-                      },
-                      "name": "federationprofiles",
-                      "doc": "Ordered access advertisements for one logical Registry."
-                    },
-                    {
-                      "type": {
-                        "type": "array",
-                        "name": "RelationshipsArrayType",
-                        "items": {
-                          "type": "record",
-                          "name": "RelationshipsItemType",
-                          "fields": [
-                            {
-                              "type": "string",
-                              "doc": "Nonempty relationship identifier.",
-                              "name": "type"
-                            },
-                            {
-                              "type": "string",
-                              "doc": "Catalog-root Resource XID or absolute entry URI.",
-                              "name": "target"
-                            },
-                            {
-                              "type": {
-                                "type": "map",
-                                "name": "LabelsType",
-                                "values": "string"
+                      "type": [
+                        "null",
+                        {
+                          "type": "array",
+                          "name": "FederationprofilesArrayType",
+                          "items": {
+                            "type": "record",
+                            "namespace": "io.xregistry.categories.registries",
+                            "name": "FederationprofilesItemType",
+                            "fields": [
+                              {
+                                "type": "string",
+                                "doc": "Nonempty, case-sensitive binding identifier.",
+                                "name": "binding"
                               },
-                              "name": "labels",
-                              "doc": "Ordinary Core labels describing this relationship."
-                            }
-                          ]
+                              {
+                                "type": "string",
+                                "doc": "Absolute, credential-free binding endpoint URI.",
+                                "name": "endpoint"
+                              },
+                              {
+                                "type": "int",
+                                "doc": "Lower values are preferred. Absence means 0.",
+                                "name": "priority"
+                              },
+                              {
+                                "type": "io.xregistry.GenericRecord",
+                                "name": "parameters",
+                                "doc": "Binding parameters. Absence means an empty object."
+                              },
+                              {
+                                "type": "string",
+                                "doc": "Identity of the intermediary serving this access method. Not an endpoint.",
+                                "name": "via"
+                              }
+                            ]
+                          }
                         }
-                      },
+                      ],
+                      "name": "federationprofiles",
+                      "doc": "Ordered access advertisements for one logical Registry.",
+                      "default": null
+                    },
+                    {
+                      "type": [
+                        "null",
+                        {
+                          "type": "array",
+                          "name": "RelationshipsArrayType",
+                          "items": {
+                            "type": "record",
+                            "namespace": "io.xregistry.categories.registries",
+                            "name": "RelationshipsItemType",
+                            "fields": [
+                              {
+                                "type": "string",
+                                "doc": "Nonempty relationship identifier.",
+                                "name": "type"
+                              },
+                              {
+                                "type": "string",
+                                "doc": "Catalog-root Resource XID or absolute entry URI.",
+                                "name": "target"
+                              },
+                              {
+                                "type": {
+                                  "type": "map",
+                                  "name": "LabelsType",
+                                  "values": "string"
+                                },
+                                "name": "labels",
+                                "doc": "Ordinary Core labels describing this relationship."
+                              }
+                            ]
+                          }
+                        }
+                      ],
                       "name": "relationships",
-                      "doc": "Descriptive links to catalog entries, not instructions."
+                      "doc": "Descriptive links to catalog entries, not instructions.",
+                      "default": null
                     },
                     {
                       "name": "Extensions",
-                      "type": {
-                        "type": "map",
-                        "name": "ExtensionsType",
-                        "default": {},
-                        "values": "io.xregistry.GenericRecord"
-                      }
+                      "type": [
+                        "null",
+                        {
+                          "type": "map",
+                          "name": "ExtensionsType",
+                          "default": {},
+                          "values": "io.xregistry.GenericRecord"
+                        }
+                      ],
+                      "default": null
+                    },
+                    {
+                      "name": "versions",
+                      "type": [
+                        "null",
+                        {
+                          "type": "map",
+                          "values": {
+                            "type": "record",
+                            "name": "RegistryVersionType",
+                            "namespace": "io.xregistry.categories",
+                            "fields": [
+                              {
+                                "name": "registryid",
+                                "type": "string",
+                                "description": "ID of the registry object"
+                              },
+                              {
+                                "name": "name",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "doc": "Name of the object"
+                              },
+                              {
+                                "name": "epoch",
+                                "type": [
+                                  "int",
+                                  "null"
+                                ],
+                                "doc": "Epoch time of the object creation"
+                              },
+                              {
+                                "name": "self",
+                                "type": "string",
+                                "doc": "URL of the object"
+                              },
+                              {
+                                "name": "xid",
+                                "type": "string",
+                                "doc": "XID of the object"
+                              },
+                              {
+                                "name": "description",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "doc": "Description of the object"
+                              },
+                              {
+                                "name": "documentation",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "doc": "URI of the documentation of the object"
+                              },
+                              {
+                                "name": "labels",
+                                "type": {
+                                  "type": "map",
+                                  "values": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "doc": "Labels for the object"
+                              },
+                              {
+                                "name": "createdat",
+                                "type": [
+                                  {
+                                    "type": "int",
+                                    "logicalType": "time-millis"
+                                  },
+                                  "null"
+                                ],
+                                "doc": "Time of the object creation"
+                              },
+                              {
+                                "name": "modifiedat",
+                                "type": [
+                                  {
+                                    "type": "int",
+                                    "logicalType": "time-millis"
+                                  },
+                                  "null"
+                                ],
+                                "doc": "Time of the object modification"
+                              },
+                              {
+                                "name": "versionid",
+                                "type": "string",
+                                "description": "ID of the registry version"
+                              },
+                              {
+                                "name": "ancestorid",
+                                "type": "string"
+                              },
+                              {
+                                "name": "isdefault",
+                                "type": "boolean"
+                              },
+                              {
+                                "name": "contenttype",
+                                "type": [
+                                  "null",
+                                  "string"
+                                ],
+                                "default": null
+                              },
+                              {
+                                "type": "string",
+                                "doc": "Identity of the described logical Registry. Not an endpoint or a trust claim.",
+                                "name": "registryuri"
+                              },
+                              {
+                                "type": "string",
+                                "doc": "xRegistry HTTP Registry root URL.",
+                                "name": "xregurl"
+                              },
+                              {
+                                "type": "string",
+                                "doc": "Human-facing website. Not a resolution advertisement.",
+                                "name": "weburl"
+                              },
+                              {
+                                "type": {
+                                  "type": "array",
+                                  "name": "RegistrytypesArrayType",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
+                                "name": "registrytypes",
+                                "doc": "Descriptive domain or model URI identifiers."
+                              },
+                              {
+                                "type": "string",
+                                "doc": "Administrative authority identifier. Not a trust claim.",
+                                "name": "authority"
+                              },
+                              {
+                                "type": {
+                                  "type": "array",
+                                  "name": "FederationprofilesArrayType",
+                                  "items": "io.xregistry.categories.registries.FederationprofilesItemType"
+                                },
+                                "name": "federationprofiles",
+                                "doc": "Ordered access advertisements for one logical Registry."
+                              },
+                              {
+                                "type": {
+                                  "type": "array",
+                                  "name": "RelationshipsArrayType",
+                                  "items": "io.xregistry.categories.registries.RelationshipsItemType"
+                                },
+                                "name": "relationships",
+                                "doc": "Descriptive links to catalog entries, not instructions."
+                              },
+                              {
+                                "name": "Extensions",
+                                "type": {
+                                  "type": "map",
+                                  "name": "ExtensionsType",
+                                  "default": {},
+                                  "values": "io.xregistry.GenericRecord"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ],
+                      "default": null
+                    },
+                    {
+                      "name": "versionsurl",
+                      "type": [
+                        "null",
+                        "string"
+                      ],
+                      "default": null
+                    },
+                    {
+                      "name": "versionscount",
+                      "type": [
+                        "null",
+                        "long"
+                      ],
+                      "default": null
                     }
                   ]
                 }
