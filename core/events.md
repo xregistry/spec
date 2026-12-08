@@ -277,9 +277,9 @@ Example:
 
 ### `meta.epoch`
 
-When a Resource (not a Version or a Resource's "meta" sub-object) is the
-entity in question, this attribute's value MUST be the Resource's `meta.epoch`
-value as seen at the end of the interaction.
+When a Resource (not a Version) or a Resource's "meta" sub-object is the
+entity in question, this attribute MUST be present and its value MUST be the
+Resource's `meta.epoch` value as seen at the end of the interaction.
 
 It MUST appear for `created` and `updated` Resource events. It MUST NOT
 be included for Resource `deleted` events.
