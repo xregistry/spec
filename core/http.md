@@ -1585,8 +1585,8 @@ with the xRegistry metadata of the Resource, while its absence MUST be
 interpreted as a request to interact with the Resource's domain-specific
 document.
 
-Use of `$details` on a non-Resource entity MUST generate an error
-([bad_details](./spec.md#bad_details)).
+On entities other than Resources and Versions, use of `$details` MUST
+generate an error ([bad_details](./spec.md#bad_details)).
 
 For example:
 
