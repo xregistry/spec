@@ -1,4 +1,5 @@
-all: docker models
+all: docker models ocicheck
+	@# Catch regenerated and new artifacts, including nested working-draft schemas.
 	@untracked=$$(git ls-files --others --exclude-standard -- ':(glob)**/schemas/**') && \
 		test -z "$$untracked" && \
 		git diff --name-status --exit-code -- ':(glob)**/schemas/**' > /dev/null || \
@@ -56,6 +57,10 @@ loadpython:
 testpython: loadpython
 	@echo "Testing our python tools:"
 	@python -m pytest
+
+ocicheck: loadpython
+	@echo "Checking the OCI registry round trip:"
+	@bash tools/ocicheck
 
 links: loadpython
 	@echo "Verifying links in our docs:"
