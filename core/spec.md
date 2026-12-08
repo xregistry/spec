@@ -513,6 +513,14 @@ For easy reference, the JSON serialization of a Registry adheres to this form:
         "attributes": { ... }, ?          # Group-level attributes/extensions
         "ximportresources": [ "<XIDTYPE>", * ], ?   # Include these Resources,
                                                     # only for "modelsource"
+        "constraints": {
+          "<RESOURCES>.<PATH>": {          # Resource-plural + attribute path
+            "default": <VALUE>, ?          # Group specific default
+            "enum": [ <VALUE> * ], ?       # Allowed subset of values
+            "equals": "<PATH>" ?           # Matching Group attribute path
+          } *
+        }, ?
+
         "resources": {
           "<STRING>": {                   # Key=plural name, e.g. "messages"
             "plural": "<STRING>",         # e.g. "messages"
