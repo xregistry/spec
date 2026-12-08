@@ -841,8 +841,7 @@
                       },
                       "content_type": {
                         "type": "string",
-                        "format": "uri-template",
-                        "description": "MQTT content type"
+                        "description": "MIME content type of the MQTT payload"
                       },
                       "user_properties": {
                         "type": "array",
@@ -1948,8 +1947,7 @@
                       },
                       "content_type": {
                         "type": "string",
-                        "format": "uri-template",
-                        "description": "MQTT content type"
+                        "description": "MIME content type of the MQTT payload"
                       },
                       "user_properties": {
                         "type": "array",

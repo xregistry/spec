@@ -1310,7 +1310,7 @@ indicate whether the property is supported for the respective MQTT version.
 | `response_topic`           | `uritemplate` | no         | yes      | Response topic                   |
 | `correlation_data`         | `uritemplate` | no         | yes      | Correlation data                 |
 | `correlation_data_binary`  | `binary`      | no         | yes      | Binary correlation data         |
-| `content_type`             | `uritemplate` | no         | yes      | MIME content type of the payload |
+| `content_type`             | `string`      | no         | yes      | MIME content type of the payload |
 | `user_properties`          | `array`       | no         | yes      | User properties                  |
 
 The `correlation_data` and `correlation_data_binary` properties are mutually
@@ -1324,6 +1324,9 @@ The values of all `string` and `uritemplate`-typed properties and
 user properties MAY contain placeholders using the [RFC6570][RFC6570] Level 1
 URI Template syntax. When the same placeholder is used in multiple properties,
 the value of the placeholder is assumed to be identical.
+
+The `content_type` value, after any placeholder substitution, is a MIME media
+type, such as `application/json` or `text/plain; charset=utf-8`, not a URI.
 
 The following example shows a message with the "MQTT/5.0" protocol, asking for
 QoS 1 delivery, with a topic name of "mytopic", and a user property of
