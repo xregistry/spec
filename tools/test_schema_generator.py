@@ -219,6 +219,33 @@ class TestSchemaGenerator:
         else:
             assert usage.type == 'string'
 
+    @pytest.mark.parametrize('schema_type', ['json-schema', 'openapi'])
+    def test_message_template_formats_distinguish_uri_from_text(
+        self, message_model, tools_dir, schema_type
+    ):
+        schema = self.generate_schema(message_model, schema_type, tools_dir)
+        if schema_type == 'openapi':
+            components = schema['components']['schemas']
+            mqtt = components['protocol_MQTT_5_0']['properties']
+            http = components['protocol_HTTP']['properties']
+        else:
+            message = schema['definitions']['messagegroup-schema']['message']
+            branches = {
+                props['protocol']['enum'][0]: props
+                for group in message['allOf']
+                for branch in group['oneOf']
+                if 'protocol' in (props := branch.get('properties', {}))
+            }
+            mqtt = branches['MQTT/5.0']
+            http = branches['HTTP']
+
+        content_type = mqtt['protocoloptions']['properties']['content_type']
+        assert 'format' not in content_type
+        validator = jsonschema.Draft7Validator(content_type)
+        assert validator.is_valid('text/plain; charset={encoding}')
+        assert not validator.is_valid(123)
+        assert http['protocoloptions']['properties']['path']['format'] == 'uri-template'
+
     def test_message_model_avro_schema_valid(self, message_model, tools_dir):
         """Test that message model generates valid Avro schema."""
         schema_data = self.generate_schema(message_model, 'avro-schema', tools_dir)

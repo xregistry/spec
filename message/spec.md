@@ -2,6 +2,7 @@
 
 <!-- words: formatvalidated compatibilityvalidated -->
 <!-- words: formatvalidatedreason compatibilityvalidatedreason -->
+<!-- words: stringtemplate -->
 
 ## Abstract
 
@@ -171,19 +172,18 @@ description, a type and a value. Setting a value makes that value constant for
 all instances of that message, which is useful for discriminators like AMQP’s
 subject property or CloudEvents’ type attribute.
 
-The `uritemplate` type permits the values to have embedded placeholders (Level
-1 URI templates), which turns the values into templates for publishers where
-the application inserts context information into designated places. For
-consumers, the templates act as pattern-matching filters and extract
-context values into named variables.
+Use `uritemplate` for URI templates and `stringtemplate` for other text with
+placeholders. Publishers can substitute context values for placeholders.
+Consumers can match incoming values against a template and extract the
+matching portions into named variables.
 
 ### Context Attributes
 
-The embedded placeholders in values of the `uritemplate` type can refer to
-context attributes provided by the application environment in which the metadata
-is evaluated. For instance, a message definition might declare a `source`
-attribute in the `envelopemetadata` of a CloudEvent, with a `uritemplate` type
-and a `value` definition `/vehicles/{vin}/systems/{system}/sensor/{sensor}`.
+The embedded placeholders in `uritemplate` and `stringtemplate` values can
+refer to context attributes provided by the application environment in which
+the metadata is evaluated. For instance, a message definition might declare
+a `source` attribute in the `envelopemetadata` of a CloudEvent with type
+`uritemplate` and value `/vehicles/{vin}/systems/{system}/sensor/{sensor}`.
 
 If the application environment from which the message is published provides values
 for the `vin`, `system`, and `sensor` context attributes, those values can be
@@ -205,14 +205,14 @@ For example, let there be this definition:
   "protocoloptions": {
     "topic_name": "/store/{storeid}/cashierdesk/{cdid}",
     "user_properties" : [
-      { "name": "eventType", "type": "uritemplate", "value": "{eventType}" }
+      { "name": "eventType", "type": "stringtemplate", "value": "{eventType}" }
     ]
   },
   "envelope": "CloudEvents/1.0",
   "envelopemetadata": {
-    "type": { "type": "uritemplate", "value": "{eventType}" },
+    "type": { "type": "stringtemplate", "value": "{eventType}" },
     "source": { "type": "uritemplate", "value": "{storeid}" },
-    "subject": { "type": "uritemplate", "value": "{cdid}" }
+    "subject": { "type": "stringtemplate", "value": "{cdid}" }
   }
 }
 ```
@@ -908,11 +908,11 @@ as JSON, a binary value MUST use the Base64 representation defined in
   - OPTIONAL.
   - If present, MUST be a valid value for the property.
 
-If the `type` property has the value `uritemplate`, `value` MAY contain
-placeholders. As defined in [RFC6570][RFC6570] (Level 1), the placeholders MUST
-be enclosed in curly braces (`{` and `}`), and each placeholder name MUST be a
-non-empty string containing only alphanumeric characters and underscores.
-Placeholders that are used multiple times in the same message definition MUST
+If `type` is `uritemplate` or `stringtemplate`, `value` MAY contain
+placeholders. Message declarations use placeholders of the form `{name}`,
+where `name` MUST contain one or more ASCII letters, digits, or underscores.
+This is the simple form of Level 1 [RFC6570][RFC6570] expressions.
+Placeholders used multiple times in the same message definition MUST
 represent identical values.
 
 When validating a message property against this value, the placeholders act as
@@ -982,10 +982,11 @@ The following rules apply to the attribute declarations:
   `uritemplate`, or the `subject` type `string` MAY be constrained to a `uri`.
   If no CloudEvents type definition exists, the default value MUST be `string`.
 
-The values of all `string` and `uritemplate`-typed attributes MAY contain
-placeholders using the [RFC6570][RFC6570] Level 1 URI Template syntax. When the
-same placeholder is used in multiple properties, the value of the placeholder
-is assumed to be identical.
+Use `stringtemplate` for an `id`, `type`, or `subject` template that does not
+represent a URI.
+
+Values of `string`, `stringtemplate`, and `uritemplate` attributes MAY
+contain placeholders as described under [`value`](#value).
 
 The following shows the format of a CloudEvents "envelopemetadata" section for
 a message (see the [model file](model.json) for the complete definition):
@@ -1101,10 +1102,9 @@ placeholder substitution, it MUST be a valid HTTP response code. The `status`
 and `method` properties are mutually exclusive and MUST NOT be present at the
 same time.
 
-The values of all `string` and `uritemplate`-typed properties, HTTP headers, and
-query parameters MAY contain placeholders using the [RFC6570][RFC6570] Level 1
-URI Template syntax. When the same placeholder is used in multiple properties,
-the value of the placeholder is assumed to be identical.
+Values of `string`, `stringtemplate`, and `uritemplate` properties, HTTP
+headers, and query parameters MAY contain placeholders as described under
+[`value`](#value).
 
 The following example defines a message that is sent over HTTP:
 
@@ -1153,10 +1153,8 @@ as defined below:
 
 As in AMQP, all sections and properties are OPTIONAL.
 
-The values of all `string`, `uri`, and `uritemplate`-typed properties
-MAY contain placeholders using the [RFC6570][RFC6570] Level 1 URI Template
-syntax. When the same placeholder is used in multiple properties, the value of
-the placeholder is assumed to be identical.
+Values of `string`, `stringtemplate`, `uri`, and `uritemplate` properties
+MAY contain placeholders as described under [`value`](#value).
 
 Example for an AMQP 1.0 message type that declares a fixed `subject` (analogous
 to CloudEvents' `type`), a custom property, and a `content-type` of
@@ -1204,30 +1202,30 @@ following properties are defined, with type constraints:
 | ---------------------- | ---------------- | -------------------------------------------------------------------------------- |
 | `message-id`           | (see note below) | uniquely identifies a message within the message system                          |
 | `user-id`              | (see note below) | identity of the user responsible for producing the message                       |
-| `to`                   | `uritemplate`    | address of the node to send the message to                                       |
+| `to`                   | `stringtemplate` | address of the node to send the message to                                       |
 | `subject`              | `string`         | message subject                                                                  |
-| `reply-to`             | `uritemplate`    | address of the node to which the receiver of this message ought to send replies  |
+| `reply-to`             | `stringtemplate` | address of the node to which the receiver of this message ought to send replies  |
 | `correlation-id`       | (see note below) | client-specific id that can be used to mark or identify messages between clients |
 | `content-type`         | `string`         | MIME content type for the message                                                |
 | `content-encoding`     | `string`         | MIME content encoding for the message                                            |
 | `absolute-expiry-time` | `timestamp`      | time when this message is considered expired                                     |
 | `group-id`             | `string`         | group this message belongs to                                                    |
 | `group-sequence`       | `integer`        | position of this message within its group                                        |
-| `reply-to-group-id`    | `uritemplate`    | group-id to which the receiver of this message ought to send replies to          |
+| `reply-to-group-id`    | `stringtemplate` | group-id to which the receiver of this message ought to send replies to          |
 
 The `message-id` declaration's `type` specifies the AMQP type to which the
 xRegistry value is projected. It permits `ulong`, `uuid`, `binary`, `string`,
-and `uritemplate`; `uritemplate` is a template for an AMQP `string`. A `value`
-constraint for the `message-id` property SHOULD NOT be defined in the message
-definition except for the case where the `message-id` is a `uritemplate`.
+and `stringtemplate`; `stringtemplate` is a template for an AMQP `string`.
+A `value` constraint for the `message-id` property SHOULD NOT be defined in
+the message definition except when `message-id` is a `stringtemplate`.
 
-The `user-id` declaration permits the `binary`, `string`, and `uritemplate`
+The `user-id` declaration permits the `binary`, `string`, and `stringtemplate`
 types. Its native AMQP type remains `binary`. For both properties, a binary
 `value` encoded as JSON MUST use the Base64 encoding defined in
 [RFC 4648, Section 4][RFC4648].
 
 The `correlation-id` declaration permits the `binary`, `string`, and
-`uritemplate` types. A binary `value` encoded as JSON MUST use the Base64
+`stringtemplate` types. A binary `value` encoded as JSON MUST use the Base64
 encoding defined in [RFC 4648, Section 4][RFC4648].
 
 The xRegistry `content-type` declaration uses `string` for MIME values such
@@ -1300,18 +1298,18 @@ to the application properties collection of other protocols.
 The following properties are defined. The MQTT 3.1.1 and MQTT 5.0 columns
 indicate whether the property is supported for the respective MQTT version.
 
-| Property                   | Type          | MQTT 3.1.1 | MQTT 5.0 | Description                      |
-| -------------------------- | ------------- | ---------- | -------- | -------------------------------- |
-| `qos`                      | `integer`     | yes        | yes      | Quality of Service level         |
-| `retain`                   | `boolean`     | yes        | yes      | Retain flag                      |
-| `topic_name`               | `uritemplate` | yes        | yes      | Topic name                       |
-| `payload_format_indicator` | `integer`     | no         | yes      | Payload format indicator         |
-| `message_expiry_interval`  | `integer`     | no         | yes      | Message expiry interval          |
-| `response_topic`           | `uritemplate` | no         | yes      | Response topic                   |
-| `correlation_data`         | `uritemplate` | no         | yes      | Correlation data                 |
-| `correlation_data_binary`  | `binary`      | no         | yes      | Binary correlation data         |
-| `content_type`             | `uritemplate` | no         | yes      | MIME content type of the payload |
-| `user_properties`          | `array`       | no         | yes      | User properties                  |
+| Property                   | Type             | MQTT 3.1.1 | MQTT 5.0 | Description                      |
+| -------------------------- | ---------------- | ---------- | -------- | -------------------------------- |
+| `qos`                      | `integer`        | yes        | yes      | Quality of Service level         |
+| `retain`                   | `boolean`        | yes        | yes      | Retain flag                      |
+| `topic_name`               | `stringtemplate` | yes        | yes      | Topic name                       |
+| `payload_format_indicator` | `integer`        | no         | yes      | Payload format indicator         |
+| `message_expiry_interval`  | `integer`        | no         | yes      | Message expiry interval          |
+| `response_topic`           | `stringtemplate` | no         | yes      | Response topic                   |
+| `correlation_data`         | `stringtemplate` | no         | yes      | Correlation data                 |
+| `correlation_data_binary`  | `binary`         | no         | yes      | Binary correlation data         |
+| `content_type`             | `stringtemplate` | no         | yes      | MIME content type of the payload |
+| `user_properties`          | `array`          | no         | yes      | User properties                  |
 
 The `correlation_data` and `correlation_data_binary` properties are mutually
 exclusive and MUST NOT be present at the same time.
@@ -1320,10 +1318,8 @@ Like HTTP, MQTT allows for multiple user properties with the same name,
 so the `user_properties` property is an array of objects, each of which
 contains a single property name and value.
 
-The values of all `string` and `uritemplate`-typed properties and
-user properties MAY contain placeholders using the [RFC6570][RFC6570] Level 1
-URI Template syntax. When the same placeholder is used in multiple properties,
-the value of the placeholder is assumed to be identical.
+Values of `string` and `stringtemplate` properties and user properties MAY
+contain placeholders as described under [`value`](#value).
 
 The following example shows a message with the "MQTT/5.0" protocol, asking for
 QoS 1 delivery, with a topic name of "mytopic", and a user property of
@@ -1358,13 +1354,13 @@ corresponding to the application properties collection of other protocols.
 
 The following properties are defined:
 
-| Property     | Type          | Description                                                               |
-| ------------ | ------------- | ------------------------------------------------------------------------- |
-| `topic`      | `uritemplate` | The topic the record will be appended to                                  |
-| `partition`  | `integer`     | The partition to which the record is to be sent or has been received from |
-| `key`        | `uritemplate` | The key that is associated with the record, UTF-8 encoded                 |
-| `key_binary` | `binary`      | The key that is associated with the record as a base64 encoded string     |
-| `headers`    | `array`       | An array of headers to set on the record                                  |
+| Property     | Type             | Description                                                               |
+| ------------ | ---------------- | ------------------------------------------------------------------------- |
+| `topic`      | `stringtemplate` | The topic the record will be appended to                                  |
+| `partition`  | `integer`        | The partition to which the record is to be sent or has been received from |
+| `key`        | `stringtemplate` | The key that is associated with the record, UTF-8 encoded                 |
+| `key_binary` | `binary`         | The key that is associated with the record as a base64 encoded string     |
+| `headers`    | `array`          | An array of headers to set on the record                                  |
 
 The `key` and `key_binary` properties are mutually exclusive and MUST NOT be
 present at the same time.
@@ -1373,10 +1369,8 @@ The `partition` property is included because there are cases where applications
 use partitions explicitly for addressing and routing messages within the scope
 of a topic.
 
-The values of all `string`- and `uritemplate`-typed properties
-and headers MAY contain placeholders using the [RFC6570][RFC6570] Level 1 URI
-Template syntax. When the same placeholder is used in multiple properties,
-the value of the placeholder is assumed to be identical.
+Values of `string` and `stringtemplate` properties and headers MAY contain
+placeholders as described under [`value`](#value).
 
 Example:
 
@@ -1400,16 +1394,14 @@ elements of the NATS message for the `HPUB` operation.
 
 The following properties are defined:
 
-| Property   | Type          | Description                                  |
-| ---------- | ------------- | -------------------------------------------- |
-| `subject`  | `uritemplate` | The subject the message will be published to |
-| `reply-to` | `uritemplate` | The subject the receiver ought to reply to   |
-| `headers`  | `array`       | A list of headers to set on the message      |
+| Property   | Type             | Description                                  |
+| ---------- | ---------------- | -------------------------------------------- |
+| `subject`  | `stringtemplate` | The subject the message will be published to |
+| `reply-to` | `stringtemplate` | The subject the receiver ought to reply to   |
+| `headers`  | `array`          | A list of headers to set on the message      |
 
-The values of all `string`- and `uritemplate`-typed properties
-and headers MAY contain placeholders using the [RFC6570][RFC6570] Level 1 URI
-Template syntax. When the same placeholder is used in multiple properties,
-the value of the placeholder is assumed to be identical.
+Values of `string` and `stringtemplate` properties and headers MAY contain
+placeholders as described under [`value`](#value).
 
 Example:
 

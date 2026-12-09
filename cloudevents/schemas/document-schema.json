@@ -786,7 +786,6 @@
                       },
                       "topic_name": {
                         "type": "string",
-                        "format": "uri-template",
                         "description": "MQTT topic name"
                       }
                     }
@@ -819,7 +818,6 @@
                       },
                       "topic_name": {
                         "type": "string",
-                        "format": "uri-template",
                         "description": "MQTT topic name"
                       },
                       "payload_format_indicator": {
@@ -832,13 +830,11 @@
                       },
                       "response_topic": {
                         "type": "string",
-                        "format": "uri-template",
                         "description": "MQTT response topic"
                       },
                       "correlation_data": {
                         "type": "string",
-                        "format": "uri-template",
-                        "description": "MQTT correlation data as a URI template. Mutually exclusive with 'correlation_data_binary'"
+                        "description": "MQTT correlation data as a string template. Mutually exclusive with 'correlation_data_binary'"
                       },
                       "correlation_data_binary": {
                         "type": "string",
@@ -847,7 +843,6 @@
                       },
                       "content_type": {
                         "type": "string",
-                        "format": "uri-template",
                         "description": "MQTT content type"
                       },
                       "user_properties": {
@@ -895,7 +890,6 @@
                     "properties": {
                       "topic": {
                         "type": "string",
-                        "format": "uri-template",
                         "description": "The Apache Kafka topic"
                       },
                       "partition": {
@@ -904,8 +898,7 @@
                       },
                       "key": {
                         "type": "string",
-                        "format": "uri-template",
-                        "description": "The Apache Kafka key as a UTF-8 uri template. Mutually exclusive with 'key_binary'"
+                        "description": "The Apache Kafka key as a UTF-8 string template. Mutually exclusive with 'key_binary'"
                       },
                       "key_binary": {
                         "type": "string",
@@ -1048,12 +1041,10 @@
                     "properties": {
                       "subject": {
                         "type": "string",
-                        "format": "uri-template",
                         "description": "The NATS subject"
                       },
                       "reply-to": {
                         "type": "string",
-                        "format": "uri-template",
                         "description": "The NATS reply subject"
                       },
                       "headers": {
@@ -1893,7 +1884,6 @@
                       },
                       "topic_name": {
                         "type": "string",
-                        "format": "uri-template",
                         "description": "MQTT topic name"
                       }
                     }
@@ -1926,7 +1916,6 @@
                       },
                       "topic_name": {
                         "type": "string",
-                        "format": "uri-template",
                         "description": "MQTT topic name"
                       },
                       "payload_format_indicator": {
@@ -1939,13 +1928,11 @@
                       },
                       "response_topic": {
                         "type": "string",
-                        "format": "uri-template",
                         "description": "MQTT response topic"
                       },
                       "correlation_data": {
                         "type": "string",
-                        "format": "uri-template",
-                        "description": "MQTT correlation data as a URI template. Mutually exclusive with 'correlation_data_binary'"
+                        "description": "MQTT correlation data as a string template. Mutually exclusive with 'correlation_data_binary'"
                       },
                       "correlation_data_binary": {
                         "type": "string",
@@ -1954,7 +1941,6 @@
                       },
                       "content_type": {
                         "type": "string",
-                        "format": "uri-template",
                         "description": "MQTT content type"
                       },
                       "user_properties": {
@@ -2002,7 +1988,6 @@
                     "properties": {
                       "topic": {
                         "type": "string",
-                        "format": "uri-template",
                         "description": "The Apache Kafka topic"
                       },
                       "partition": {
@@ -2011,8 +1996,7 @@
                       },
                       "key": {
                         "type": "string",
-                        "format": "uri-template",
-                        "description": "The Apache Kafka key as a UTF-8 uri template. Mutually exclusive with 'key_binary'"
+                        "description": "The Apache Kafka key as a UTF-8 string template. Mutually exclusive with 'key_binary'"
                       },
                       "key_binary": {
                         "type": "string",
@@ -2155,12 +2139,10 @@
                     "properties": {
                       "subject": {
                         "type": "string",
-                        "format": "uri-template",
                         "description": "The NATS subject"
                       },
                       "reply-to": {
                         "type": "string",
-                        "format": "uri-template",
                         "description": "The NATS reply subject"
                       },
                       "headers": {

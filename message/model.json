@@ -99,7 +99,7 @@
                               "required": true,
                               "default": "string",
                               "enum": [
-                                "uritemplate",
+                                "stringtemplate",
                                 "string"
                               ]
                             },
@@ -201,9 +201,9 @@
                               "name": "type",
                               "type": "string",
                               "required": true,
-                              "default": "uritemplate",
+                              "default": "stringtemplate",
                               "enum": [
-                                "uritemplate",
+                                "stringtemplate",
                                 "string"
                               ]
                             },
@@ -406,7 +406,7 @@
                                     "uuid",
                                     "binary",
                                     "string",
-                                    "uritemplate"
+                                    "stringtemplate"
                                   ]
                                 },
                                 "value": {
@@ -441,7 +441,7 @@
                                   "enum": [
                                     "binary",
                                     "string",
-                                    "uritemplate"
+                                    "stringtemplate"
                                   ]
                                 },
                                 "value": {
@@ -472,10 +472,10 @@
                                   "description": "AMQP properties.to value type",
                                   "type": "string",
                                   "required": true,
-                                  "default": "uritemplate",
+                                  "default": "stringtemplate",
                                   "enum": [
                                     "string",
-                                    "uritemplate"
+                                    "stringtemplate"
                                   ]
                                 },
                                 "value": {
@@ -507,7 +507,7 @@
                                   "type": "string",
                                   "enum" : [
                                     "string",
-                                    "uritemplate"
+                                    "stringtemplate"
                                   ]
                                 },
                                 "value": {
@@ -538,10 +538,10 @@
                                   "description": "AMQP properties.reply-to value type",
                                   "type": "string",
                                   "required": true,
-                                  "default": "uritemplate",
+                                  "default": "stringtemplate",
                                   "enum": [
                                     "string",
-                                    "uritemplate"
+                                    "stringtemplate"
                                   ]
                                 },
                                 "value": {
@@ -575,7 +575,7 @@
                                   "default": "string",
                                   "enum": [
                                     "string",
-                                    "uritemplate",
+                                    "stringtemplate",
                                     "binary"
                                   ]
                                 },
@@ -610,7 +610,7 @@
                                   "default": "string",
                                   "enum": [
                                     "string",
-                                    "uritemplate"
+                                    "stringtemplate"
                                   ]
                                 },
                                 "value": {
@@ -741,7 +741,7 @@
                                   "default": "string",
                                   "enum": [
                                     "string",
-                                    "uritemplate"
+                                    "stringtemplate"
                                   ]
                                 },
                                 "value": {
@@ -806,7 +806,7 @@
                                   "type": "string",
                                   "enum": [
                                     "string",
-                                    "uritemplate"
+                                    "stringtemplate"
                                   ],
                                   "required": true,
                                   "default": "string"
@@ -844,7 +844,7 @@
                                 "type": "string",
                                 "enum": [
                                   "string",
-                                  "uritemplate",
+                                  "stringtemplate",
                                   "integer",
                                   "decimal",
                                   "number",
@@ -885,7 +885,7 @@
                                 "type": "string",
                                 "enum": [
                                   "string",
-                                  "uritemplate",
+                                  "stringtemplate",
                                   "integer",
                                   "decimal",
                                   "number",
@@ -926,7 +926,7 @@
                                 "type": "string",
                                 "enum": [
                                   "string",
-                                  "uritemplate",
+                                  "stringtemplate",
                                   "integer",
                                   "decimal",
                                   "number",
@@ -1008,7 +1008,7 @@
                                 "type": "string",
                                 "enum": [
                                   "string",
-                                  "uritemplate",
+                                  "stringtemplate",
                                   "integer",
                                   "decimal",
                                   "number",
@@ -1057,7 +1057,7 @@
                         "topic_name": {
                           "name": "topic_name",
                           "description": "MQTT topic name",
-                          "type": "uritemplate"
+                          "type": "stringtemplate"
                         }
                       }
                     }
@@ -1083,7 +1083,7 @@
                         "topic_name": {
                           "name": "topic_name",
                           "description": "MQTT topic name",
-                          "type": "uritemplate"
+                          "type": "stringtemplate"
                         },
                         "payload_format_indicator": {
                           "name": "payload_format_indicator",
@@ -1102,12 +1102,12 @@
                         "response_topic": {
                           "name": "response_topic",
                           "description": "MQTT response topic",
-                          "type": "uritemplate"
+                          "type": "stringtemplate"
                         },
                         "correlation_data": {
                           "name": "correlation_data",
-                          "description": "MQTT correlation data as a URI template. Mutually exclusive with 'correlation_data_binary'",
-                          "type": "uritemplate"
+                          "description": "MQTT correlation data as a string template. Mutually exclusive with 'correlation_data_binary'",
+                          "type": "stringtemplate"
                         },
                         "correlation_data_binary": {
                           "name": "correlation_data_binary",
@@ -1117,7 +1117,7 @@
                         "content_type": {
                           "name": "content_type",
                           "description": "MQTT content type",
-                          "type": "uritemplate"
+                          "type": "stringtemplate"
                         },
                         "user_properties": {
                           "name": "user_properties",
@@ -1158,7 +1158,7 @@
                         "topic": {
                           "name": "topic",
                           "description": "The Apache Kafka topic",
-                          "type": "uritemplate"
+                          "type": "stringtemplate"
                         },
                         "partition": {
                           "name": "partition",
@@ -1167,8 +1167,8 @@
                         },
                         "key": {
                           "name": "key",
-                          "description": "The Apache Kafka key as a UTF-8 uri template. Mutually exclusive with 'key_binary'",
-                          "type": "uritemplate"
+                          "description": "The Apache Kafka key as a UTF-8 string template. Mutually exclusive with 'key_binary'",
+                          "type": "stringtemplate"
                         },
                         "key_binary": {
                           "name": "key_binary",
@@ -1312,12 +1312,12 @@
                         "subject": {
                           "name": "subject",
                           "description": "The NATS subject",
-                          "type": "uritemplate"
+                          "type": "stringtemplate"
                         },
                         "reply-to": {
                           "name": "reply-to",
                           "description": "The NATS reply subject",
-                          "type": "uritemplate"
+                          "type": "stringtemplate"
                         },
                         "headers" : {
                           "name": "headers",

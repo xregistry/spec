@@ -48,6 +48,7 @@ avro_generic_record = {
 
 avro_type_mapping = {
     "string": {"type": "string"},
+    "stringtemplate": {"type": "string"},
     "object": {"type": "record"},
     "map": {"type": { "type": "map"}},
     "uri": {"type": "string"},
@@ -67,6 +68,7 @@ avro_type_mapping = {
 
 json_type_mapping = {
     "string": {"type": "string"},
+    "stringtemplate": {"type": "string"},
     "object": {"type": "object"},
     "map": {"type": "object"},
     "uri": {"type": "string", "format": "uri-reference"},
@@ -86,6 +88,7 @@ json_type_mapping = {
 
 json_structure_type_mapping = {
     "string": "string",
+    "stringtemplate": "string",
     "uri": "uri",
     "url": "uri",
     "xid": "uri",
@@ -152,7 +155,8 @@ def camel(string):
 def generate_openapi(model_definition):
 
     scalar_header_types = {
-        "boolean", "decimal", "integer", "uinteger", "string", "timestamp",
+        "boolean", "decimal", "integer", "uinteger", "string", "stringtemplate",
+        "timestamp",
         "uri", "uriabsolute", "urirelative", "uritemplate",
         "url", "urlabsolute", "urlrelative", "xid", "xidtype",
     }

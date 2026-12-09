@@ -7,7 +7,7 @@
 <!-- words: myarray myobject txid -->
 <!-- words: href schemaregistry missingschema webpage -->
 <!-- words: documenturl -->
-<!-- words: handrews -->
+<!-- words: stringtemplate -->
 
 ## Abstract
 
@@ -163,6 +163,7 @@ information about each data type):
 - `<MAP>`
 - `<OBJECT>`
 - `<STRING>`
+- `<STRINGTEMPLATE>`
 - `<TIMESTAMP>`
 - `<UINTEGER>`
 - `<URI>`
@@ -886,6 +887,12 @@ be one of the following data types:
 - `object` - a nested entity made up of a set of attributes of these data
   types.
 - `string` - sequence of Unicode characters.
+- `stringtemplate` - a Unicode string that MAY contain placeholders of the
+  form `{name}`. A placeholder name MUST be non-empty and contain only ASCII
+  letters, digits, and underscores. Literal text and substituted values are
+  not URI-encoded by this type. See the attribute's definition for constraints
+  on the resulting string. For example, `text/plain; charset={encoding}` can
+  produce a media type.
 - `timestamp` - an [RFC3339](https://tools.ietf.org/html/rfc3339) timestamp.
   Use of a `time-zone` notation is RECOMMENDED. All timestamps returned by
   a server MUST be normalized to UTC to allow for easy (and consistent)
@@ -896,16 +903,9 @@ be one of the following data types:
   4.3](https://tools.ietf.org/html/rfc3986#section-4.3).
 - `urirelative` - relative URI as defined in [RFC 3986 Section
   4.2](https://tools.ietf.org/html/rfc3986#section-4.2).
-- `uritemplate` - a URI or other string, with or without template
-  expressions. Template expressions use
-  [RFC 6570 syntax](https://www.rfc-editor.org/rfc/rfc6570#section-2.2).
-  The attribute's definition specifies any constraints on the resulting
-  value. For example, `/devices/{id}` can produce a relative URI, while
-  `text/plain; charset={encoding}` can produce a media type.
-  - Generated JSON Schemas use `format: uri-template` for this type. The
-    [standard JSON Schema format](https://json-schema.org/draft-07/draft-handrews-json-schema-validation-01#rfc.section.7.3.6)
-    applies to RFC 6570 URI templates. A validator that enforces the format
-    can reject non-URI strings allowed by the xRegistry type.
+- `uritemplate` - a URI Template as defined in
+  [RFC 6570](https://www.rfc-editor.org/rfc/rfc6570#section-2). For example,
+  `/devices/{id}` expands to a relative URI reference.
 - `url` - an absolute URL (`urlabsolute`) or relative URL (`urlrelative`).
 - `urlabsolute` - an absolute URI as defined in [RFC 3986 Section
   4.3](https://datatracker.ietf.org/doc/html/rfc3986#section-4.3) with the
@@ -939,12 +939,16 @@ Attributes that are defined to be relative URIs or URLs MUST state what they
 are relative to and any constraints on their values, if any. How, or where,
 this is specified is out of scope of this specification.
 
+Generated JSON Schemas represent both template types as strings, but use
+`format: uri-template` only for `uritemplate`.
+
 The "scalar" data types are:
   - `binary`
   - `boolean`
   - `decimal`
   - `integer`
   - `string`,
+  - `stringtemplate`
   - `timestamp`
   - `uinteger`
   - `uri`
