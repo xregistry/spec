@@ -252,6 +252,13 @@ def generate_openapi(model_definition):
             operation = path_item.get(method)
             if operation is None:
                 continue
+            if method == "put" and "201" in operation["responses"]:
+                operation["responses"]["201"]["content"] = {
+                    "application/octet-stream": {
+                        "schema": {"type": "string", "format": "binary"}
+                    },
+                    "application/json": {"schema": {}},
+                }
             messages = [
                 response for status, response in operation["responses"].items()
                 if method in ("get", "post") and status.startswith("2")
