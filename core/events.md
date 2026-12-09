@@ -440,7 +440,15 @@ events.
 
       Note that a `io.xregistry.version.updated` event MUST NOT be generated
       for either the prior or new default Version due to the default Version
-      changing.
+      changing despite their `isdefault` attributes changing. See the
+      [Attributes "read-only" clarification text](spec.md#read-only-changed)
+      for more information. In general, an `updated` event will be generated
+      for an entity when its `epoch` attribute is changed during an interaction.
+
+  - When a Resource's domain-specific document that is stored within the
+    Registry is modified, then the Resource's `SINGULAR` attribute MUST be
+    included in `changed`, not `SINGULARbase64` - even if the `base64` variant
+    is used during serialization of the Resource.
 
 - Action: `deprecated`
   - MUST be generated when a Resource's `meta.deprecated` sub-object is set,
@@ -476,30 +484,42 @@ events.
 
 ## Cross-Referenced Resource Events
 
-Resources that use the `meta.xref` feature (i.e. are "source" Resources that
-"target" another Resource via the `meta.xref` attribute), MUST appear (to
-clients) to follow the same rules as non-cross-references Resources. This
-means:
+Resources that use the
+[Cross Referencing Resources](spec.md#cross-referencing-resources) feature
+(i.e. are "source" Resources that "target" another Resource via the `meta.xref`
+attribute), MUST appear (to clients) to follow the same rules as
+non-cross-references Resources. This means:
 
 - When a Resource is converted from a normal Resource into a cross-reference
   Resource:
+  - A `resource.updated` event MUST be generated for the source Resource.
   - A `version.created` event MUST be generated for any `versionid` that
     exists in the target Resource but not in the source Resource.
   - A `version.deleted` event MUST be generated for any `versionid` that is in
-  the original source Resource but not in the target Resource.
+    the original source Resource but not in the target Resource.
   - A `version.updated` MUST be generated for any `versionid` that is present
     in both.
   - If the target Resource is deprecated then a `resource.deprecated` event
     MUST be generated, even if the original source Resource was already
     deprecated.
-  - A Resource updated event MUST be generated for the source Resource.
+
 - When a Resource is converted from a cross-reference Resource into a
-  normal Resource then similar logic applies. The appropriate source Resource
-  events MUST be generated based on what a client would observe.
+  normal Resource then similar logic applies:
+  - A `resource.updated` event MUST be generated for the source Resource.
+  - A `version.created` event MUST be generated for any `versionid` that
+    exists in the source Resource but not in the target Resource.
+  - A `version.deleted` event MUST be generated for any `versionid` that is in
+    the target Resource but not in the source Resource.
+  - A `version.updated` MUST be generated for any `versionid` that is present
+    in both.
+
 - Actions taken on a target Resource MUST result in similar events being
   generated for all source Resources that reference that target Resource.
   This include Version creation/deletion/modifications as well as
-  Resource/Meta modifications.
+  Resource/Meta modifications. However, in the case of the target Resource
+  itself being deleted, the source Resource is not deleted; instead a
+  `resource.updated` event is generated and it becomes a "dangling"
+  cross-reference.
 
 ## Sample xRegistry Interactions
 
