@@ -1306,7 +1306,7 @@ indicate whether the property is supported for the respective MQTT version.
 | `retain`                   | `boolean`     | yes        | yes      | Retain flag                      |
 | `topic_name`               | `uritemplate` | yes        | yes      | Topic name                       |
 | `payload_format_indicator` | `integer`     | no         | yes      | Payload format indicator         |
-| `message_expiry_interval`  | `integer`     | no         | yes      | Message expiry interval          |
+| `message_expiry_interval`  | `integer`     | no         | yes      | Message expiry interval in seconds |
 | `response_topic`           | `uritemplate` | no         | yes      | Response topic                   |
 | `correlation_data`         | `uritemplate` | no         | yes      | Correlation data                 |
 | `correlation_data_binary`  | `binary`      | no         | yes      | Binary correlation data         |
@@ -1315,6 +1315,10 @@ indicate whether the property is supported for the respective MQTT version.
 
 The `correlation_data` and `correlation_data_binary` properties are mutually
 exclusive and MUST NOT be present at the same time.
+
+If present, `message_expiry_interval` MUST be in the range 0 through
+4294967295, inclusive. This is the range of a Four Byte Integer in
+[MQTT 5.0] (Sections 1.5.3 and 3.3.2.3.3).
 
 Like HTTP, MQTT allows for multiple user properties with the same name,
 so the `user_properties` property is an array of objects, each of which
