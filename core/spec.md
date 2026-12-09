@@ -887,12 +887,13 @@ be one of the following data types:
 - `object` - a nested entity made up of a set of attributes of these data
   types.
 - `string` - sequence of Unicode characters.
-- `stringtemplate` - a Unicode string that MAY contain placeholders of the
-  form `{name}`. A placeholder name MUST be non-empty and contain only ASCII
-  letters, digits, and underscores. Literal text and substituted values are
-  not URI-encoded by this type. See the attribute's definition for constraints
-  on the resulting string. For example, `text/plain; charset={encoding}` can
-  produce a media type.
+- `stringtemplate` - a Unicode string that MAY contain Level 1 template
+  expressions as defined in
+  [RFC 6570](https://www.rfc-editor.org/rfc/rfc6570#section-1.2). Expansion
+  follows the RFC's simple string expansion rules, except that neither
+  literal text nor substituted values are percent-encoded. The result is
+  text and need not be a URI. For example, `text/plain; charset={encoding}`
+  can expand to a media type.
 - `timestamp` - an [RFC3339](https://tools.ietf.org/html/rfc3339) timestamp.
   Use of a `time-zone` notation is RECOMMENDED. All timestamps returned by
   a server MUST be normalized to UTC to allow for easy (and consistent)
@@ -938,9 +939,6 @@ in practice be any of those 6 types, it is RECOMMENDED that `uri` be used.
 Attributes that are defined to be relative URIs or URLs MUST state what they
 are relative to and any constraints on their values, if any. How, or where,
 this is specified is out of scope of this specification.
-
-Generated JSON Schemas represent both template types as strings, but use
-`format: uri-template` only for `uritemplate`.
 
 The "scalar" data types are:
   - `binary`
