@@ -1116,8 +1116,8 @@
                         },
                         "content_type": {
                           "name": "content_type",
-                          "description": "MIME content type of the MQTT payload",
-                          "type": "string"
+                          "description": "MQTT content type",
+                          "type": "uritemplate"
                         },
                         "user_properties": {
                           "name": "user_properties",

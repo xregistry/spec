@@ -7,6 +7,7 @@
 <!-- words: myarray myobject txid -->
 <!-- words: href schemaregistry missingschema webpage -->
 <!-- words: documenturl -->
+<!-- words: handrews -->
 
 ## Abstract
 
@@ -895,8 +896,16 @@ be one of the following data types:
   4.3](https://tools.ietf.org/html/rfc3986#section-4.3).
 - `urirelative` - relative URI as defined in [RFC 3986 Section
   4.2](https://tools.ietf.org/html/rfc3986#section-4.2).
-- `uritemplate` - URI Template as defined in
-  [RFC 6570 Section 3.2.1](https://tools.ietf.org/html/rfc6570#section-3.2.1).
+- `uritemplate` - a URI or other string, with or without template
+  expressions. Template expressions use
+  [RFC 6570 syntax](https://www.rfc-editor.org/rfc/rfc6570#section-2.2).
+  The attribute's definition specifies any constraints on the resulting
+  value. For example, `/devices/{id}` can produce a relative URI, while
+  `text/plain; charset={encoding}` can produce a media type.
+  - Generated JSON Schemas use `format: uri-template` for this type. The
+    [standard JSON Schema format](https://json-schema.org/draft-07/draft-handrews-json-schema-validation-01#rfc.section.7.3.6)
+    applies to RFC 6570 URI templates. A validator that enforces the format
+    can reject non-URI strings allowed by the xRegistry type.
 - `url` - an absolute URL (`urlabsolute`) or relative URL (`urlrelative`).
 - `urlabsolute` - an absolute URI as defined in [RFC 3986 Section
   4.3](https://datatracker.ietf.org/doc/html/rfc3986#section-4.3) with the
