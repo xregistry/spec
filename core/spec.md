@@ -713,8 +713,11 @@ request.
 
 Any JSON xRegistry metadata message that represents a single entity (i.e. not
 a map) MAY include a top-level "$schema" attribute that points to a JSON Schema
-document that describes the message contents. These notations can be used or
-ignored by receivers of these messages. There is no requirement for
+document that describes the message contents. A JSON `model` or `modelsource`
+document MAY also include a top-level `$schema` member. Its value is a URI
+reference to a JSON Schema that describes that form of the Registry model.
+
+Receivers can use or ignore these notations. There is no requirement for
 implementations of this specification to persist these values, to include them
 in responses or to use this information.
 

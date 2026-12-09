@@ -5,11 +5,6 @@
   "description": "JSON Schema defining the structure of an xRegistry model",
   "type": "object",
   "properties": {
-    "$schema": {
-      "type": "string",
-      "format": "uri",
-      "description": "JSON Schema for the authored model document"
-    },
     "labels": {
       "$ref": "#/definitions/Labels"
     },

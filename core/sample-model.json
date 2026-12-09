@@ -1,5 +1,4 @@
 {
-  "$schema": "https://xregistry.io/xregistryspecs/core-v1/schemas/model.schema.json",
   "groups": {
     "dirs": {
       "singular": "dir",

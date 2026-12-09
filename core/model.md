@@ -69,7 +69,6 @@ The overall format of a model definition is as follows:
 
 ```yaml
 {
-  "$schema": "<URI>", ?
   "description": "<STRING>", ?
   "documentation": "<URL>", ?
   "labels": { "<STRING>": "<STRING>" * }, ?
@@ -166,15 +165,6 @@ Data](#includes-in-the-xregistry-model-data)" section for use of the
 `$include(s)` directive in `modelsource`.
 
 The following describes the attributes of the Registry model:
-
-### `$schema`
-- Type: String.
-- OPTIONAL in an authored model.
-- Identifies the JSON Schema for the model document. Authoring tools MAY use
-  this value to validate the document.
-- A server MUST NOT treat this member as an extension to the model language
-  or as a constraint on Registry entities. It MUST NOT include this member
-  in the expanded `model`.
 
 ### `description`
 - Type: String.
