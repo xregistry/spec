@@ -1317,10 +1317,6 @@ indicate whether the property is supported for the respective MQTT version.
 The `correlation_data` and `correlation_data_binary` properties are mutually
 exclusive and MUST NOT be present at the same time.
 
-If present, `message_expiry_interval` MUST be in the range 0 through
-4294967295, inclusive. This is the range of a Four Byte Integer in
-[MQTT 5.0] (Sections 1.5.3 and 3.3.2.3.3).
-
 Like HTTP, MQTT allows for multiple user properties with the same name,
 so the `user_properties` property is an array of objects, each of which
 contains a single property name and value.
