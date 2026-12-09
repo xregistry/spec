@@ -605,7 +605,7 @@ For easy reference, the JSON serialization of a Registry adheres to this form:
           "compatibilityvalidated": <BOOLEAN>, ?
           "compatibilityvalidatedreason": "<STRING>", ?
 
-          "<RESOURCE>url": "<URL>", ?              # If not local
+          "<RESOURCE>url": "<URI>", ?              # If not local
           "<RESOURCE>": ... Resource document ..., ? # If local & inlined & JSON
           "<RESOURCE>base64": "<STRING>", ?        # If local & inlined & ~JSON
           "documenturl": "<URL>", ?                # URL to Resource doc
@@ -660,7 +660,7 @@ For easy reference, the JSON serialization of a Registry adheres to this form:
               "compatibilityvalidated": <BOOLEAN>, ?
               "compatibilityvalidatedreason": "<STRING>", ?
 
-              "<RESOURCE>url": "<URL>", ?                # If not local
+              "<RESOURCE>url": "<URI>", ?                # If not local
               "<RESOURCE>": ... Resource document ..., ? # If inlined & JSON
               "<RESOURCE>base64": "<STRING>", ?          # If inlined & ~JSON
               "documenturl": "<URL>" ?                   # URL to Resource doc
@@ -2501,7 +2501,7 @@ it MUST adhere to the following:
   "ancestorid": "<STRING>",
   "contenttype": "<STRING>", ?
 
-  "<RESOURCE>url": "<URL>", ?                # If not local
+  "<RESOURCE>url": "<URI>", ?                # If not local
   "<RESOURCE>": ... Resource document ..., ? # If local & inlined & JSON
   "<RESOURCE>base64": "<STRING>", ?          # If local & inlined & ~JSON
   "documenturl": "<URL>", ?                  # URL to Resource doc
@@ -3319,7 +3319,7 @@ following:
   "compatibilityvalidated": <BOOLEAN>, ?
   "compatibilityvalidatedreason": "<STRING>", ?
 
-  "<RESOURCE>url": "<URL>", ?                  # If not local
+  "<RESOURCE>url": "<URI>", ?                  # If not local
   "<RESOURCE>": ... Resource document ..., ?   # If inlined & JSON
   "<RESOURCE>base64": "<STRING>", ?            # If inlined & ~JSON
   "documenturl": "<URL>" ?                     # URL to Resource doc
@@ -3509,7 +3509,7 @@ the [`compatibility`](#compatibility-attribute) conformance checks, if
     domain-specific document stored outside of the Registry. In this case
     the server implementation doesn't have access to the document, and
     therefore can not verify it, nor does this specification mandate that it
-    be able to access that URL.
+    be able to retrieve the document using that locator.
 
  When
  [`strictvalidation`](model.md#groupsstringresourcesstringstrictvalidation)`
@@ -3584,7 +3584,7 @@ the [`compatibility`](#compatibility-attribute) conformance checks, if
     domain-specific document stored outside of the Registry. In this case
     the server implementation doesn't have access to the document, and
     therefore can not verify it, nor does this specification mandate that it
-    be able to access that URL.
+    be able to retrieve the document using that locator.
 
   When
   [`strictvalidation`](model.md#groupsstringresourcesstringstrictvalidation)`
