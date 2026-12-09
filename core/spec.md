@@ -366,6 +366,15 @@ can choose from:
   A query with the use of the [Doc flag](#doc-flag), is an example of how to
   generate this view.
 
+#### Entity URLs and Views
+
+  Each entity in xRegistry will have a unique access URL associated with it.
+  This URL will be exposed via the [`self` attribute](#self-attribute). In
+  most cases this URL will be the Registry-root URL appended with the entity's
+  [`xid` attribute](#xid-attribute). However, it is possible for clients to
+  indicate they are  interested in a certain "view" of the entities being
+  prcoessed. In some cases
+
 This specification provides the mechanisms to allow for users to choose the
 best "view" for their needs. Regardless of the view, the design allows for
 the retrieved data to then be used as input into an xRegistry server.
