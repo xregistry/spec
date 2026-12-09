@@ -356,7 +356,7 @@
                     },
                     "topic": {
                       "name": "topic",
-                      "type": "string",
+                      "type": "stringtemplate",
                       "description": "The concrete MQTT topic name that is used for communication with the endpoint unless overridden by the message. It MUST NOT contain the '+' or '#' wildcard characters"
                     },
                     "qos": {
@@ -506,7 +506,7 @@
                     },
                     "topic": {
                       "name": "topic",
-                      "type": "string",
+                      "type": "stringtemplate",
                       "description": "The concrete MQTT topic name that is used for communication with the endpoint unless overridden by the message. It MUST NOT contain the '+' or '#' wildcard characters"
                     },
                     "qos": {

@@ -205,7 +205,7 @@ For example, let there be this definition:
   "protocoloptions": {
     "topic_name": "/store/{storeid}/cashierdesk/{cdid}",
     "user_properties" : [
-      { "name": "eventType", "type": "stringtemplate", "value": "{eventType}" }
+      { "name": "eventType", "value": "{eventType}" }
     ]
   },
   "envelope": "CloudEvents/1.0",
@@ -1078,28 +1078,28 @@ HTTP.
 The [`protocoloptions`](#protocoloptions) object MAY contain several
 properties as defined below:
 
-| Property  | Type          | Description                 |
-| --------- | ------------- | --------------------------- |
-| `headers` | `array`       | The HTTP headers. See below |
-| `query`   | `array`       | The HTTP query parameters   |
-| `path`    | `uritemplate` | The HTTP path               |
-| `method`  | `string`      | The HTTP method             |
-| `status`  | `string`      | The HTTP status code (e.g., "200") |
+| Property  | Type             | Description                       |
+| --------- | ---------------- | --------------------------------- |
+| `headers` | `array`          | The HTTP headers. See below       |
+| `query`   | `array`          | The HTTP query parameters         |
+| `path`    | `uritemplate`    | The HTTP path                     |
+| `method`  | `string`         | The HTTP method                   |
+| `status`  | `stringtemplate` | The HTTP status code (e.g., "200") |
 
 HTTP allows for multiple headers with the same name. The `headers` property is
 therefore an array of objects with `name` and `value` properties. The `name`
 property is a string that MUST be a valid HTTP header name.
 
-The `query` property is an array of objects with string `name` and `value`
-properties. The `name` property MUST be a valid HTTP query parameter name.
+The `query` property is an array of objects with a `string` `name` and a
+`stringtemplate` `value`. The `name` property MUST be a valid HTTP query
+parameter name.
 
 The `path` property is a URI template.
 
 The `method` property is a string that MUST be a valid HTTP method.
 
-The `status` property is a string containing the numeric HTTP response status
-code, such as `200`; it MUST NOT contain the reason phrase. After any
-placeholder substitution, it MUST be a valid HTTP response code. The `status`
+After any placeholder substitution, `status` MUST be a valid numeric HTTP
+response status code, such as `200`, without the reason phrase. The `status`
 and `method` properties are mutually exclusive and MUST NOT be present at the
 same time.
 
@@ -1317,7 +1317,8 @@ exclusive and MUST NOT be present at the same time.
 
 Like HTTP, MQTT allows for multiple user properties with the same name,
 so the `user_properties` property is an array of objects, each of which
-contains a single property name and value.
+contains a single property `name` of type `string` and a `value` of type
+`stringtemplate`.
 
 Values of `string` and `stringtemplate` properties and user properties MAY
 contain placeholders as described under [`value`](#value).

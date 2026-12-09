@@ -1139,7 +1139,7 @@
                               "value": {
                                 "name": "value",
                                 "description": "MQTT user property value constraint",
-                                "type": "string"
+                                "type": "stringtemplate"
                               }
                             }
                           }
@@ -1270,7 +1270,7 @@
                               "value": {
                                 "name": "value",
                                 "description": "The HTTP query parameter value",
-                                "type": "string"
+                                "type": "stringtemplate"
                               },
                               "required": {
                                 "name": "required",
@@ -1295,7 +1295,7 @@
                         "status": {
                           "name": "status",
                           "description": "The HTTP status code (e.g., \"200\")",
-                          "type": "string"
+                          "type": "stringtemplate"
                         }
                       }
                     }
