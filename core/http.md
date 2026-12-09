@@ -1711,7 +1711,7 @@ xRegistry-formatvalidatedreason: <STRING> ?
 xRegistry-compatibilityvalidated: <BOOLEAN> ?
 xRegistry-compatibilityvalidatedreason: <STRING> ?
 xRegistry-<RESOURCE>url: <URI> ?
-xRegistry-documenturl: <URL>
+xRegistry-documenturl: <URI>
 xRegistry-detailsurl: <URL>                # End of default Version attributes
 xRegistry-metaurl: <URL>                   # Resource-level attributes
 xRegistry-versionsurl: <URL>
@@ -1764,7 +1764,7 @@ xRegistry-formatvalidatedreason: <STRING> ?
 xRegistry-compatibilityvalidated: <BOOLEAN> ?
 xRegistry-compatibilityvalidatedreason: <STRING> ?
 xRegistry-<RESOURCE>url: <URI> ?
-xRegistry-documenturl: <URL>
+xRegistry-documenturl: <URI>
 xRegistry-detailsurl: <URL>                # End of requested Version attributes
 Location: <URL> ?
 Content-Location: <URL> ?
@@ -2054,7 +2054,7 @@ xRegistry-formatvalidatedreason: <STRING> ?
 xRegistry-compatibilityvalidated: <BOOLEAN> ?
 xRegistry-compatibilityvalidatedreason: <STRING> ?
 xRegistry-<RESOURCE>url: <URI> ?       # If Resource is not in body
-xRegistry-documenturl: <URL>
+xRegistry-documenturl: <URI>
 xRegistry-detailsurl: <URL>
 xRegistry-metaurl: <URL>
 xRegistry-versionsurl: <URL>
@@ -2169,7 +2169,7 @@ xRegistry-formatvalidatedreason: <STRING> ?
 xRegistry-compatibilityvalidated: <BOOLEAN> ?
 xRegistry-compatibilityvalidatedreason: <STRING> ?
 xRegistry-<RESOURCE>url: <URI> ?
-xRegistry-documenturl: <URL>
+xRegistry-documenturl: <URI>
 xRegistry-detailsurl: <URL>
 
 ... Resource document excluded for brevity ... ?
@@ -2207,7 +2207,7 @@ xRegistry-formatvalidatedreason: <STRING> ?
 xRegistry-compatibilityvalidated: <BOOLEAN> ?
 xRegistry-compatibilityvalidatedreason: <STRING> ?
 xRegistry-<RESOURCE>url: <URI> ?       # If Resource is not in body
-xRegistry-documenturl: <URL>
+xRegistry-documenturl: <URI>
 xRegistry-detailsurl: <URL>
 xRegistry-metaurl: <URL>
 xRegistry-versionsurl: <URL>
@@ -2361,7 +2361,7 @@ xRegistry-formatvalidatedreason: <STRING> ?
 xRegistry-compatibilityvalidated: <BOOLEAN> ?
 xRegistry-compatibilityvalidatedreason: <STRING> ?
 xRegistry-<RESOURCE>url: <URI> ?
-xRegistry-documenturl: <URL>
+xRegistry-documenturl: <URI>
 xRegistry-detailsurl: <URL>
 
 ... Version document excluded for brevity ... ?
@@ -2396,7 +2396,7 @@ xRegistry-formatvalidatedreason: <STRING> ?
 xRegistry-compatibilityvalidated: <BOOLEAN> ?
 xRegistry-compatibilityvalidatedreason: <STRING> ?
 xRegistry-<RESOURCE>url: <URI> ?       # If Resource is not in body
-xRegistry-documenturl: <URL>
+xRegistry-documenturl: <URI>
 xRegistry-detailsurl: <URL>
 Location: <URI> ?                      # If 201 (<URL>) or 303 is returned
 Content-Location: <URL> ?
@@ -2909,7 +2909,7 @@ xRegistry-formatvalidated: <BOOLEAN> ?
 xRegistry-formatvalidatedreason: <STRING> ?
 xRegistry-compatibilityvalidated: <BOOLEAN> ?
 xRegistry-compatibilityvalidatedreason: <STRING> ?
-xRegistry-documenturl: <URL>
+xRegistry-documenturl: <URI>
 xRegistry-detailsurl: <URL>
 Location: <URI> ?                        # If 303 is returned
 Content-Disposition: <DISPOSITION-TYPE>; filename="<RID>" ?
@@ -3036,7 +3036,7 @@ xRegistry-formatvalidatedreason: <STRING> ?
 xRegistry-compatibilityvalidated: <BOOLEAN> ?
 xRegistry-compatibilityvalidatedreason: <STRING> ?
 xRegistry-<RESOURCE>url: <URI> ?
-xRegistry-documenturl: <URL>
+xRegistry-documenturl: <URI>
 xRegistry-detailsurl: <URL>
 
 ... Version document excluded for brevity ... ?
@@ -3074,7 +3074,7 @@ xRegistry-formatvalidatedreason: <STRING> ?
 xRegistry-compatibilityvalidated: <BOOLEAN> ?
 xRegistry-compatibilityvalidatedreason: <STRING> ?
 xRegistry-<RESOURCE>url: <URI> ?       # If Resource is not in body
-xRegistry-documenturl: <URL>
+xRegistry-documenturl: <URI>
 xRegistry-detailsurl: <URL>
 Location: <URI> ?                      # If 201 (<URL>) or 303 is returned
 Content-Location: <URL> ?
