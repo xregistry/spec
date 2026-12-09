@@ -959,11 +959,10 @@ The following rules apply to the attribute declarations:
 
 - All attribute declarations are OPTIONAL. Requirements for absent
   definitions are implied by the CloudEvents specification.
-- The `specversion` attribute is implied by the message envelope and is
-  OPTIONAL. If present, it MUST be declared with a `string` type and set to the
-  value "1.0".
-- The `type`, `id`, and `source` attributes implicitly have the `required` flag
-  set to `true` and MUST NOT be declared as `required: false`.
+- The `specversion` attribute is implied by the message envelope. If declared,
+  it MUST have type `string` and value `"1.0"`.
+- The `specversion`, `type`, `id`, and `source` attributes implicitly have the
+  `required` flag set to `true` and MUST NOT be declared as `required: false`.
 - The `id` attribute's `value` SHOULD NOT be defined.
 - The `time` attribute's `value` MUST default to `0000-01-01T00:00:00Z`
   ("current time") and SHOULD NOT be declared with a different value.
