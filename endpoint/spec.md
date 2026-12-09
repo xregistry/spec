@@ -553,28 +553,28 @@ This specification defines the following envelope options for the indicated
 
   An example for an extension protocol identifier might be "BunnyMQ/0.9.1".
 
-  Predefined protocols SHOULD be referred to by name and version as
-  `<NAME>/<VERSION>`. The version number format is determined by the protocol
-  specification's usage of versions. If the version is not specified, the
-  default version of the protocol is assumed. For AMQP and MQTT, see the list
-  below. For others, refer to the protocol specifications.
+  Use the identifiers below for predefined protocols. For other protocols,
+  refer to the protocol specification for the version number format and the
+  default version when the version is omitted.
 
   The predefined protocol names are:
-  - "HTTP" - Used for HTTP/1.1, HTTP/2, HTTP/3.
-  - "AMQP/1.0" - Use the [AMQP 1.0][AMQP 1.0] protocol. MAY be shortened to
-    "AMQP". AMQP draft versions before 1.0 (e.g. 0.9) are *not* AMQP.
-  - "MQTT/3.1.1", "MQTT/5.0" - Use the MQTT [3.1.1][MQTT 3.1.1] or [5.0][MQTT
-    5.0] protocol. The shorthand "MQTT" maps to "MQTT/5.0".
-  - "NATS" - Use the [NATS][NATS] protocol.
-  - "KAFKA" - Use the [Apache Kafka][Apache Kafka] protocol.
+  - `HTTP` - Use this identifier without a version suffix for HTTP/1.1,
+    HTTP/2 and HTTP/3.
+  - `AMQP/1.0` - Use the [AMQP 1.0][AMQP 1.0] protocol. AMQP draft versions
+    before 1.0 (e.g. 0.9) are *not* AMQP.
+  - `MQTT/3.1.1`, `MQTT/5.0` - Use the MQTT [3.1.1][MQTT 3.1.1] or
+    [5.0][MQTT 5.0] protocol.
+  - `NATS` - Use the [NATS][NATS] protocol.
+  - `KAFKA` - Use the [Apache Kafka][Apache Kafka] protocol.
 
   All messages inside an Endpoint MUST use this same protocol.
 - Constraints:
   - MUST be a non-empty case-insensitive string.
-  - SHOULD follow the naming convention `<NAME>/<VERSION>`,
-    whereby `<NAME>` is the name of the protocol and `<VERSION>` is the
-    version of the protocol.
+  - Extension protocol identifiers SHOULD follow the naming convention
+    `<NAME>/<VERSION>`, where `<NAME>` is the protocol name and `<VERSION>`
+    is the protocol version.
 - Examples:
+  - `HTTP`
   - `MQTT/3.1.1`
   - `AMQP/1.0`
   - `KAFKA`
@@ -915,7 +915,7 @@ endpoint metadata and MUST be supplied out-of-band.
 
 ##### AMQP options
 
-The [endpoint URIs](#protocoloptionsendpoints) for "AMQP" endpoints MUST be
+The [endpoint URIs](#protocoloptionsendpoints) for `AMQP/1.0` endpoints MUST be
 valid AMQP URIs using the "amqp" or "amqps" scheme. If the path portion of the
 URI is present, it MUST be a valid AMQP node name according to
 [AMQP Addressing Version 1.0].
@@ -947,10 +947,10 @@ refers to the transfers over that link.
 
 ##### MQTT options
 
-The [endpoint URIs](#protocoloptionsendpoints) for "MQTT" endpoints MUST be
-valid MQTT URIs using the (informal) "mqtt" or "mqtts" scheme. If the path
-portion of the URI is present, it MUST be a valid MQTT topic name as described
-by [MQTT 3.1.1] and [MQTT 5.0]. The informal
+The [endpoint URIs](#protocoloptionsendpoints) for `MQTT/3.1.1` and `MQTT/5.0`
+endpoints MUST be valid MQTT URIs using the (informal) "mqtt" or "mqtts" scheme.
+If the URI has a path, it MUST be a valid MQTT topic name as described by
+[MQTT 3.1.1] and [MQTT 5.0]. The informal
 schemes "tcp" (plain TCP/1883), "ssl" (TLS TCP/8883), and "wss"
 (Websockets/443) MAY also be used, but MUST NOT have a path.
 
