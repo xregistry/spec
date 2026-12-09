@@ -549,11 +549,12 @@ to the xRegistry-defined core
 
 - Type: String
 - Description: Identifies a transport protocol to be bound to for this Message.
-  Protocols are referenced by name and version as `<NAME>/<VERSION>`. This
-  specification defines a set of common [message protocol
+  This specification defines a set of common [message protocol
   names](#message-protocols) that MUST be used for the given protocols, but
   applications MAY define extensions for other protocols on their own. All
   messages inside a group MUST use this same protocol.
+  Use `AMQP/1.0`, `MQTT/3.1.1`, or `MQTT/5.0` for AMQP or MQTT, and use
+  `HTTP` without a version suffix for HTTP.
 - Constraints:
   - If present, MUST be a non-empty case-insensitive string.
   - If present, MUST follow the naming convention `<NAME>` or
