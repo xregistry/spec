@@ -6,7 +6,7 @@
 <!-- words: matchversions excludeall subnamespaces -->
 <!-- words: myarray myobject txid -->
 <!-- words: href schemaregistry missingschema webpage -->
-<!-- words: documenturl -->
+<!-- words: documenturl myfield -->
 
 ## Abstract
 
@@ -46,6 +46,7 @@ or automation and tooling usage.
        Versions](#creating-or-updating-resources-and-versions)
   - [Version Entity](#version-entity)
 - [Request Flags](#request-flags)
+  - [Bare Flag](#bare-flag)
   - [Binary Flag](#binary-flag)
   - [Collections Flag](#collections-flag)
   - [Doc Flag](#doc-flag)
@@ -443,8 +444,8 @@ For easy reference, the JSON serialization of a Registry adheres to this form:
     }, ?
     "events": {},
     "flags": [                          # e.g. Query parameters
-      "binary",? "collections",? "doc",? "epoch",? "filter",?  "ignore",?
-      "inline",? "setdefaultversionid",?  "sort",?  "specversion",?
+      "bare",? "binary",? "collections",? "doc",? "epoch",? "filter",?
+      "ignore",?  "inline",? "setdefaultversionid",?  "sort",?  "specversion",?
       "<STRING>" *
     ],
     "formats": [ "<STRING" * ], ?
@@ -2056,8 +2057,8 @@ The following defines the specification-defined capabilities:
 - Description: The list of supported [Request Flags](#request-flags). Absence
   in the map indicates no support for that flag.
 - Defined values (case-insensitive):
-    `binary`, `collections`, `doc`, `epoch`, `filter`, `ignore`, `inline`,
-    `setdefaultversionid`, `sort`, `specversion`.
+    `bare`, `binary`, `collections`, `doc`, `epoch`, `filter`, `ignore`,
+    `inline`, `setdefaultversionid`, `sort`, `specversion`.
 - When not specified, the default value MUST be an empty list and no flags
   are supported.
 - Implementations MAY include additional values based on other supported
@@ -2293,8 +2294,8 @@ in the serialization of its capabilities offering map.
     "item": {
       "type": "string"
     },
-    "enum": [ "binary", "collections", "doc", "epoch", "filter", "ignore",
-      "inline", "setdefaultversionid", "sort", "specversion" ]
+    "enum": [ "bare", "binary", "collections", "doc", "epoch", "filter",
+       "ignore", "inline", "setdefaultversionid", "sort", "specversion" ]
   },
   "formats": {
     "type": "array",
@@ -3920,6 +3921,7 @@ specification-defined flags.
 The following sections define each flag and then the protocol-specific
 specifications will indicate how they are to be serialized on each request:
 
+- [`bare`](#bare-flag)
 - [`binary`](#binary-flag)
 - [`collections`](#collections-flag)
 - [`doc`](#doc-flag)
@@ -3933,6 +3935,95 @@ specifications will indicate how they are to be serialized on each request:
 
 See: [Request Flags](./http.md#request-flags--query-parameters) in the
 [HTTP binding specification](./http.md) for the HTTP usage.
+
+### Bare Flag
+
+The `bare` flag MAY be used on requests directed to xRegistry metadata entities
+and collections to indicate that the server MUST remove the
+specification-defined, server managed, metadata from the JSON serialization of
+the entities returned.
+
+This flag is meant to be used when the client would like to not have the
+xRegistry metadata that, while useful when working with the xRegistry
+concepts, might not be meaningful when the domain-specific (or extension
+attributes) are of interest.
+
+For example, in an HTTP scenario, `GET /` might return:
+
+```yaml
+{
+  "specversion": "1.0-rc4",
+  "registryid": "CloudEvents",
+  "self": "https://example.com",
+  "xid": "/",
+  "epoch": 1,
+  "name": "CloudEvents Registry",
+  "description": "An impl of the CloudEvents xReg spec",
+  "documentation": "https://example.com/docs",
+  "createdat": "2026-12-03T21:48:20.938193295Z",
+  "modifiedat": "2026-12-03T21:48:20.938193295Z",
+  "myfield": "cool stuff",
+
+  "endpointsurl": "http://xregistry.soaphub.org/xreg/endpoints",
+  "endpointscount": 16,
+  "messagegroupsurl": "http://xregistry.soaphub.org/xreg/messagegroups",
+  "messagegroupscount": 19,
+  "schemagroupsurl": "http://xregistry.soaphub.org/xreg/schemagroups",
+  "schemagroupscount": 9
+}
+```
+
+but, `GET /?bare` would return:
+
+```yaml
+{
+  "name": "CloudEvents Registry",
+  "description": "An impl of the CloudEvents xReg spec",
+  "documentation": "https://example.com/docs",
+  "myfield": "cool stuff"
+}
+```
+
+Notice that the only metadata returned are attributes that a client previously
+provided; that includes specification-defined (but non-mandatory) fields, and
+extensions. All server-managed fields are removed.
+
+The following rules define which attributes are pruned or retained:
+
+- Mandatory, or read-only, specification-defined attributes are removed -
+  e.g. `epoch`.
+- Attributes that are specifically related to xRegistry entity management, are
+  removed - e.g. `deprecated`, `constraints`, `createdat`.
+- Specification-defined attributes that are non-mandatory and typically
+  managed by clients are retained - e.g. `name`, `contenttype`.
+- Inlineable attributes (e.g. xRegistry collections, `model`) are still
+  controlled by the `inline` flag. So, absent by default but can appear upon
+  request.
+- `<COLLECTION>url` and `<COLLECTION>count` attributes are removed.
+- All extensions (either explicitly defined in the model or present due to the
+  `*` extension) are retained.
+
+To be explicit:
+
+- The following specification-defined attributes are not pruned (assuming they
+  have a value):
+  `compatibility`, `contenttype`, `description`, `documentation`, `format`,
+  `icon`, `labels` and `name`.
+- The following remain `inline` flag controlled:
+  `<COLLECTION>`, `<RESOURCE>`, `<RESOURCE>base64`, `capabilities`,
+  `meta`, `model` and `modelsource`.
+- All other specification-defined attributes are pruned.
+
+The `bare` flag MAY be used with other request flags, such as the `inline`
+flag, and if any nested xRegistry collections are included in the response
+then those too MUST have the pruning logic applied to those nested entities
+as well. However, while the `<COLLECTION>` attribute would appear in the JSON
+due to the `inline` flag, the `<COLLECTION>url` and `<COLLECTION>count`
+attribute would still be pruned.
+
+Protocol binding specifications MAY support additional serialization rules for
+the pruned data. See the [`?bare` Flag](http.md#bare-flag) in the
+[HTTP Binding Specification](http.md) for an example.
 
 ### Binary Flag
 

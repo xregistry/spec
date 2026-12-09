@@ -3242,6 +3242,47 @@ rules:
 
 There are exceptions to these rules as specified by the following:
 
+### `?bare` Flag
+
+A server MAY support the `?bare` query parameter to prune the server-managed
+xRegistry metadata from the JSON in HTTP responses.
+
+See [Bare Flag](./spec.md#bare-flag) for more information.
+
+This query parameter MUST be serialized as:
+
+```yaml
+?bare
+```
+
+When enabled, responses that have xRegistry entities serialized in the HTTP
+response body MUST be pruned as specified in the
+[Bare Flag](./spec.md#bare-flag) section of the core specification.
+
+This HTTP specification extends the core specification by serializing the
+pruned attributes as HTTP headers prefixed with `xRegistry-`. Implementations
+MUST follow the same rules as the HTTP header serialization of a Resource's
+(or Version's) metadata when its domain-specific document is in the HTTP body -
+both in terms of syntax and which attributes can appear. The difference here
+is that these headers can now appear when serializing Registries, Groups, and
+Meta sub-objects.
+
+If the `inline` flag is used at the same time, then any nested xRegistry
+collections (per the core specification) are included and their data is
+pruned, however, the pruned data MUST NOT appear as HTTP headers. That is
+reserved strictly for the top-most entity. This means that using this flag
+on a request to an xRegistry collection will not have any pruned attributes
+as HTTP headers.
+
+Any xRegistry nested collection's `<COLLECTION>url` attribute MUST appear
+as an HTTP header. However, it's corresponding `<COLLECTION>count` attribute
+SHOULD be present if the processing of the result set allows for it.
+
+When `?bare` and `?doc` are used together, any attributes that are converted
+into relative URLs due to the `?doc` flag, SHOULD continue to be relative
+even if they appear as HTTP headers instead of in the HTTP body due to the
+`?bare` flag.
+
 ### `?filter` Flag
 
 A server MAY support the `?filter` query parameter allowing clients to reduce
