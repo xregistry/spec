@@ -571,7 +571,18 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": {
-                  "$ref": "#/components/schemas/schemagroup"
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/schemagroupWriteInput"
+                    },
+                    {
+                      "not": {
+                        "required": [
+                          "$schema"
+                        ]
+                      }
+                    }
+                  ]
                 }
               }
             }
@@ -863,7 +874,18 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": {
-                  "$ref": "#/components/schemas/schema"
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/schemaWriteInput"
+                    },
+                    {
+                      "not": {
+                        "required": [
+                          "$schema"
+                        ]
+                      }
+                    }
+                  ]
                 }
               }
             }
@@ -3468,7 +3490,8 @@
               "epoch": {
                 "type": "integer",
                 "minimum": 0,
-                "description": "The epoch value for the meta sub-object."
+                "description": "The epoch value for the meta sub-object.",
+                "nullable": true
               },
               "labels": {
                 "type": "object",
@@ -3581,7 +3604,8 @@
               "epoch": {
                 "type": "integer",
                 "minimum": 0,
-                "description": "The epoch value for the meta sub-object."
+                "description": "The epoch value for the meta sub-object.",
+                "nullable": true
               },
               "$schema": {
                 "type": "string",
@@ -3622,7 +3646,8 @@
               "epoch": {
                 "type": "integer",
                 "minimum": 0,
-                "description": "The epoch value for the meta sub-object."
+                "description": "The epoch value for the meta sub-object.",
+                "nullable": true
               },
               "labels": {
                 "type": "object",
@@ -3735,7 +3760,8 @@
               "epoch": {
                 "type": "integer",
                 "minimum": 0,
-                "description": "The epoch value for the meta sub-object."
+                "description": "The epoch value for the meta sub-object.",
+                "nullable": true
               },
               "$schema": {
                 "type": "string",
@@ -3765,7 +3791,8 @@
           "epoch": {
             "type": "integer",
             "minimum": 0,
-            "description": "Optimistic concurrency update counter"
+            "description": "Optimistic concurrency update counter",
+            "nullable": true
           },
           "self": {
             "description": "Server-controlled; ignored in requests."
@@ -3872,7 +3899,8 @@
           "epoch": {
             "type": "integer",
             "minimum": 0,
-            "description": "Optimistic concurrency update counter"
+            "description": "Optimistic concurrency update counter",
+            "nullable": true
           },
           "self": {
             "description": "Server-controlled; ignored in requests."
@@ -3988,7 +4016,8 @@
           "epoch": {
             "type": "integer",
             "minimum": 0,
-            "description": "Optimistic concurrency update counter"
+            "description": "Optimistic concurrency update counter",
+            "nullable": true
           },
           "self": {
             "description": "Server-controlled; ignored in requests."
@@ -4194,7 +4223,8 @@
           "epoch": {
             "type": "integer",
             "minimum": 0,
-            "description": "Optimistic concurrency update counter"
+            "description": "Optimistic concurrency update counter",
+            "nullable": true
           },
           "self": {
             "description": "Server-controlled; ignored in requests."
@@ -4298,7 +4328,8 @@
           "epoch": {
             "type": "integer",
             "minimum": 0,
-            "description": "Optimistic concurrency update counter"
+            "description": "Optimistic concurrency update counter",
+            "nullable": true
           },
           "self": {
             "description": "Server-controlled; ignored in requests."
@@ -4475,7 +4506,8 @@
           "epoch": {
             "type": "integer",
             "minimum": 0,
-            "description": "Optimistic concurrency update counter"
+            "description": "Optimistic concurrency update counter",
+            "nullable": true
           },
           "self": {
             "description": "Server-controlled; ignored in requests."
@@ -4597,7 +4629,8 @@
           "epoch": {
             "type": "integer",
             "minimum": 0,
-            "description": "Optimistic concurrency update counter"
+            "description": "Optimistic concurrency update counter",
+            "nullable": true
           },
           "self": {
             "description": "Server-controlled; ignored in requests."
@@ -4723,7 +4756,8 @@
               "epoch": {
                 "type": "integer",
                 "minimum": 0,
-                "description": "Optimistic concurrency update counter"
+                "description": "Optimistic concurrency update counter",
+                "nullable": true
               },
               "self": {
                 "description": "Server-controlled; ignored in requests."
@@ -4835,7 +4869,8 @@
               "epoch": {
                 "type": "integer",
                 "minimum": 0,
-                "description": "Optimistic concurrency update counter"
+                "description": "Optimistic concurrency update counter",
+                "nullable": true
               },
               "self": {
                 "description": "Server-controlled; ignored in requests."
@@ -4923,7 +4958,8 @@
               "epoch": {
                 "type": "integer",
                 "minimum": 0,
-                "description": "Optimistic concurrency update counter"
+                "description": "Optimistic concurrency update counter",
+                "nullable": true
               },
               "self": {
                 "description": "Server-controlled; ignored in requests."
@@ -5035,7 +5071,8 @@
               "epoch": {
                 "type": "integer",
                 "minimum": 0,
-                "description": "Optimistic concurrency update counter"
+                "description": "Optimistic concurrency update counter",
+                "nullable": true
               },
               "self": {
                 "description": "Server-controlled; ignored in requests."

@@ -562,7 +562,8 @@
             "properties": {
               "type": { "enum": ["array", "map"] }
             },
-            "required": ["type"]
+            "required": ["type"],
+            "allOf": [ { "$ref": "#/definitions/NoIncludeDirective" } ]
           },
           "then": {
             "required": ["item"]
@@ -581,27 +582,39 @@
             }
           }
         },
-        {
-          "if": {
-            "properties": {
-              "namecharset": {
-                "pattern": "^[eE][xX][tT][eE][nN][dD][eE][dD]$"
-              }
-            },
-            "required": ["namecharset"]
-          },
-          "then": {
-            "properties": {
-              "attributes": { "$ref": "#/definitions/ExtendedAttributeDefinitions" }
-            }
-          },
-          "else": {
-            "properties": {
-              "attributes": { "$ref": "#/definitions/StrictAttributeDefinitions" }
-            }
+        { "$ref": "#/definitions/ObjectAttributeNameScope" }
+      ]
+    },
+    "ObjectAttributeNameScope": {
+      "if": {
+        "properties": {
+          "namecharset": { "pattern": "^[eE][xX][tT][eE][nN][dD][eE][dD]$" }
+        },
+        "required": ["namecharset"]
+      },
+      "then": {
+        "properties": {
+          "attributes": { "$ref": "#/definitions/ExtendedAttributeDefinitions" }
+        }
+      },
+      "else": {
+        "if": {
+          "anyOf": [
+            { "required": ["namecharset"] },
+            { "$ref": "#/definitions/NoIncludeDirective" }
+          ]
+        },
+        "then": {
+          "properties": {
+            "attributes": { "$ref": "#/definitions/StrictAttributeDefinitions" }
+          }
+        },
+        "else": {
+          "properties": {
+            "attributes": { "$ref": "#/definitions/AnyAttributeDefinitions" }
           }
         }
-      ]
+      }
     },
     "IfValueBranch": {
       "type": "object",
@@ -673,7 +686,8 @@
             "properties": {
               "type": { "enum": ["array", "map"] }
             },
-            "required": ["type"]
+            "required": ["type"],
+            "allOf": [ { "$ref": "#/definitions/NoIncludeDirective" } ]
           },
           "then": {
             "required": ["item"]
@@ -695,26 +709,7 @@
             }
           }
         },
-        {
-          "if": {
-            "properties": {
-              "namecharset": {
-                "pattern": "^[eE][xX][tT][eE][nN][dD][eE][dD]$"
-              }
-            },
-            "required": ["namecharset"]
-          },
-          "then": {
-            "properties": {
-              "attributes": { "$ref": "#/definitions/ExtendedAttributeDefinitions" }
-            }
-          },
-          "else": {
-            "properties": {
-              "attributes": { "$ref": "#/definitions/StrictAttributeDefinitions" }
-            }
-          }
-        }
+        { "$ref": "#/definitions/ObjectAttributeNameScope" }
       ]
     },
     "Labels": {

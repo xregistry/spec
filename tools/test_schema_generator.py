@@ -895,6 +895,54 @@ class TestSchemaGenerator:
             model = {'groups': directives} if nested else directives
             assert validator.is_valid(model) is valid
 
+    @pytest.mark.parametrize('container', ['array', 'map'])
+    @pytest.mark.parametrize('nested', [False, True], ids=['attribute', 'item'])
+    def test_container_item_is_required_after_includes_expand(
+        self, model_validation, tmp_path, container, nested
+    ):
+        validator, schema = model_validation
+        include_path = tmp_path / 'definition.json'
+        model_path = tmp_path / 'model.json'
+        fragment = {'type': container, '$include': 'definition.json'}
+
+        def validate():
+            payload = {'type': 'array', 'item': fragment} if nested else fragment
+            model_path.write_text(json.dumps({'attributes': {'payload': payload}}), encoding='utf-8')
+            return validator.validate_model(model_path, schema)
+
+        include_path.write_text('{"item": {"type": "string"}}', encoding='utf-8')
+        assert validate().errors == []
+        include_path.write_text('{}', encoding='utf-8')
+        errors = validate().errors
+        assert errors and all(error.startswith(f'[{validator.EXPANDED_STAGE}]') for error in errors)
+        del fragment['$include']
+        assert any(error.startswith(f'[{validator.SOURCE_STAGE}]') for error in validate().errors)
+
+    @pytest.mark.parametrize('nested', [False, True], ids=['attribute', 'item'])
+    def test_object_charset_is_checked_when_resolved_by_includes(
+        self, model_validation, tmp_path, nested
+    ):
+        validator, schema = model_validation
+        include_path = tmp_path / 'charset.json'
+        model_path = tmp_path / 'model.json'
+        fragment = {
+            'type': 'object', '$includes': ['charset.json'],
+            'attributes': {'x-y': {'type': 'string'}},
+        }
+
+        def validate():
+            payload = {'type': 'map', 'item': fragment} if nested else fragment
+            model_path.write_text(json.dumps({'attributes': {'payload': payload}}), encoding='utf-8')
+            return validator.validate_model(model_path, schema)
+
+        include_path.write_text('{"namecharset": "extended"}', encoding='utf-8')
+        assert validate().errors == []
+        include_path.write_text('{}', encoding='utf-8')
+        errors = validate().errors
+        assert errors and all(error.startswith(f'[{validator.EXPANDED_STAGE}]') for error in errors)
+        fragment['namecharset'] = 'strict'
+        assert any(error.startswith(f'[{validator.SOURCE_STAGE}]') for error in validate().errors)
+
     def test_json_structure_expands_ordered_model_includes(self, tools_dir, tmp_path):
         documents = {
             'model.json': {'groups': {
@@ -954,6 +1002,28 @@ class TestSchemaGenerator:
         assert not validator.is_valid({'protocol': 'HTTP/1.1', 'options': 1})
 
     @pytest.mark.parametrize('dialect', ['json-schema', 'openapi'])
+    def test_decimal_ifvalues_select_numeric_values(self, tools_dir, tmp_path, dialect):
+        model_path = tmp_path / 'model.json'
+        model_path.write_text(json.dumps({'groups': {'catalogs': {
+            'singular': 'catalog',
+            'attributes': {'rate': {'type': 'decimal', 'ifvalues': {
+                '1.5': {'siblingattributes': {'units': {'type': 'string', 'required': True}}},
+            }}},
+        }}}), encoding='utf-8')
+        document = self.generate_schema(model_path, dialect, tools_dir)
+        if dialect == 'openapi':
+            validator = OAS30Validator({**document, '$ref': '#/components/schemas/catalog'})
+        else:
+            validator = jsonschema.Draft7Validator({
+                **document, '$ref': '#/definitions/catalog-schema/catalog',
+            })
+        validator.validate({'rate': 1.5, 'units': 'Hz'})
+        validator.validate({'rate': 2})
+        assert not validator.is_valid({'rate': 1.5})
+        assert not validator.is_valid({'rate': '1.5', 'units': 'Hz'})
+        assert not validator.is_valid({'rate': 2, 'units': 'Hz'})
+
+    @pytest.mark.parametrize('dialect', ['json-schema', 'openapi'])
     def test_group_constraint_narrows_the_resource_scalar_enum(self, tools_dir, tmp_path, dialect):
         model_path = tmp_path / 'model.json'
         model_path.write_text(json.dumps({'groups': {'catalogs': {
@@ -981,6 +1051,99 @@ class TestSchemaGenerator:
         validator.validate(value)
         entry['level'] = 0
         assert not validator.is_valid(value)
+
+    @pytest.fixture
+    def group_overlays_model(self, tmp_path):
+        required = {'type': 'uinteger', 'required': True, 'enum': [1, 2]}
+        model = {'groups': {
+            'catalogs': {
+                'singular': 'catalog',
+                'resources': {'entries': {
+                    'singular': 'entry', 'hasdocument': False,
+                    'attributes': {
+                        'level': required,
+                        'settings': {'type': 'object', 'namecharset': 'extended', 'attributes': {
+                            'foo.bar': required,
+                        }},
+                    },
+                }},
+                'constraints': {
+                    'entries.level': {'enum': [1]},
+                    "entries.settings['foo.bar']": {'enum': [1]},
+                },
+            },
+            'mirrors': {
+                'singular': 'mirror', 'ximportresources': ['/catalogs/entries'],
+                'constraints': {
+                    'entries.level': {'enum': [2], 'default': 2},
+                    'entries.settings["foo.bar"]': {'enum': [2], 'default': 2},
+                },
+            },
+            'copies': {'singular': 'copy', 'ximportresources': ['/catalogs/entries']},
+        }}
+        path = tmp_path / 'group-overlays.json'
+        path.write_text(json.dumps(model), encoding='utf-8')
+        return path
+
+    @pytest.mark.parametrize('dialect', ['json-schema', 'openapi'])
+    def test_group_overlays_scope_imported_resource_and_version_responses(
+        self, tools_dir, group_overlays_model, dialect
+    ):
+        document = self.generate_schema(group_overlays_model, dialect, tools_dir)
+        for plural, name, values in (
+            ('catalogs', 'catalog', [1]), ('mirrors', 'mirror', [2]), ('copies', 'copy', [1, 2]),
+        ):
+            if dialect == 'openapi':
+                definition = document['paths'][f'/{plural}/{{groupid}}']['get'][
+                    'responses']['200']['content']['application/json']['schema']
+                validator = OAS30ReadValidator({**definition, 'components': document['components']})
+            else:
+                validator = jsonschema.Draft7Validator({
+                    **document, '$ref': f'#/definitions/{name}-schema/{name}',
+                })
+            for level in (1, 2):
+                fields = {'level': level, 'settings': {'foo.bar': level}}
+                entry = {**fields, 'versions': {'v': dict(fields)}}
+                group = {'entries': {'e': entry}}
+                assert validator.is_valid(group) is (level in values)
+                if level in values and len(values) == 1:
+                    entry['settings'] = {'foo.bar': 3 - level}
+                    assert not validator.is_valid(group)
+                    entry['settings'] = fields['settings']
+                    entry['versions']['v']['level'] = 3 - level
+                    assert not validator.is_valid(group)
+
+    def test_group_defaults_make_imported_version_writes_omittable_and_resettable(
+        self, tools_dir, group_overlays_model
+    ):
+        api = self.generate_schema(group_overlays_model, 'openapi', tools_dir)
+
+        def write_validator(path, method='post'):
+            request = api['paths'][path][method]['requestBody']['content']['application/json']['schema']
+            return OAS30WriteValidator({**request, 'components': api['components']})
+
+        owner_path = '/catalogs/{groupid}/entries/{resourceid}'
+        mirror_path = '/mirrors/{groupid}/entries/{resourceid}'
+        copied_path = '/copies/{groupid}/entries/{resourceid}'
+        owner = write_validator(owner_path + '$details')
+        owner.validate({'level': 1, 'settings': {'foo.bar': 1}})
+        assert not owner.is_valid({})
+        assert not owner.is_valid({'level': 2})
+        copied = write_validator(copied_path + '/versions')
+        copied.validate({'v': {'level': 2}})
+        assert not copied.is_valid({'v': {}})
+        for path, body, method in (
+            (mirror_path + '$details', {'settings': {'foo.bar': None}, 'level': None}, 'post'),
+            (mirror_path + '/versions', {'v': {}}, 'post'),
+            (mirror_path, {'level': None}, 'put'),
+            ('/mirrors/{groupid}/entries', {'e': {'versions': {'v': {'level': None}}}}, 'post'),
+            ('/mirrors', {'m': {'entries': {'e': {'versions': {'v': {}}}}}}, 'post'),
+        ):
+            write_validator(path, method).validate(body)
+        assert not write_validator(mirror_path + '/versions').is_valid({'v': {'level': 1}})
+        definition = api['components']['schemas']['mirror.entryVersionWriteInput']
+        assert definition['properties']['level']['default'] == 2
+        assert definition['properties']['settings']['properties']['foo.bar']['default'] == 2
 
     def test_json_structure_projects_empty_open_and_typed_objects(self, tools_dir, tmp_path):
         model_path = tmp_path / 'model.json'
@@ -1054,11 +1217,67 @@ class TestSchemaGenerator:
             response_validator.validate(complete)
             incomplete = {name: value for name, value in complete.items() if name != defaulted}
             assert not response_validator.is_valid(incomplete)
+            assert not response_validator.is_valid({**complete, 'epoch': None})
 
         meta_schema = meta['get']['responses']['200']['content']['application/json']['schema']
         nested_meta = api['components']['schemas']['entry']['properties']['meta']
         assert nested_meta['allOf'][0] == meta_schema
         assert 'entryid' in resolve_pointer(api, meta_schema['$ref'][1:])['properties']
+
+    def test_collection_posts_use_writes_but_responses_remain_complete(self, tools_dir, tmp_path):
+        model_path = tmp_path / 'model.json'
+        model_path.write_text(json.dumps({'groups': {'catalogs': {
+            'singular': 'catalog',
+            'attributes': {'mode': {'type': 'string', 'required': True, 'default': 'local'}},
+            'resources': {'entries': {
+                'singular': 'entry', 'metaattributes': {'owner': {'type': 'string', 'required': True}},
+            }},
+        }}}), encoding='utf-8')
+        api = self.generate_schema(model_path, 'openapi', tools_dir)
+        components = {'components': api['components']}
+        for path, body in (
+            ('/catalogs', {'c': {}}),
+            ('/catalogs/{groupid}/entries', {'e': {'meta': {'owner': 'team'}}}),
+        ):
+            post = api['paths'][path]['post']
+            request = post['requestBody']['content']['application/json']['schema']
+            response = post['responses']['200']['content']['application/json']['schema']
+            OAS30WriteValidator({**request, **components}).validate(body)
+            assert not OAS30ReadValidator({**response, **components}).is_valid(body)
+
+    def test_request_epochs_allow_null_at_each_entity_level(self, tools_dir, tmp_path):
+        model_path = tmp_path / 'model.json'
+        model_path.write_text(json.dumps({'groups': {'catalogs': {
+            'singular': 'catalog', 'resources': {'entries': {'singular': 'entry'}},
+        }}}), encoding='utf-8')
+        api = self.generate_schema(model_path, 'openapi', tools_dir)
+        resource = '/catalogs/{groupid}/entries/{resourceid}'
+        cases = (
+            ('/', 'put', {}),
+            ('/', 'patch', {}),
+            ('/catalogs/{groupid}', 'put', {}),
+            (resource + '$details', 'put', {}),
+            (resource + '$details', 'post', {}),
+            (resource + '/meta', 'put', {}),
+            (resource + '/meta', 'patch', {}),
+            (resource + '/meta', 'put', {'xref': '/catalogs/c/entries/target'}),
+            (resource + '/meta', 'patch', {'xref': '/catalogs/c/entries/target'}),
+        )
+        for path, method, body in cases:
+            schema = api['paths'][path][method]['requestBody']['content']['application/json']['schema']
+            validator = OAS30WriteValidator({**schema, 'components': api['components']})
+            validator.validate({**body, 'epoch': None})
+            assert not validator.is_valid({**body, 'epoch': '0'})
+        versions_post = api['paths'][resource + '/versions']['post']
+        schema = versions_post['requestBody']['content']['application/json']['schema']
+        OAS30WriteValidator({**schema, 'components': api['components']}).validate(
+            {'v': {'epoch': None}},
+        )
+        for name in ('catalog', 'entry', 'entryVersion'):
+            schema = {'$ref': f'#/components/schemas/{name}', 'components': api['components']}
+            validator = OAS30ReadValidator(schema)
+            validator.validate({'epoch': 0})
+            assert not validator.is_valid({'epoch': None})
 
     def test_openapi_details_suffix_selects_metadata_for_document_writes(
         self, schema_model, tools_dir

@@ -1,6 +1,7 @@
 import argparse
 import copy
 import json
+import math
 import os
 import re
 from functools import lru_cache
@@ -391,18 +392,41 @@ def _constraint_overlay(attribute, constraint, where):
     return overlay
 
 
-def _group_resource_by_plural(group, model_definition, plural):
-    for key, resource in group.get("resources", {}).items():
-        if resource.get("plural", key) == plural:
-            return resolve_resource(group, resource)
+def group_resources(group, model_definition):
+    for plural, resource in group.get("resources", {}).items():
+        yield resource.get("plural", plural), group, resolve_resource(group, resource)
     for imported in group.get("ximportresources", []):
-        parts = imported.split("/")[1:]
-        if len(parts) == 2 and parts[1] == plural:
-            source_group = model_definition.get("groups", {}).get(parts[0], {})
-            source = source_group.get("resources", {}).get(parts[1])
-            if source is not None:
-                return resolve_resource(source_group, source)
-    return None
+        owner_plural, plural = imported.split("/")[1:]
+        owner = model_definition["groups"][owner_plural]
+        yield plural, owner, resolve_resource(owner, owner["resources"][plural])
+
+
+def scoped_resource_name(group, resource):
+    return f"{group['singular']}.{resource['singular']}"
+
+
+def resource_schema_entries(group, model_definition, constraints):
+    for plural, owner, resource in group_resources(group, model_definition):
+        if owner is group:
+            yield resource["singular"], resource, {}
+        if plural in constraints:
+            yield scoped_resource_name(group, resource), resource, constraints[plural]
+
+
+def _constraint_path(dotted, where):
+    bare = r"""([^\.\[\]'"]+)"""
+    quoted = r"""\[(?:'([^']+)'|"([^"]+)")\]"""
+    first = re.compile(f"{bare}|{quoted}")
+    subsequent = re.compile(rf"\.{bare}|{quoted}")
+    path = []
+    offset = 0
+    while offset < len(dotted):
+        segment = (first if not path else subsequent).match(dotted, offset)
+        if not segment:
+            raise ValueError(f"Group constraint {where} has an invalid attribute path")
+        path.append(next(value for value in segment.groups() if value is not None))
+        offset = segment.end()
+    return tuple(path)
 
 
 def static_group_constraints(group, model_definition):
@@ -413,18 +437,23 @@ def static_group_constraints(group, model_definition):
     values, and xref graph enforcement, stay outside static schema generation.
     """
     overlays = {}
+    resources = None
     for key, constraint in (group.get("constraints") or {}).items():
         plural, _, dotted = key.partition(".")
         where = repr(key)
         if not dotted:
             raise ValueError(f"Group constraint {where} has no attribute path")
-        resource = _group_resource_by_plural(group, model_definition, plural)
+        if resources is None:
+            resources = {
+                plural: resource for plural, _, resource in group_resources(group, model_definition)
+            }
+        resource = resources.get(plural)
         if resource is None:
             raise ValueError(
                 f"Group constraint {where} does not reference a Resource type of "
                 "this Group"
             )
-        path = tuple(dotted.split("."))
+        path = _constraint_path(dotted, where)
         attribute = _static_scalar_attribute(
             resource.get("attributes", {}), path, where
         )
@@ -434,26 +463,22 @@ def static_group_constraints(group, model_definition):
     return overlays
 
 
-def constraint_overlay_schema(overlays, nullable=False):
-    """A narrowing schema for constrained paths of one Resource entity."""
-    root = {}
+def with_constraint_defaults(attributes, overlays):
+    """Use this Group's defaults when generating request requiredness and resets."""
+    if not any("default" in overlay for overlay in overlays.values()):
+        return attributes
+    attributes = copy.deepcopy(attributes)
     for path, overlay in overlays.items():
-        node = root
-        for segment in path[:-1]:
-            node = node.setdefault("properties", {}).setdefault(segment, {})
-        leaf = node.setdefault("properties", {}).setdefault(path[-1], {})
-        if "enum" in overlay:
-            values = copy.deepcopy(overlay["enum"])
-            if nullable and None not in values:
-                values.append(None)
-            leaf["enum"] = values
         if "default" in overlay:
-            leaf["default"] = copy.deepcopy(overlay["default"])
-    return root
+            node = attributes
+            for segment in path[:-1]:
+                node = node[segment]["attributes"]
+            node[path[-1]]["default"] = overlay["default"]
+    return attributes
 
 
-def apply_constraint_overlays(schema, overlays):
-    """Narrow an entity schema this Group alone owns, in place."""
+def apply_constraint_overlays(schema, overlays, response=False):
+    """Narrow a Group-specific entity schema without changing its shared type."""
     for path, overlay in overlays.items():
         node = schema
         for segment in path:
@@ -462,28 +487,15 @@ def apply_constraint_overlays(schema, overlays):
                 node = None
                 break
             node = properties[segment]
-        if node is None:
+        if node is None or "type" not in node:
             continue
         if "enum" in overlay:
             values = copy.deepcopy(overlay["enum"])
             if node.get("nullable") is True and None not in values:
                 values.append(None)
             node["enum"] = values
-        if "default" in overlay and "default" in node:
+        if response and "default" in overlay:
             node["default"] = copy.deepcopy(overlay["default"])
-
-
-def constrained_reference(reference, overlays, nullable=False):
-    """Reference a shared Resource definition without altering it."""
-    if not overlays:
-        return reference
-    return {"allOf": [
-        reference,
-        constraint_overlay_schema(overlays, nullable=nullable),
-        {"properties": {"versions": {"additionalProperties": constraint_overlay_schema(
-            overlays, nullable=nullable
-        )}}},
-    ]}
 
 
 
@@ -607,12 +619,11 @@ def generate_openapi(model_definition):
                     }
         return path_item
 
-    # now recursively find all $ref attributes in the template and replace them with references to the appropriate schema
+    # Replace template placeholders and existing references by their full value.
     def replace_refs(schema_fragment: dict, expression: str, reference: str):
         for k,v in schema_fragment.items():
-            if k == "$ref":
-                if expression in v:
-                    schema_fragment[k] = v.replace(expression, reference)
+            if k == "$ref" and v == expression:
+                schema_fragment[k] = reference
             if isinstance(v, dict):
                 replace_refs(v, expression, reference)
             elif isinstance(v, list):
@@ -942,25 +953,42 @@ def generate_openapi(model_definition):
                 "$ref": f"#/components/schemas/{name}"
             }
         for group in model_definition.get("groups", {}).values():
-            group_path = f"/{group['plural']}/{{groupid}}"
+            group_collection = f"/{group['plural']}"
+            group_path = f"{group_collection}/{{groupid}}"
             openapi["paths"][group_path]["put"]["requestBody"]["content"]["application/json"]["schema"] = {
                 "$ref": f"#/components/schemas/{group['singular']}WriteInput"
             }
-            resources = dict(group.get("resources", {}))
-            for imported in group.get("ximportresources", []):
-                source_group, plural = imported.split("/")[1:]
-                resources[plural] = model_definition["groups"][source_group]["resources"][plural]
-            for plural, definition in resources.items():
-                resource = resolve_resource(group, definition)
+            group_post = openapi["paths"][group_collection]["post"]["requestBody"]
+            group_post["content"]["application/json"]["schema"]["additionalProperties"] = nested_entity_schema({
+                "$ref": f"#/components/schemas/{group['singular']}WriteInput"
+            })
+            for plural, _, resource in group_resources(group, model_definition):
                 name = resource["singular"]
-                path = f"/{group['plural']}/{{groupid}}/{plural}/{{resourceid}}/meta"
-                operation = openapi["paths"][path]
+                collection_path = f"{group_path}/{plural}"
+                resource_path = f"{collection_path}/{{resourceid}}"
+                scoped = scoped_resource_name(group, resource)
+                schema_name = scoped if scoped in openapi["components"]["schemas"] else name
+                if schema_name != name:
+                    for path in (
+                        collection_path, resource_path, resource_path + "$details",
+                        resource_path + "/versions", resource_path + "/versions/{versionid}",
+                    ):
+                        for suffix in ("", "Version"):
+                            replace_refs(
+                                openapi["paths"][path],
+                                f"#/components/schemas/{name}{suffix}",
+                                f"#/components/schemas/{schema_name}{suffix}",
+                            )
+                resource_post = openapi["paths"][collection_path]["post"]["requestBody"]
+                resource_post["content"]["application/json"]["schema"]["additionalProperties"] = nested_entity_schema({
+                    "$ref": f"#/components/schemas/{schema_name}WriteInput"
+                })
+                operation = openapi["paths"][resource_path + "/meta"]
                 replace_refs(operation, "#/components/schemas/Meta", f"#/components/schemas/{name}Meta")
                 for method, suffix in (("put", "WriteInput"), ("patch", "PatchInput")):
                     operation[method]["requestBody"]["content"]["application/json"]["schema"] = {
                         "$ref": f"#/components/schemas/{name}Meta{suffix}"
                     }
-                resource_path = f"{group_path}/{plural}/{{resourceid}}"
                 has_document = resource.get("hasdocument", True)
                 metadata_paths = [resource_path + "$details"]
                 if not has_document:
@@ -972,15 +1000,15 @@ def generate_openapi(model_definition):
                         ("put", "WriteInput"), ("post", "ResourceVersionWriteInput"),
                     ):
                         metadata_operations[method]["requestBody"]["content"]["application/json"]["schema"] = {
-                            "$ref": f"#/components/schemas/{name}{role_suffix}"
+                            "$ref": f"#/components/schemas/{schema_name}{role_suffix}"
                         }
                 if has_document:
                     document_body(openapi["paths"][resource_path], name)
                 versions = openapi["paths"][resource_path + "/versions"]["post"]
                 replace_refs(
                     versions["requestBody"],
-                    f"#/components/schemas/{name}Version",
-                    f"#/components/schemas/{name}VersionWriteInput",
+                    f"#/components/schemas/{schema_name}Version",
+                    f"#/components/schemas/{schema_name}VersionWriteInput",
                 )
                 version_map = versions["requestBody"]["content"]["application/json"]["schema"]
                 version_map["additionalProperties"] = nested_entity_schema(
@@ -1031,6 +1059,12 @@ def _ifvalue_guard(type_name, value):
         return {"enum": [value.lower() == "true"]}
     if scalar_type == "integer" and re.fullmatch(r"-?(?:0|[1-9][0-9]*)", value):
         return {"enum": [int(value)]}
+    if scalar_type == "number" and re.fullmatch(
+        r"-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?", value
+    ):
+        number = json.loads(value)
+        if isinstance(number, int) or math.isfinite(number):
+            return {"enum": [number]}
     raise ValueError(f"Unsupported ifvalues key {value!r} for scalar type {type_name!r}")
 
 
@@ -1361,7 +1395,7 @@ def generate_json_schema(
             properties[name] = ignored_input()
         for name in ("name", "description", "documentation", "icon", "labels", "createdat", "modifiedat"):
             properties[name]["nullable"] = True
-        properties["epoch"]["minimum"] = 0
+        properties["epoch"].update({"minimum": 0, "nullable": True})
         return properties
 
     server_obligations = {
@@ -1464,7 +1498,7 @@ def generate_json_schema(
             for name in ("self", "shortself", "xid", "defaultversionurl"):
                 inputs[name] = ignored_input()
             for name in (
-                "labels", "createdat", "modifiedat", "xref", "readonly",
+                "epoch", "labels", "createdat", "modifiedat", "xref", "readonly",
                 "compatibility", "deprecated", "defaultversionid", "defaultversionsticky",
             ):
                 inputs[name]["nullable"] = True
@@ -1499,6 +1533,7 @@ def generate_json_schema(
             }
             for definition in alias["properties"].values():
                 definition.pop("readOnly", None)
+            alias["properties"]["epoch"]["nullable"] = True
             result[suffix] = {
                 "type": "object", "oneOf": [normal, alias],
                 "description": normal["description"],
@@ -1561,12 +1596,16 @@ def generate_json_schema(
         "capabilities": {}, "model": {}, "modelsource": {},
     })
     output_role = "response" if for_openapi else None
+    constraints = {
+        key: static_group_constraints(group, model_definition)
+        for key, group in model_definition.get("groups", {}).items()
+    }
 
     for key, group in model_definition.get("groups", {}).items():
         if "plural" not in group: group["plural"] = key
         groups_name = group["plural"]
         group_name = group["singular"]
-        group_constraints = static_group_constraints(group, model_definition)
+        group_constraints = constraints[key]
         # Create a namespace folder for this group's definitions
         # For OpenAPI: use flat keys without -schema suffix
         # For JSON Schema: use nested structure with -schema suffix
@@ -1579,9 +1618,9 @@ def generate_json_schema(
         ))
         resource_collection_properties = {}
 
-        for rKey, resource in group.get("resources", {}).items():
-            if "plural" not in resource: resource["plural"] = rKey
-            resource = resolve_resource(group, resource)
+        for schema_name, resource, resource_overlays in resource_schema_entries(
+            group, model_definition, group_constraints
+        ):
             resource_name = resource["singular"]
             props = {}
             props[resource_name+"id"] = {"type": "string", "description": f"ID of the {resource_name} object"}
@@ -1645,14 +1684,13 @@ def generate_json_schema(
                 }
 
             attributes = resource.get("attributes", {})
-            resource_overlays = group_constraints.get(resource["plural"], {})
             resource_version_schema = copy.deepcopy(resource_schema)
             props = {}
             props["versionid"] = {"type": "string", "description": f"ID of the {resource_name} version"}
             props.update(copy.deepcopy(resource_version_schema["properties"]))
             resource_version_schema["properties"] = props
             handle_attributes(resource_version_schema, attributes, closed=True, role=output_role)
-            apply_constraint_overlays(resource_version_schema, resource_overlays)
+            apply_constraint_overlays(resource_version_schema, resource_overlays, response=True)
 
             resource_schema.pop("oneOf", None)
             for name in (resource_name, resource_name + "base64", resource_name + "url"):
@@ -1666,18 +1704,18 @@ def generate_json_schema(
                 "versions": {
                     "type": "object",
                     "additionalProperties": nested_entity_schema({
-                        "$ref": f"{group_definition_prefix}{resource_name}Version"
+                        "$ref": f"{group_definition_prefix}{schema_name}Version"
                     })
                 }
             })
 
             # For OpenAPI: flat keys, for JSON Schema: nested structure
             if for_openapi:
-                schema_definitions[f"{resource_name}Version"] = resource_version_schema
+                schema_definitions[f"{schema_name}Version"] = resource_version_schema
             else:
                 if f"{group_name}-schema" not in schema_definitions:
                     schema_definitions[f"{group_name}-schema"] = {}
-                schema_definitions[f"{group_name}-schema"][f"{resource_name}Version"] = resource_version_schema
+                schema_definitions[f"{group_name}-schema"][f"{schema_name}Version"] = resource_version_schema
 
             meta_properties = {
                 name: copy.deepcopy(json_common_attributes[name])
@@ -1700,39 +1738,29 @@ def generate_json_schema(
                 resource_schema, attributes, closed=True, role=output_role,
                 partial=True,
             )
-            apply_constraint_overlays(resource_schema, resource_overlays)
+            apply_constraint_overlays(resource_schema, resource_overlays, response=True)
 
             # For OpenAPI: flat keys, for JSON Schema: nested structure
             if for_openapi:
-                schema_definitions[resource_name] = resource_schema
+                schema_definitions[schema_name] = resource_schema
             else:
                 if f"{group_name}-schema" not in schema_definitions:
                     schema_definitions[f"{group_name}-schema"] = {}
-                schema_definitions[f"{group_name}-schema"][resource_name] = resource_schema
-            resource_collection_properties[resource["plural"]] = {
-                    "type": "object",
-                    "additionalProperties": nested_entity_schema({
-                        "$ref": f"{group_definition_prefix}{resource_name}",
-                    })
-                }
+                schema_definitions[f"{group_name}-schema"][schema_name] = resource_schema
 
-        for ximportresources_xid in group.get("ximportresources", []):
-            xid_group_plural, xid_resource_plural = ximportresources_xid.split("/")[1:]
-            xid_group_singular = model_definition["groups"][xid_group_plural]["singular"]
-            xid_resource_singular = model_definition["groups"][xid_group_plural]["resources"][xid_resource_plural]["singular"]
-            # Use the source group's namespace for imported resources
-            # For OpenAPI: flat keys, for JSON Schema: nested structure
-            if for_openapi:
-                xid_group_definition_prefix = f"{reference_prefix}"
+        for plural, owner, resource in group_resources(group, model_definition):
+            if plural in group_constraints:
+                prefix = group_definition_prefix
+                resource_schema_name = scoped_resource_name(group, resource)
             else:
-                xid_group_definition_prefix = f"{reference_prefix}{xid_group_singular}-schema/"
-            resource_collection_properties[xid_resource_plural] = {
-                    "type": "object",
-                    "additionalProperties": nested_entity_schema(constrained_reference(
-                        {"$ref": f"{xid_group_definition_prefix}{xid_resource_singular}"},
-                        group_constraints.get(xid_resource_plural, {}),
-                    ))
-                }
+                prefix = reference_prefix if for_openapi else f"{reference_prefix}{owner['singular']}-schema/"
+                resource_schema_name = resource["singular"]
+            resource_collection_properties[plural] = {
+                "type": "object",
+                "additionalProperties": nested_entity_schema({
+                    "$ref": f"{prefix}{resource_schema_name}"
+                }),
+            }
 
         props = {}
         props[group_name+"id"] = {"type": "string", "description": f"ID of the {group_name} object"}
@@ -1767,16 +1795,18 @@ def generate_json_schema(
             )
             with open(path, encoding="utf-8") as source:
                 meta_template = json.load(source)["components"]["schemas"]["Meta"]
-        for group in model_definition.get("groups", {}).values():
-            group_constraints = static_group_constraints(group, model_definition)
-            for resource in group.get("resources", {}).values():
-                resource = resolve_resource(group, resource)
+        for key, group in model_definition.get("groups", {}).items():
+            for schema_name, resource, resource_overlays in resource_schema_entries(
+                group, model_definition, constraints[key]
+            ):
                 name = resource["singular"]
-                attributes = resource.get("attributes", {})
-                resource_overlays = group_constraints.get(resource["plural"], {})
-                for suffix, definition in meta_schemas(resource).items():
-                    schema_definitions[name + "Meta" + suffix] = definition
-                resource_response = schema_definitions[name]
+                attributes = with_constraint_defaults(
+                    resource.get("attributes", {}), resource_overlays
+                )
+                if not resource_overlays:
+                    for suffix, definition in meta_schemas(resource).items():
+                        schema_definitions[name + "Meta" + suffix] = definition
+                resource_response = schema_definitions[schema_name]
                 resource_response["properties"]["meta"] = nested_entity_schema({
                     "$ref": f"{reference_prefix}{name}Meta"
                 })
@@ -1819,7 +1849,7 @@ def generate_json_schema(
                     )
                     omit_required(version, {"versionid"})
                     apply_constraint_overlays(version, resource_overlays)
-                    schema_definitions[name + "Version" + suffix] = version
+                    schema_definitions[schema_name + "Version" + suffix] = version
                     if role == "write":
                         # A POST directed at a Resource carries a single Version,
                         # but Core permits Resource-level read-only attributes in
@@ -1839,9 +1869,9 @@ def generate_json_schema(
                             "and are ignored; Resource-only mutable members are not "
                             "part of this body."
                         )
-                        schema_definitions[name + "ResourceVersion" + suffix] = posted_version
+                        schema_definitions[schema_name + "ResourceVersion" + suffix] = posted_version
                     properties.update(collection_properties(
-                        "versions", {"$ref": f"{reference_prefix}{name}Version{suffix}"}, role
+                        "versions", {"$ref": f"{reference_prefix}{schema_name}Version{suffix}"}, role
                     ))
                     properties["metaurl"] = ignored_input()
                     properties["meta"] = nested_entity_schema({
@@ -1874,27 +1904,19 @@ def generate_json_schema(
                             "additionalProperties": False,
                         },
                     ]})
-                    schema_definitions[name + suffix] = value
+                    schema_definitions[schema_name + suffix] = value
 
-        for group in model_definition.get("groups", {}).values():
-            group_constraints = static_group_constraints(group, model_definition)
-            resources = dict(group.get("resources", {}))
-            imported_plurals = set()
-            for imported in group.get("ximportresources", []):
-                source_group, plural = imported.split("/")[1:]
-                resources[plural] = model_definition["groups"][source_group]["resources"][plural]
-                imported_plurals.add(plural)
+        for key, group in model_definition.get("groups", {}).items():
             for role, suffix in (("write", "WriteInput"), ("patch", "PatchInput")):
                 properties = input_core(group["singular"] + "id")
                 properties["deprecated"] = {**deprecated_schema(), "nullable": True}
                 properties["constraints"] = {"type": "object", "nullable": True}
-                for plural, definition in resources.items():
-                    resource = resolve_resource(group, definition)
-                    reference = {"$ref": f"{reference_prefix}{resource['singular']}{suffix}"}
-                    if plural in imported_plurals:
-                        reference = constrained_reference(
-                            reference, group_constraints.get(plural, {}), nullable=True
-                        )
+                for plural, _, resource in group_resources(group, model_definition):
+                    name = (
+                        scoped_resource_name(group, resource)
+                        if plural in constraints[key] else resource["singular"]
+                    )
+                    reference = {"$ref": f"{reference_prefix}{name}{suffix}"}
                     properties.update(collection_properties(plural, reference, role))
                 value = entity_input(
                     properties, group.get("attributes", {}), role,
