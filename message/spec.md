@@ -197,7 +197,9 @@ contain both a `protocol` and an `envelope` definition might nevertheless
 choose to accept protocol-native messages that are not CloudEvents and then
 use context attributes to map them to the CloudEvents model.
 
-For example, let there be this definition:
+In the following example, the MQTT model defines `user_properties[].value`
+as `stringtemplate`. Each user property supplies a `name` and a `value`,
+not a `type` override.
 
 ```json
 {
@@ -986,8 +988,9 @@ The following rules apply to the attribute declarations:
 Use `stringtemplate` for an `id`, `type`, or `subject` template that does not
 represent a URI.
 
-Values of `string`, `stringtemplate`, and `uritemplate` attributes MAY
-contain placeholders as described under [`value`](#value).
+CloudEvents attribute declarations of type `stringtemplate` or `uritemplate`
+MAY contain placeholders as described under [`value`](#value). Values declared
+as `string` are literal; braces do not trigger substitution.
 
 The following shows the format of a CloudEvents "envelopemetadata" section for
 a message (see the [model file](model.json) for the complete definition):
