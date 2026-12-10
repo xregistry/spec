@@ -3822,10 +3822,10 @@
             "$ref": "#/components/responses/InternalServerError"
           },
           "303": {
-            "description": "Redirect to the external document identified by the resource URL.",
+            "description": "Redirect to the URI of the external document.",
             "headers": {
               "Location": {
-                "description": "The URL of the external document.",
+                "description": "The URI of the external document.",
                 "required": true,
                 "schema": {
                   "type": "string",
@@ -5287,10 +5287,10 @@
             "$ref": "#/components/responses/InternalServerError"
           },
           "303": {
-            "description": "Redirect to the external document identified by the resource URL.",
+            "description": "Redirect to the URI of the external document.",
             "headers": {
               "Location": {
-                "description": "The URL of the external document.",
+                "description": "The URI of the external document.",
                 "required": true,
                 "schema": {
                   "type": "string",

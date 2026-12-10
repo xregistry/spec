@@ -250,10 +250,10 @@ def generate_openapi(model_definition):
             return path_item
         if "get" in path_item:
             path_item["get"]["responses"]["303"] = {
-                "description": "Redirect to the external document identified by the resource URL.",
+                "description": "Redirect to the URI of the external document.",
                 "headers": {
                     "Location": {
-                        "description": "The URL of the external document.",
+                        "description": "The URI of the external document.",
                         "required": True,
                         "schema": {"type": "string", "format": "uri-reference"},
                     },
