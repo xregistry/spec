@@ -1077,6 +1077,9 @@
         },
         {
           "$ref": "#/components/parameters/filter"
+        },
+        {
+          "$ref": "#/components/parameters/doc"
         }
       ],
       "get": {
@@ -1143,6 +1146,9 @@
             "$ref": "#/components/parameters/filter"
           },
           {
+            "$ref": "#/components/parameters/doc"
+          },
+          {
             "$ref": "#/components/parameters/specversion"
           }
         ],
@@ -1206,6 +1212,9 @@
           },
           {
             "$ref": "#/components/parameters/filter"
+          },
+          {
+            "$ref": "#/components/parameters/doc"
           },
           {
             "$ref": "#/components/parameters/specversion"
@@ -1314,6 +1323,9 @@
           },
           {
             "$ref": "#/components/parameters/filter"
+          },
+          {
+            "$ref": "#/components/parameters/doc"
           },
           {
             "$ref": "#/components/parameters/specversion"
@@ -1526,6 +1538,9 @@
         },
         {
           "$ref": "#/components/parameters/filter"
+        },
+        {
+          "$ref": "#/components/parameters/doc"
         }
       ],
       "get": {
@@ -1622,6 +1637,9 @@
             "$ref": "#/components/parameters/filter"
           },
           {
+            "$ref": "#/components/parameters/doc"
+          },
+          {
             "$ref": "#/components/parameters/specversion"
           }
         ],
@@ -1685,6 +1703,9 @@
           },
           {
             "$ref": "#/components/parameters/filter"
+          },
+          {
+            "$ref": "#/components/parameters/doc"
           },
           {
             "$ref": "#/components/parameters/specversion"

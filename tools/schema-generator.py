@@ -247,14 +247,13 @@ def generate_openapi(model_definition, metadata_operations=False):
     def metadata_path_template(path_item, resource, version):
         target = "Version" if version else "Resource"
 
-        def without_view_parameters(parameters):
+        def without_meta_parameter(parameters):
             return [
                 parameter for parameter in parameters
-                if parameter.get("$ref") != "#/components/parameters/doc"
-                and parameter.get("name") != "meta"
+                if parameter.get("name") != "meta"
             ]
 
-        path_item["parameters"] = without_view_parameters(path_item.get("parameters", []))
+        path_item["parameters"] = without_meta_parameter(path_item.get("parameters", []))
         get = path_item["get"]
         get["description"] = f"Retrieves the {target} metadata."
         get["responses"]["200"]["description"] = f"The {target} metadata."
@@ -282,7 +281,7 @@ def generate_openapi(model_definition, metadata_operations=False):
             if method not in path_item:
                 continue
             operation = path_item[method]
-            operation["parameters"] = without_view_parameters(operation.get("parameters", []))
+            operation["parameters"] = without_meta_parameter(operation.get("parameters", []))
             operation["requestBody"] = {
                 "required": True,
                 "content": {"application/json": {"schema": {"type": "object"}}}
