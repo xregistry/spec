@@ -3734,8 +3734,9 @@ the [`compatibility`](#compatibility-attribute) conformance checks, if
     is set to `false`.
 
 For example, the four document bytes `null` can be supplied through the
-document view or a non-null `<RESOURCE>base64` value. For a `file` Resource,
-the following metadata document field carries those bytes:
+Resource or Version's domain-specific document body, or through a non-null
+`<RESOURCE>base64` value in a metadata request. For a `file` Resource, the
+following metadata field carries those bytes:
 
 ```json
 {
