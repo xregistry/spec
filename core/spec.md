@@ -3714,9 +3714,11 @@ the [`compatibility`](#compatibility-attribute) conformance checks, if
 #### `documenturl` Attribute
 - Type: URI
 - Description: This attribute MUST contain the URI of the Version's
-  domain-specific document. For a locally stored document, clients can use
-  this value without having to remove `$details` from the metadata URL. For
-  an externally stored document, this value is the document locator.
+  domain-specific document. This attribute is meant to be a convenience for
+  consumers such that they can use this value to retrieve the domain-specific
+  document regardless of whether it is stored locally in the server, or in some
+  external datastore; as well as not needing to manually construct a URL
+  without the `$details` if it is stored locally.
 
 - Constraints:
   - MUST be a URI referencing the domain-specific document for the Version.

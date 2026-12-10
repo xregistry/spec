@@ -2212,7 +2212,7 @@ xRegistry-detailsurl: <URL>
 xRegistry-metaurl: <URL>
 xRegistry-versionsurl: <URL>
 xRegistry-versionscount: <UINTEGER>
-Location: <URI> ?                      # If 201 (<URL>) or 303 is returned
+Location: <URI> ?                      # If 201 or 303 is returned
 Content-Location: <URL> ?
 Content-Disposition: <DISPOSITION-TYPE>; filename="<RID>" ?
 
@@ -2398,7 +2398,7 @@ xRegistry-compatibilityvalidatedreason: <STRING> ?
 xRegistry-<RESOURCE>url: <URI> ?       # If Resource is not in body
 xRegistry-documenturl: <URI>
 xRegistry-detailsurl: <URL>
-Location: <URI> ?                      # If 201 (<URL>) or 303 is returned
+Location: <URI> ?                      # If 201 or 303 is returned
 Content-Location: <URL> ?
 Content-Disposition: <DISPOSITION-TYPE>; filename="<RID>" ?
 
@@ -3076,7 +3076,7 @@ xRegistry-compatibilityvalidatedreason: <STRING> ?
 xRegistry-<RESOURCE>url: <URI> ?       # If Resource is not in body
 xRegistry-documenturl: <URI>
 xRegistry-detailsurl: <URL>
-Location: <URI> ?                      # If 201 (<URL>) or 303 is returned
+Location: <URI> ?                      # If 201 or 303 is returned
 Content-Location: <URL> ?
 Content-Disposition: <DISPOSITION-TYPE>; filename="<RID>" ?
 
