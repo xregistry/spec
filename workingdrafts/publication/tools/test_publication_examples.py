@@ -416,23 +416,49 @@ def test_wrong_case_view_version_does_not_match_the_captured_registry(publicatio
     assert caught.value.code == "invalid_package"
 
 
-def test_view_version_uniqueness_is_case_insensitive(publication):
+@pytest.mark.parametrize("level,has_document", [
+    ("Group", True), ("Resource", True), ("Version", True),
+    ("Resource", False), ("Version", False),
+], ids=["group", "resource", "version", "metadata-resource", "metadata-version"])
+def test_channel_rejects_case_collisions_in_captured_siblings(publication, level, has_document):
     context, documents = publication
+    channels = Channels()
+    channels.create("stable", context["scope"], context["snapshot"], documents.read)
+    before = deepcopy(channels.records)
     manifest = json.loads(documents.read(context["snapshot"]["reference"]))
     registry_pin = manifest["registry"]
     registry = json.loads(documents.read(registry_pin["reference"]))
-    versions = registry["sets"]["manual"]["documents"]["intro"]["versions"]
-    versions["v1"] = deepcopy(versions["7"])
-    versions["V1"] = deepcopy(versions["7"])
+    sets = registry["sets"]
+    resources = sets["manual"]["documents"]
+    if level == "Version":
+        versions = resources["intro"]["versions"]
+        versions.update({name: {"versionid": name} for name in ("v1", "V1")})
+        additional_versions = [f"/sets/manual/documents/intro/versions/{name}" for name in ("v1", "V1")]
+    else:
+        other_id = "INTRO" if level == "Resource" else "intro"
+        other = {
+            "documentid": other_id,
+            "meta": {"defaultversionid": "8"},
+            "versions": {"8": {"versionid": "8"}},
+        }
+        if level == "Group":
+            sets["MANUAL"] = {"setid": "MANUAL", "documents": {other_id: other}}
+            additional_versions = ["/sets/MANUAL/documents/intro/versions/8"]
+        else:
+            resources[other_id] = other
+            additional_versions = ["/sets/manual/documents/INTRO/versions/8"]
+    if has_document:
+        for xid in additional_versions:
+            manifest["documents"].append({**manifest["documents"][0], "viewVersion": xid})
+    else:
+        registry["model"]["groups"]["sets"]["resources"]["documents"]["hasdocument"] = False
+        manifest["documents"].clear()
     manifest["registry"] = replace(documents, registry_pin, registry)
-    for version in ("v1", "V1"):
-        other = deepcopy(manifest["documents"][0])
-        other["viewVersion"] = "/sets/manual/documents/intro/versions/" + version
-        manifest["documents"].append(other)
     pin = replace(documents, context["snapshot"], manifest)
-    with pytest.raises(PublicationError, match="duplicate or absent view Version") as caught:
-        check_snapshot(pin, documents.read)
+    with pytest.raises(PublicationError, match=f"duplicate {level} ID") as caught:
+        channels.move("stable", 1, pin, documents.read)
     assert caught.value.code == "invalid_package"
+    assert channels.records == before
 
 
 @pytest.mark.parametrize("version,uppercase_digest", [

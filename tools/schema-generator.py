@@ -738,7 +738,7 @@ def generate_json_schema(model_definition, for_openapi=False, schema_id='') -> d
     document_properties = document_schema["properties"]
     for name, definition in registry_attributes.items():
         if (name in document_properties and definition["type"] not in ("array", "map", "object")
-                and definition.get("strict") and "enum" in definition):
+                and definition.get("strict", True) and definition.get("enum")):
             document_properties[name]["enum"] = copy.deepcopy(definition["enum"])
 
     for key, group in model_definition.get("groups", {}).items():

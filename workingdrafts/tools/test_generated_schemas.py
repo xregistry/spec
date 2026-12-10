@@ -146,6 +146,27 @@ class TestGeneratedSchemas:
         assert validator.is_valid(profile)
         assert not validator.is_valid(other)
 
+    @pytest.mark.parametrize("schema_type", ["json-schema", "json-structure", "openapi"])
+    def test_registry_enum_constraints_follow_core_defaults(self, tools_dir, tmp_path, schema_type):
+        model = tmp_path / "model.json"
+        model.write_text(json.dumps({
+            "attributes": {
+                "implicit": {"type": "string", "enum": ["a"]},
+                "explicit": {"type": "string", "enum": ["a"], "strict": True},
+                "advisory": {"type": "string", "enum": ["a"], "strict": False},
+                "empty": {"type": "string", "enum": [], "strict": True},
+            },
+            "groups": {"groups": {"singular": "group"}},
+        }), encoding="utf-8")
+        data = self.generate_schema([model], schema_type, tools_dir, tmp_path)
+        self.assert_valid_schema(data, schema_type)
+        if schema_type == "openapi":
+            data = data["components"]["schemas"]["document"]
+        properties = data["properties"]
+        assert properties["implicit"]["enum"] == properties["explicit"]["enum"] == ["a"]
+        assert "enum" not in properties["advisory"]
+        assert "enum" not in properties["empty"]
+
     def test_registry_model_avro_schema_valid(self, tools_dir, tmp_path):
         model = tools_dir.parent / 'workingdrafts' / 'models' / 'registry' / 'model.json'
         data = self.generate_schema([model], 'avro-schema', tools_dir, tmp_path)

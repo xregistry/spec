@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from typing import Callable, Iterable, Sequence
 
 from workingdrafts.federation.tools.federation_examples import (
-    FederationError, select_label, validate_xid, xid_parts,
+    FederationError, select_label, xid_parts,
 )
 
 
@@ -64,12 +64,15 @@ def select_composed_label(visible: Sequence[dict], key: str, value: str) -> dict
     return select_label(visible, key, value)
 
 
+def _has_xid(value, parts):
+    return isinstance(value, dict) and xid_parts(value.get("xid")) == parts
+
+
 def resolve_resource_read(
     target: str, operation: str, local: Source, sources: Sequence[Source]
 ) -> dict:
-    """Read a producer view directly, or select one Resource origin as a consumer."""
-    validate_xid(target)
-    parts = target[1:].split("/")
+    """Read a producer view or a selected Resource origin without rewriting metadata."""
+    parts = xid_parts(target)
     if operation not in ("entity", "document") or len(parts) not in (4, 5, 6):
         raise FederationError("unsupported_operation", "Example resolves Resource reads")
     if operation == "document" and len(parts) == 5:
@@ -77,9 +80,7 @@ def resolve_resource_read(
     _check_source(local)
     if resolution_owner(local.capabilities) == "producer":
         value = local.read(operation, target)
-        if operation == "entity" and (
-            not isinstance(value, dict) or value.get("xid") != target
-        ):
+        if operation == "entity" and not _has_xid(value, parts):
             raise FederationError("invalid_package", "Producer returned different entity metadata")
         return {"origin": local.context, "target": target, "value": value}
     if not isinstance(sources, Sequence):
@@ -91,7 +92,7 @@ def resolve_resource_read(
         if source.context in contexts:
             raise FederationError("invalid_package", "Invalid or duplicate source context")
         contexts.add(source.context)
-    owner = "/" + "/".join(parts[:4])
+    owner = "/".join(target.split("/", 5)[:5])
     for source in candidates:
         try:
             resource = source.read("entity", owner)
@@ -99,7 +100,7 @@ def resolve_resource_read(
             if error.code == "not_found":
                 continue
             raise
-        if not isinstance(resource, dict) or resource.get("xid") != owner:
+        if not _has_xid(resource, parts[:4]):
             raise FederationError("invalid_package", "Source did not return the requested Resource")
         value = resource if operation == "entity" and target == owner else source.read(operation, target)
         return {"origin": source.context, "target": target, "value": value}

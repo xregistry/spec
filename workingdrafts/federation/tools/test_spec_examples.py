@@ -422,6 +422,30 @@ def missing():
     return FederationError("not_found", "Resource absent")
 
 
+@pytest.mark.parametrize("owner", ["consumer", "producer"])
+@pytest.mark.parametrize("target,returned_xid", [
+    ("/documents/main/assets/%69tem", XID),
+    (XID, "/documents/%6Dain/assets/item"),
+])
+def test_resolution_compares_decoded_xids_without_rewriting_metadata(owner, target, returned_xid):
+    metadata = {**RESOURCE, "xid": returned_xid}
+    read = Mock(return_value=metadata)
+    local = Source("local", read, {"federation": {"resolution": owner}})
+    result = resolve_resource_read(target, "entity", local, [])
+    assert result == {"origin": "local", "target": target, "value": metadata}
+    assert result["value"]["xid"] == returned_xid
+    read.assert_called_once_with("entity", target)
+
+
+@pytest.mark.parametrize("owner", ["consumer", "producer"])
+def test_resolution_rejects_case_only_xid_mismatch(owner):
+    read = Mock(return_value={**RESOURCE, "xid": "/documents/main/assets/Item"})
+    local = Source("local", read, {"federation": {"resolution": owner}})
+    with pytest.raises(FederationError) as error:
+        resolve_resource_read("/documents/main/assets/%69tem", "entity", local, [])
+    assert error.value.code == "invalid_package"
+
+
 def test_missing_version_does_not_mix_resource_origins():
     chosen = Mock(side_effect=[RESOURCE, FederationError("not_found", "Version absent")])
     lower = Mock(side_effect=AssertionError("Must not borrow a Version"))

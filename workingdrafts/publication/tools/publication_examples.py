@@ -125,6 +125,15 @@ def _view_key(xid):
     return _xid_key(xid)
 
 
+def _check_sibling_ids(collection, kind):
+    seen = set()
+    for identifier in collection:
+        key = identifier.casefold()
+        if key in seen:
+            raise PublicationError("invalid_package", f"duplicate {kind} ID: {identifier}")
+        seen.add(key)
+
+
 def _checked_manifest(pin, read_document):
     raw = checked_bytes(pin, read_document)
     parts = _xid_key(pin["reference"]["version"])
@@ -145,10 +154,15 @@ def _check_snapshot(pin, read_document, supported_extensions):
     registry = _json(checked_bytes(manifest["registry"], read_document))
     expected = set()
     for group_type, group_model in registry["model"]["groups"].items():
-        for group_id, group in registry.get(group_type, {}).items():
+        groups = registry.get(group_type, {})
+        _check_sibling_ids(groups, "Group")
+        for group_id, group in groups.items():
             for resource_type, resource_model in group_model["resources"].items():
-                for resource_id, resource in group.get(resource_type, {}).items():
+                resources = group.get(resource_type, {})
+                _check_sibling_ids(resources, "Resource")
+                for resource_id, resource in resources.items():
                     versions = resource["versions"]
+                    _check_sibling_ids(versions, "Version")
                     if resource["meta"]["defaultversionid"] not in versions:
                         raise PublicationError("invalid_package", "missing default Version")
                     if "xref" in resource["meta"]:
@@ -180,7 +194,7 @@ def _check_snapshot(pin, read_document, supported_extensions):
 
 
 def check_snapshot(pin, read_document, supported_extensions=()):
-    """Check integrity and simple containment for the supported example graph."""
+    """Check integrity, sibling ID uniqueness, and document associations."""
     manifest, _ = _check_snapshot(pin, read_document, supported_extensions)
     return manifest
 
