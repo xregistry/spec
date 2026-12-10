@@ -6,7 +6,7 @@
       "singular": "usdassetgroup",
       "modelversion": "1.0-rc4",
       "modelcompatiblewith": "https://xregistry.io/xreg/domains/openusd/specs/model.json",
-      "description": "Asset containers. Each Group is one named USD asset container - a root layer together with the sublayers, references, payloads, textures, MaterialX documents and volumes it needs. The Group id is the asset container identifier.",
+      "description": "Asset containers. Each Group is one named USD asset container - a root layer together with the sublayers, references, payloads, textures, MaterialX documents and volumes it needs. The Group name is the exact container identifier. The Group ID is that identifier if it is a legal Core ID, or its assigned symbolic ID otherwise.",
 
       "attributes": {
         "rootlayer": {
@@ -50,7 +50,7 @@
               "name": "assetidentifier",
               "type": "string",
               "required": true,
-              "description": "Stable Group-relative identifier derived from the authored asset path using the referring layer as the anchor for relative paths"
+              "description": "Stable Group-relative identity of the Resource. Layer-relative paths use the referring layer's location in the Group's logical layout. The usdassetid is assigned from this exact value"
             },
             "assetkind": {
               "name": "assetkind",
@@ -148,7 +148,7 @@
               "name": "assetidentifier",
               "type": "string",
               "required": true,
-              "description": "Stable Group-relative identifier derived from the authored asset path using the referring layer as the anchor for relative paths"
+              "description": "Stable Group-relative identity of the Resource. Layer-relative paths use the referring layer's location in the Group's logical layout. The usdassetid is assigned from this exact value"
             },
             "assetkind": {
               "name": "assetkind",

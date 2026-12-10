@@ -16,7 +16,7 @@
 <!-- words: plant turbine addressspace assetcontainergroups disambiguator -->
 <!-- words: federatable interoperate opc schemaplugin schemaplugingroups ua -->
 <!-- words: userinfo affordance documenturl ancestorid -->
-<!-- words: arresolver createidentifier pxr rst sdf subpaths usdfileformat -->
+<!-- words: pxr rst sdf subpaths usdfileformat utils -->
 <!-- words: strictvalidation validatecompatibility validateformat -->
 <!-- words: academysoftwarefoundation pixaranimationstudios -->
 
@@ -216,18 +216,21 @@ more than one of these roles.
 
 #### 2.2.2. Asset Identifier
 
-A layer supplies an authored asset path to the OpenUSD resolver.
-[`ArResolver::CreateIdentifier`][OpenUSD resolver] uses the referring
-layer's resolved location to anchor relative paths. An authored path can
-itself be an absolute path or URI.
+An authored asset identifier is the string between `@` delimiters in an
+[OpenUSD][OpenUSD] layer reference. It identifies the artifact, not its
+storage location. An authored identifier can be an absolute path or URI.
 
-The Version's `assetidentifier` stores the identifier used in its owning
-Group. For a relative reference, resolve against the referring layer and
-record the resulting path relative to the Group's asset container root.
-Remove a leading `./` from that form and preserve subpaths and
-package-relative selectors. For example, a layer at the container root
-can refer to `pump.usda` as `@./pump.usda@`. The same authored string in
-`models/main.usda` identifies `models/pump.usda`.
+The Version's `assetidentifier` stores the normalized identifier in its
+owning Group, not the assigned `usdassetid`. For a layer-relative reference,
+apply [OpenUSD's layer-relative path rules][OpenUSD layer anchor] using the
+referring layer's location in the Group's logical layout, then express the
+path relative to the Group. Do not anchor it to the layer's retrieval URL
+or cache location. Remove a leading `./` and preserve subpaths and
+package-relative selectors.
+
+For example, `@./pump.usda@` identifies `pump.usda` from a layer at the
+Group root, `east/pump.usda` from `east/assembly.usda`, and
+`west/pump.usda` from `west/assembly.usda`.
 
 #### 2.2.3. Schema Plugin
 
@@ -399,10 +402,12 @@ An Asset Container Group is a collection of USD assets that together compose
 one scene unit. Every USD asset (i.e. the `usdasset` Resource) MUST reside
 inside either an Asset Container Group or a Schema Plugin Group.
 
-For a legal Core ID, the Registry uses the original container identifier as
-`usdassetgroupid`. Otherwise, it MUST use the symbolic identifier from
-[Section 5.1.1](#511-the-symbolic-identifier-construction). The Group ID is
-not a prefix of any member Version's Group-relative `assetidentifier`.
+If the original container identifier is a legal Core ID, the Registry
+MUST use it verbatim as `usdassetgroupid` and MUST reject a case-insensitive
+collision rather than switching to a symbolic ID. Otherwise, it MUST use
+the symbolic assignment in [Section 5.1.1](#511-the-symbolic-identifier-construction).
+An implementation MUST NOT treat the Group ID as a prefix for a member's
+`assetidentifier`.
 
 The Registry MUST set the Asset Container Group's
 [`name`][xRegistry name] to the original container identifier verbatim.
@@ -426,6 +431,7 @@ point. The example omits the `usdassets` collection.
   "usdassetgroups": {
     "fabrikam.plant-01": {
       "usdassetgroupid": "fabrikam.plant-01",
+      "name": "fabrikam.plant-01",
       "rootlayer": "Plant.usda",
       # other xRegistry Group-level attributes excluded for brevity
 
@@ -443,11 +449,12 @@ The Resource (`<RESOURCE>`) inside of Asset Container Groups is named
 `usdasset` is a container for one or more `versions`, each of which holds one
 concrete artifact document.
 
-The Registry MUST assign `usdassetid` from the Version's
-`assetidentifier` as defined in [Section 5.1](#51-asset-identifiers-and-xids).
+The Registry MUST use the `usdassetid` assigned from the exact
+`assetidentifier` under [Section 5.1](#51-asset-identifiers-and-xids).
 It MUST set the Resource's [`name`][xRegistry name] to that
-`assetidentifier` verbatim. For lookup, the Consumer matches the resolved
-Group-relative identifier against the stored `assetidentifier`, not the ID.
+`assetidentifier` verbatim. The Consumer establishes identity using the
+stored `assetidentifier` under
+[Section 5.1.1](#511-the-symbolic-identifier-construction).
 
 A USD Asset Version has the following extension attributes:
 
@@ -631,64 +638,142 @@ Registry root. Core's [ID rules][xRegistry ID] constrain the syntax, length
 and sibling uniqueness of each ID in that path. A Group-relative asset
 identifier such as `textures/albedo.png` is not a legal Core ID.
 
-The Registry MUST assign the Resource's `usdassetid` using the Version's
-`assetidentifier` and [Section 5.1.1](#511-the-symbolic-identifier-construction).
-The Resource's `xid` has the form `/<GROUPS>/<GID>/usdassets/<RID>`, where
+The Resource's `usdassetid` is assigned from its `assetidentifier` under
+[Section 5.1.1](#511-the-symbolic-identifier-construction).
+Its `xid` has the form `/<GROUPS>/<GID>/usdassets/<RID>`, where
 `<GROUPS>` is `usdassetgroups` or `usdschemaplugingroups`, `<GID>` is the
 owning Group's ID, and `<RID>` is `usdassetid`. A Consumer MUST NOT try to
 recover `assetidentifier` by reversing the symbolic ID construction.
 
 #### 5.1.1. The Symbolic Identifier Construction
 
-A symbolic identifier is a Core ID derived from a source string. For an
-asset Resource, the source is the Group-relative `assetidentifier`, not the
-authored path spelling, document bytes or artifact URL. For a Group, the
-source is the original container or plugin name. The result uses only
-`A-Z a-z 0-9 _ . -`.
+A symbolic assignment uses a candidate `C` and at most one distinct
+fallback `F`. For a Resource, their source is the exact normalized
+`assetidentifier` from [Section 2.2.2](#222-asset-identifier). For a Group
+that uses symbolic assignment, the source is its exact mandatory `name`.
 
-The Registry MUST preserve an existing symbolic ID assignment for the same
-source in the same collection. For a new assignment, it applies these steps:
+Derive the labels as follows:
 
 1. For an absolute URI with an authority, take the host, port if present,
-   and URI path. Omit the scheme, user information, query and fragment
-   from the base ID. For a URN, use no host and split the source on `:`.
-   For another absolute URI without an authority, use its URI path.
-   For a non-URI source, use no host and split the source on `/`.
+   and URI path split on `/`. Discard the scheme, user information, query
+   and fragment. For a URN, use no authority and split the source on `:`.
+   Otherwise, use no authority and split the source on `/`.
 2. Reverse the host's `.`-separated labels (`example.org` becomes `org`,
    `example`), then append the port if present.
-3. Split a URI path on `/` before percent-decoding its segments. For a
-   URN, percent-decode the segments from step 1. For a non-URI source,
-   treat `%` and the following characters literally. Discard empty segments.
+3. Percent-decode each path segment after splitting, discard empty
+   segments, and append the remaining segments to the authority labels.
 4. Normalize each label: replace every run of characters outside
    `A-Z a-z 0-9 _ . -` with a single `-`; collapse runs of `-` and runs of `.`;
    strip leading and trailing `-` and `.`; discard a label that becomes empty.
-   The Registry preserves letter case.
-5. Join the surviving labels with `.`. If no label survives, the identifier is
-   `_`.
-6. If the base ID exceeds 128 characters or matches a sibling ID
-   case-insensitively for a different source, shorten the base to at most
-   119 characters. Drop trailing labels as needed without dropping the
-   first. If the first label alone exceeds 119 characters, keep its first
-   119 characters and strip any trailing `-` or `.`.
-7. In either case in step 6, append `.` and the first eight lower-case
-   hexadecimal characters of the SHA-256 hash of the UTF-8 bytes of the
-   exact source string. Do not hash the base ID or JSON string serialization.
-   If the suffixed ID matches a sibling ID case-insensitively for a
-   different source, the Registry MUST reject the assignment rather than
-   replace that sibling or change an existing assignment.
+   Preserve letter case.
+5. Join the surviving labels with `.`. If none survives, use `_` as the
+   sole label.
 
-The Registry derives a candidate without a lookup, but the assigned ID can
-depend on existing siblings. The Consumer verifies the source from the
-stored metadata before using the Resource:
+The suffix is `.` followed by the first eight lower-case hexadecimal
+characters of the SHA-256 hash of the UTF-8 bytes of the exact source
+string. Do not hash the candidate ID, percent-decoded string, extracted
+package member, canonicalized URI, document bytes or artifact URL.
+
+To leave room for the suffix, drop trailing labels until the joined
+result is at most 119 characters. Do not split a normalized label at its
+literal dots or drop the first label. If the first label exceeds 119
+characters, keep its first 119 characters and strip trailing `-` or `.`.
+
+If the joined result of step 5 is at most 128 characters, `C` MUST be that
+result unchanged. Otherwise, `C` uses the shortened labels followed by
+the suffix. `F` always uses the same labels shortened to at most 119
+characters followed by the suffix. This rule also applies when a collision
+requires a suffix for a candidate of 120 through 128 characters. If `C`
+uses the shortened form, `F` equals `C`; there is no second location.
+
+**Stable assignment.** Compare sibling IDs case-insensitively and source
+strings exactly, without case folding or further decoding. Sibling state
+includes published bindings and explicit reservations for other sources in
+the same collection and transaction.
+
+1. Retain the binding for an already published exact source, even if the
+   sibling that originally occupied `C` is deleted. The binding MUST remain
+   stable across Versions and restarts. A retained symbolic ID MUST be that
+   source's exact `C` or `F`. The Registry MUST reject inconsistent bindings
+   and MUST NOT rename an existing entity to make room or rebind an existing
+   ID to a different source. When a Core Resource alias changes its target,
+   it MUST preserve its exact `assetidentifier`.
+2. For a new source, the Publisher MUST reserve `C` if it does not collide
+   and otherwise reserve `F` if distinct and free. The Registry MUST check
+   the final reservations and existing bindings atomically and MUST reject
+   duplicate bindings for an exact source in the same collection.
+   Publication order can determine who first owns `C`. JSON member order
+   MUST NOT decide the assignment or rearrange published IDs.
+3. If `C` collides and there is no distinct, free `F`, the Registry MUST
+   reject the assignment. It MUST NOT overwrite a sibling, append another
+   suffix, or choose another ID. A conflicting concurrent reservation
+   requires a new consistent sibling state before retrying.
+
+These rules define the result of publication, not a reservation protocol or
+a new error code. For example, each row starts with the specified bindings:
+
+| Exact source | Existing `id -> source` bindings | `C` | Assignment |
+|---|---|---|---|
+| `a/b` | None | `a.b` | `a.b` |
+| `a.b` | `a.b -> a/b` | `a.b` | `a.b.2e7336dc` |
+| `a%2Fb` | `a-b -> a-b` | `a-b` | `a-b.771723a6` |
+| `pump` | `Pump -> Pump` | `pump` | `pump.0b203c46` |
+| `a.b` | `a.b.2e7336dc -> a.b` | `a.b` | Retain `a.b.2e7336dc` |
+| `a.b` | `a.b -> a/b`; `a.b.2e7336dc -> a.b.2e7336dc` | `a.b` | Reject |
+
+The last row shows that a fallback can collide with another source's
+ordinary candidate. For a source of 120 copies of `a`, `C` contains all
+120 characters; `F` contains 119 copies followed by `.2f3d3354`.
+
+**Bounded lookup.** A Consumer resolving an authored reference MUST use
+the following procedure within one selected Group and consistent Registry
+context:
+
+1. Normalize the reference in its layer context under
+   [Section 2.2.2](#222-asset-identifier) and compute `C`. Read metadata
+   at `C` using the binding's Resource metadata representation, such as
+   HTTP `$details`. Computing an ID does not authorize or acquire metadata
+   or artifact bytes. When a metadata read is needed, it MUST be explicitly
+   authorized in the selected Registry context.
+2. If the read returns metadata, validate that the response identifies the
+   addressed `usdassetid` with its exact case and contains a nonempty,
+   normalized `assetidentifier`. For a Core alias, validate the alias's
+   Resource ID, not its target's.
+   Compare the returned `assetidentifier` exactly with the normalized input.
+   If they match, return that Resource. Neither `name` nor the ID alone
+   establishes identity.
+3. Only a confirmed absence at `C` or well-formed metadata at `C` for a
+   different `assetidentifier` permits reading `F`, if distinct. A retained
+   fallback can outlive the original occupant of `C`. A sibling with ID
+   `Pump` collides with `pump` at assignment but is absent from an exact
+   lookup of `pump`. A response that returns `Pump` to that lookup is
+   invalid, not evidence of absence. Validate `F` as in step 2.
+4. If the permitted locations are absent or identify other assets,
+   resolution finds no match. A malformed or incomplete response, denied
+   access, transport failure, or other read error stops resolution. The
+   Consumer MUST NOT treat such a result as absence.
+
+The Consumer MUST NOT probe any other location or search the Group for a
+match. It MUST apply finite limits to source bytes, total metadata
+bytes and parsing work across the lookup, including both locations if
+used. It MUST support cancellation. Neither a cancelled lookup nor one
+that exceeds a limit establishes absence.
+
+An implementation MAY use an internal index if it preserves the observable
+behavior of this procedure, including the order of the checks, authorization
+and errors. An authored reference does not trigger Group discovery. When
+addressing a symbolic Group by its original name, the analogous lookup
+checks the exact Group ID and `name`. A legal Core container ID has only its
+verbatim location.
 
 | Direction | Operation |
 |---|---|
-| Authored `@X@` in a layer of an Asset Container Group → Resource | Anchor `X` to the referring layer and derive the Group-relative identifier. Resolve it under [Section 5.4](#54-asset-resolution). |
+| Authored `@X@` in a layer of the selected Group → Resource | Derive the Group-relative identifier and validate metadata at `C` and, if permitted, at `F` under that Group's `usdassets` collection. |
 | `usdassetid` → Group-relative identifier | Read the Resource's default Version `assetidentifier` or retrieve the Version selected for the operation. |
 
 For example, consider paths authored from the root of `fabrikam.plant-01`,
-with no collisions. The last row gives the ID for a path anchored to the
-referring layer `models/main.usda` instead of the container root.
+with no existing bindings and all candidates free. The last row gives the
+ID for a path anchored to `models/main.usda` instead of the container root.
 
 | Authored | `assetidentifier` | `usdassetid` | `name` |
 |---|---|---|---|
@@ -769,15 +854,13 @@ the artifact for composition, even if it retrieved the Version metadata.
 
 ### 5.4. Asset Resolution
 
-To resolve an authored reference, the Consumer derives the Group-relative
-identifier using [Section 2.2.2](#222-asset-identifier). The Consumer can
-look up a Resource by its candidate symbolic ID, but MUST verify that the
-selected Version has the exact `assetidentifier` sought. If the candidate
-does not resolve or identifies a different asset, the Consumer looks up
-the stored `assetidentifier` within the Group. A search can return
-candidates; the Consumer uses an exact match of the decoded string. If
-there is no exact match or more than one Resource matches, the Consumer
-reports a missing or ambiguous asset, respectively.
+For an authored reference, the Consumer uses the bounded metadata lookup in
+[Section 5.1.1](#511-the-symbolic-identifier-construction) in the selected
+Group. Only after establishing the Resource's identity does the Consumer
+retrieve the selected Version's artifact under
+[Section 1.4](#14-document-store), subject to the applicable authorization and
+integrity rules. An artifact retrieval or integrity failure does not permit
+another lookup at the fallback location.
 
 A Consumer composing a scene from an Asset Container Group checks the
 default Versions as follows:
@@ -884,7 +967,7 @@ Operators SHOULD be aware of three domain-specific considerations:
 
 [OpenUSD]: https://github.com/PixarAnimationStudios/OpenUSD/blob/v26.11.1/docs/intro.rst
 [OpenUSD file format]: https://github.com/PixarAnimationStudios/OpenUSD/blob/v26.11.1/pxr/usd/sdf/usdFileFormat.h
-[OpenUSD resolver]: https://github.com/PixarAnimationStudios/OpenUSD/blob/v26.11.1/pxr/usd/ar/resolver.h
+[OpenUSD layer anchor]: https://openusd.org/release/api/layer_utils_8h.html#a855f23ef600c8cbd45687743e1f165ab
 [OpenUSD plugins]: https://github.com/PixarAnimationStudios/OpenUSD/blob/v26.11.1/pxr/base/plug/registry.h
 [OpenUSD schemas]: https://github.com/PixarAnimationStudios/OpenUSD/blob/v26.11.1/docs/tut_generating_new_schema.rst
 [USDZ]: https://github.com/PixarAnimationStudios/OpenUSD/blob/v26.11.1/docs/spec_usdz.rst
