@@ -328,9 +328,15 @@ MUST preserve Core navigation semantics rather than replace `self` with an
 endpoint label.
 
 Raw document reads use the domain media type and bytes. Core's
-`xRegistry-` headers carry accompanying metadata.
+`xRegistry-` headers carry accompanying metadata and follow Core HTTP's
+[header serialization rules](../../core/http.md#http-header-names). HTTP field
+names are case-insensitive; a resolver cannot recover distinct map keys
+that differ only in case from colliding field names.
 A zero-byte document is a successful empty byte sequence, not a missing
-document. Absent content and metadata-only types MUST remain distinguishable.
+document. The four bytes `null` in a JSON document are also successful
+content, not an empty document. A resolver that inlines those bytes in
+Core metadata MUST use `<RESOURCE>base64`, not `"<RESOURCE>": null`.
+Absent content and metadata-only types MUST remain distinguishable.
 
 For a Federation `document` result that returns bytes or a locator, the
 resolver MUST identify the exact supplying Version XID. For a non-alias
@@ -426,6 +432,7 @@ A resolver MUST process collection pages according to the
 [pagination specification](../../pagination/spec.md). It MUST follow each
 necessary `Link` with `rel=next`, resolve a relative link against the
 response request URL, and then use that link without editing its query.
+An empty page does not end the read while a `next` link is present.
 The resolver MUST NOT synthesize page numbers, reattach the original filter,
 or add `limit` to subsequent links. Pagination links are subject to the same
 credential and locator policy checks as redirects.
@@ -447,9 +454,11 @@ When the sequence ends, any declared sequence total MUST agree with the
 number of distinct members returned, not just those that match the local
 selector. The OPTIONAL Pagination [`count`](../../pagination/spec.md#count)
 parameter on a `Link` declares the total for that sequence, including any
-server-side filter applied to it. It is not a Core collection count or the
-number of matches found by a local selector. The resolver MUST report a
-total mismatch as `inconsistent_snapshot`, even if no `next` link remains.
+server-side filter applied to it. It is an unsigned 64-bit integer.
+An omitted `count` makes no assertion; `count=0` asserts an empty result
+set. The total is not a Core collection count or the number of matches
+found by a local selector. The resolver MUST report a total mismatch as
+`inconsistent_snapshot`, even if no `next` link remains.
 The resolver reports other failures under
 [Live Capture and Errors](#live-capture-and-errors).
 

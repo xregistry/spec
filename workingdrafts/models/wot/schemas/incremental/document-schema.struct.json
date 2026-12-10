@@ -90,6 +90,10 @@
               "generated"
             ]
           },
+          "compatibilityline": {
+            "type": "uri",
+            "description": "The optional, authorized compatibility line fixed at creation."
+          },
           "format": {
             "type": "string",
             "description": "The document format. All Versions of a Thing Description share one format",
@@ -168,10 +172,6 @@
               "observedat"
             ],
             "description": "An observation of the stored Thing Description bytes."
-          },
-          "compatibilityline": {
-            "type": "uri",
-            "description": "The optional, authorized compatibility line fixed at creation."
           },
           "documenturl": {
             "type": "uri"
@@ -244,6 +244,10 @@
               "generated"
             ]
           },
+          "compatibilityline": {
+            "type": "uri",
+            "description": "The optional, authorized compatibility line fixed at creation."
+          },
           "format": {
             "type": "string",
             "description": "The document format. All Versions of a Thing Description share one format",
@@ -322,10 +326,6 @@
               "observedat"
             ],
             "description": "An observation of the stored Thing Description bytes."
-          },
-          "compatibilityline": {
-            "type": "uri",
-            "description": "The optional, authorized compatibility line fixed at creation."
           },
           "meta": {
             "type": "object",
@@ -548,6 +548,10 @@
               "generated"
             ]
           },
+          "compatibilityline": {
+            "type": "uri",
+            "description": "The optional, authorized compatibility line fixed at creation."
+          },
           "format": {
             "type": "string",
             "description": "The document format. All Versions of a Thing Model share one format",
@@ -591,10 +595,6 @@
               "Community",
               "Experimental"
             ]
-          },
-          "compatibilityline": {
-            "type": "uri",
-            "description": "The optional, authorized compatibility line fixed at creation."
           },
           "documenturl": {
             "type": "uri"
@@ -667,6 +667,10 @@
               "generated"
             ]
           },
+          "compatibilityline": {
+            "type": "uri",
+            "description": "The optional, authorized compatibility line fixed at creation."
+          },
           "format": {
             "type": "string",
             "description": "The document format. All Versions of a Thing Model share one format",
@@ -710,10 +714,6 @@
               "Community",
               "Experimental"
             ]
-          },
-          "compatibilityline": {
-            "type": "uri",
-            "description": "The optional, authorized compatibility line fixed at creation."
           },
           "meta": {
             "type": "object",

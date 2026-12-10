@@ -957,9 +957,13 @@ otherwise. The Registry MUST reject `false` for these flags with
 `bad_request`.
 The [Core `binary` flag][binary] selects the `<RESOURCE>base64` attribute
 instead of `<RESOURCE>` for an inlined domain document; it does not
-cause an inline or change the JSON reply payload format. Use a Core
-unsigned integer for `epoch` and a string for `specversion`. These
-values are not HTTP query parameters. For `epoch` placement, see
+cause an inline or change the JSON reply payload format. When inlining
+the four document bytes `null`, the Registry MUST use
+`<RESOURCE>base64` even if `binary` was not requested. An explicit JSON
+`null` in `<RESOURCE>` in a metadata write requests an empty document,
+not the four bytes. Use a Core unsigned integer for `epoch` and a string
+for `specversion`. These values are not HTTP query parameters.
+For `epoch` placement, see
 [Section A.2](#a2-inputs-and-results).
 
 | Flag | JSON form in `flags` |

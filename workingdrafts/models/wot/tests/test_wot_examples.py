@@ -796,16 +796,15 @@ def test_cloudevents_source_and_subject_match_lamp_td(
     readme = (ROOT / "samples" / "README.md").read_text(encoding="utf-8")
     descriptors = json.loads(re.search(r"```json\n(.*?)\n```", readme, re.DOTALL)[1])
     descriptor = descriptors[index]
+    descriptor_id = ("lamp-42-temperature", "lamp-42")[index]
     assert descriptor_url.path == (
-        f"/descriptorgroups/subjects/descriptors/{descriptor['descriptorid']}"
-        f"/versions/{descriptor['versionid']}"
+        f"/descriptorgroups/subjects/descriptors/{descriptor_id}/versions/1"
     )
-    entries = [
-        entry for entry in descriptor["entries"].values()
-        if entry["class"] == "thingdescription"
-    ]
-    assert len(entries) == 1
-    entry = entries[0]
+    assert set(descriptor) == {"thingdescription"}
+    assert set(descriptor["thingdescription"]) == {"lamp42"}
+    entry = descriptor["thingdescription"]["lamp42"]
+    expected_fields = {"url", "affordanceselector"} if index == 0 else {"url"}
+    assert set(entry) == expected_fields
 
     registry = json.loads((ROOT / "samples" / "registry.json").read_bytes())
     resource = registry["thingdescriptiongroups"]["Fabrikam.FactoryFloor.01"][

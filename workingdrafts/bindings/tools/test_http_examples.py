@@ -382,6 +382,49 @@ def test_http_opaque_next_page_is_consumed_before_unique_selection():
     assert result["trace"][1]["url"] == TRANSCRIPTS["filtered-pages"]["exchanges"][1]["request"]["url"]
 
 
+@pytest.mark.parametrize("count,code", [
+    ("", None),
+    (";count=0", "inconsistent_snapshot"),
+    (";count=18446744073709551615", "inconsistent_snapshot"),
+    (";count=18446744073709551616", "invalid_package"),
+])
+def test_http_empty_page_does_not_replace_continuation_or_declared_count(count, code):
+    case = copy.deepcopy(TRANSCRIPTS["filtered-pages"])
+    first, second = case["exchanges"]
+    first["response"]["json"] = {}
+    next_url = second["request"]["url"]
+    first["response"]["headers"]["Link"] = f"<{next_url}>;rel=next{count}"
+    second["response"]["headers"].pop("Link", None)
+    if code:
+        trace = []
+        with pytest.raises(FederationError) as error:
+            interpret_transcript(case, trace=trace)
+        assert error.value.code == code
+        assert len(trace) == (1 if code == "invalid_package" else 2)
+    else:
+        result = interpret_transcript(case)
+        assert result["pages"] == 2
+        assert result["value"]["assetid"] == "item"
+        assert result["trace"][1]["url"] == next_url
+
+
+@pytest.mark.parametrize("text", ["null", ""])
+def test_http_raw_json_null_and_empty_documents_keep_exact_bytes(text):
+    endpoint = MAPPING["endpoint"]
+    result = interpret_transcript({
+        "endpoint": endpoint,
+        "exchanges": [{
+            "request": {"url": endpoint + "documents/main/assets/item/versions/v2"},
+            "response": {
+                "status": 200,
+                "headers": {"Content-Type": "application/json", "Content-Length": str(len(text))},
+                "text": text,
+            },
+        }],
+    })
+    assert result["value"] == text.encode("ascii")
+
+
 @pytest.mark.parametrize("name,data,reused", [
     ("document-revalidation", b'{"type":"string"}', True),
     ("document-redirect", b"\x00\xff", False),

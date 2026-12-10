@@ -127,7 +127,9 @@ def _next_link(header, request_url):
         count = re.search(r';\s*count\s*=\s*"?([^;"\s]+)"?', match[2])
         if count:
             _require(re.fullmatch(r"[0-9]{1,20}", count[1]) is not None, "Invalid page count")
-            counts.add(int(count[1]))
+            total = int(count[1])
+            _require(total < 2**64, "Page count exceeds unsigned 64-bit range")
+            counts.add(total)
     _require(len(next_urls) <= 1, "Multiple next links")
     _require(len(counts) <= 1, "Conflicting page counts", "inconsistent_snapshot")
     return (next_urls[0] if next_urls else None, next(iter(counts), None))

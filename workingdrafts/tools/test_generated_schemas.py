@@ -167,6 +167,34 @@ class TestGeneratedSchemas:
         assert "enum" not in properties["advisory"]
         assert "enum" not in properties["empty"]
 
+    def test_ordered_model_includes_preserve_local_precedence_and_relative_base(
+        self, tools_dir, tmp_path
+    ):
+        model = tmp_path / "model.json"
+        nested = tmp_path / "nested"
+        nested.mkdir()
+        for path, data in (
+            (model, {"attributes": {
+                "$includes": ["nested/first.json#/attributes", "last.json"],
+                "local": {"type": "boolean"},
+            }}),
+            (nested / "first.json", {"attributes": {
+                "$include": "shared.json", "local": {"type": "string"},
+                "ordered": {"type": "integer"},
+            }}),
+            (nested / "shared.json", {"relative": {"type": "string"}}),
+            (tmp_path / "last.json", {
+                "local": {"type": "integer"}, "ordered": {"type": "string"},
+                "other": {"type": "boolean"},
+            }),
+        ):
+            path.write_text(json.dumps(data), encoding="utf-8")
+        generated = self.generate_schema([model], "json-schema", tools_dir, tmp_path)
+        assert {
+            name: generated["properties"][name]["type"]
+            for name in ("local", "ordered", "relative", "other")
+        } == {"local": "boolean", "ordered": "integer", "relative": "string", "other": "boolean"}
+
     def test_registry_model_avro_schema_valid(self, tools_dir, tmp_path):
         model = tools_dir.parent / 'workingdrafts' / 'models' / 'registry' / 'model.json'
         data = self.generate_schema([model], 'avro-schema', tools_dir, tmp_path)

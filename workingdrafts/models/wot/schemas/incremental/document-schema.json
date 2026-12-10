@@ -84,6 +84,11 @@
             "type": "string",
             "description": "Server-set origin of the numeric Version ID."
           },
+          "compatibilityline": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "The optional, authorized compatibility line fixed at creation."
+          },
           "format": {
             "type": "string",
             "description": "The document format. All Versions of a Thing Description share one format"
@@ -155,11 +160,6 @@
               "url",
               "observedat"
             ]
-          },
-          "compatibilityline": {
-            "type": "string",
-            "format": "uri-reference",
-            "description": "The optional, authorized compatibility line fixed at creation."
           }
         },
         "oneOf": [
@@ -288,6 +288,11 @@
             "type": "string",
             "description": "Server-set origin of the numeric Version ID."
           },
+          "compatibilityline": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "The optional, authorized compatibility line fixed at creation."
+          },
           "format": {
             "type": "string",
             "description": "The document format. All Versions of a Thing Description share one format"
@@ -359,11 +364,6 @@
               "url",
               "observedat"
             ]
-          },
-          "compatibilityline": {
-            "type": "string",
-            "format": "uri-reference",
-            "description": "The optional, authorized compatibility line fixed at creation."
           },
           "versionsurl": {
             "type": "string",
@@ -499,6 +499,11 @@
             "type": "string",
             "description": "Server-set origin of the numeric Version ID."
           },
+          "compatibilityline": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "The optional, authorized compatibility line fixed at creation."
+          },
           "format": {
             "type": "string",
             "description": "The document format. All Versions of a Thing Model share one format"
@@ -534,11 +539,6 @@
           "maturity": {
             "type": "string",
             "description": "How established the document is, letting a Consumer prefer an official definition over an ad hoc one. Advisory provenance metadata that does not affect the semantic identity of the document"
-          },
-          "compatibilityline": {
-            "type": "string",
-            "format": "uri-reference",
-            "description": "The optional, authorized compatibility line fixed at creation."
           }
         },
         "oneOf": [
@@ -667,6 +667,11 @@
             "type": "string",
             "description": "Server-set origin of the numeric Version ID."
           },
+          "compatibilityline": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "The optional, authorized compatibility line fixed at creation."
+          },
           "format": {
             "type": "string",
             "description": "The document format. All Versions of a Thing Model share one format"
@@ -702,11 +707,6 @@
           "maturity": {
             "type": "string",
             "description": "How established the document is, letting a Consumer prefer an official definition over an ad hoc one. Advisory provenance metadata that does not affect the semantic identity of the document"
-          },
-          "compatibilityline": {
-            "type": "string",
-            "format": "uri-reference",
-            "description": "The optional, authorized compatibility line fixed at creation."
           },
           "versionsurl": {
             "type": "string",

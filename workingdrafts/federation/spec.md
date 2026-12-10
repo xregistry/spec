@@ -1250,6 +1250,8 @@ API view with the navigation contract below. When reassembling records
 into a larger document, a resolver MUST rebase document-local pointers
 under Core's [Doc Flag rules](../../core/spec.md#doc-flag). Concatenating
 records without rebasing does not preserve their targets.
+A document-local `self` can change with the response root. This does
+not change the entity's XID or its origin.
 
 The Registry domain's
 [view comparison](../models/registry/spec.md#33-document-view)

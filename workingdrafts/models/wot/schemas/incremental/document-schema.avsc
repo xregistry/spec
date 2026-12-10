@@ -286,6 +286,15 @@
                         "null",
                         "string"
                       ],
+                      "doc": "The optional, authorized compatibility line fixed at creation.",
+                      "name": "compatibilityline",
+                      "default": null
+                    },
+                    {
+                      "type": [
+                        "null",
+                        "string"
+                      ],
                       "doc": "The document format. All Versions of a Thing Description share one format",
                       "name": "format",
                       "default": null
@@ -397,15 +406,6 @@
                           "values": "io.xregistry.GenericRecord"
                         }
                       ],
-                      "default": null
-                    },
-                    {
-                      "type": [
-                        "null",
-                        "string"
-                      ],
-                      "doc": "The optional, authorized compatibility line fixed at creation.",
-                      "name": "compatibilityline",
                       "default": null
                     },
                     {
@@ -527,6 +527,11 @@
                               },
                               {
                                 "type": "string",
+                                "doc": "The optional, authorized compatibility line fixed at creation.",
+                                "name": "compatibilityline"
+                              },
+                              {
+                                "type": "string",
                                 "doc": "The document format. All Versions of a Thing Description share one format",
                                 "name": "format"
                               },
@@ -594,11 +599,6 @@
                                   "default": {},
                                   "values": "io.xregistry.GenericRecord"
                                 }
-                              },
-                              {
-                                "type": "string",
-                                "doc": "The optional, authorized compatibility line fixed at creation.",
-                                "name": "compatibilityline"
                               }
                             ]
                           }
@@ -864,6 +864,15 @@
                         "null",
                         "string"
                       ],
+                      "doc": "The optional, authorized compatibility line fixed at creation.",
+                      "name": "compatibilityline",
+                      "default": null
+                    },
+                    {
+                      "type": [
+                        "null",
+                        "string"
+                      ],
                       "doc": "The document format. All Versions of a Thing Model share one format",
                       "name": "format",
                       "default": null
@@ -948,15 +957,6 @@
                           "values": "io.xregistry.GenericRecord"
                         }
                       ],
-                      "default": null
-                    },
-                    {
-                      "type": [
-                        "null",
-                        "string"
-                      ],
-                      "doc": "The optional, authorized compatibility line fixed at creation.",
-                      "name": "compatibilityline",
                       "default": null
                     },
                     {
@@ -1078,6 +1078,11 @@
                               },
                               {
                                 "type": "string",
+                                "doc": "The optional, authorized compatibility line fixed at creation.",
+                                "name": "compatibilityline"
+                              },
+                              {
+                                "type": "string",
                                 "doc": "The document format. All Versions of a Thing Model share one format",
                                 "name": "format"
                               },
@@ -1130,11 +1135,6 @@
                                   "default": {},
                                   "values": "io.xregistry.GenericRecord"
                                 }
-                              },
-                              {
-                                "type": "string",
-                                "doc": "The optional, authorized compatibility line fixed at creation.",
-                                "name": "compatibilityline"
                               }
                             ]
                           }

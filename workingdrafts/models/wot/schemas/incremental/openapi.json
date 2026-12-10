@@ -1826,6 +1826,9 @@
               "xRegistry-versionorigin": {
                 "$ref": "#/components/headers/xRegistry-versionorigin"
               },
+              "xRegistry-compatibilityline": {
+                "$ref": "#/components/headers/xRegistry-compatibilityline"
+              },
               "xRegistry-wotid": {
                 "$ref": "#/components/headers/xRegistry-wotid"
               },
@@ -1849,9 +1852,6 @@
               },
               "xRegistry-maturity": {
                 "$ref": "#/components/headers/xRegistry-maturity"
-              },
-              "xRegistry-compatibilityline": {
-                "$ref": "#/components/headers/xRegistry-compatibilityline"
               },
               "xRegistry-thingdescriptionurl": {
                 "$ref": "#/components/headers/xRegistry-thingdescriptionurl"
@@ -1963,6 +1963,9 @@
             "$ref": "#/components/parameters/xRegistry-modifiedat"
           },
           {
+            "$ref": "#/components/parameters/xRegistry-compatibilityline"
+          },
+          {
             "$ref": "#/components/parameters/xRegistry-wotid"
           },
           {
@@ -1979,9 +1982,6 @@
           },
           {
             "$ref": "#/components/parameters/xRegistry-maturity"
-          },
-          {
-            "$ref": "#/components/parameters/xRegistry-compatibilityline"
           },
           {
             "$ref": "#/components/parameters/xRegistry-thingdescriptionurl"
@@ -2074,6 +2074,9 @@
               "xRegistry-versionorigin": {
                 "$ref": "#/components/headers/xRegistry-versionorigin"
               },
+              "xRegistry-compatibilityline": {
+                "$ref": "#/components/headers/xRegistry-compatibilityline"
+              },
               "xRegistry-wotid": {
                 "$ref": "#/components/headers/xRegistry-wotid"
               },
@@ -2097,9 +2100,6 @@
               },
               "xRegistry-maturity": {
                 "$ref": "#/components/headers/xRegistry-maturity"
-              },
-              "xRegistry-compatibilityline": {
-                "$ref": "#/components/headers/xRegistry-compatibilityline"
               },
               "xRegistry-thingdescriptionurl": {
                 "$ref": "#/components/headers/xRegistry-thingdescriptionurl"
@@ -2201,6 +2201,9 @@
             "$ref": "#/components/parameters/xRegistry-modifiedat"
           },
           {
+            "$ref": "#/components/parameters/xRegistry-compatibilityline"
+          },
+          {
             "$ref": "#/components/parameters/xRegistry-wotid"
           },
           {
@@ -2217,9 +2220,6 @@
           },
           {
             "$ref": "#/components/parameters/xRegistry-maturity"
-          },
-          {
-            "$ref": "#/components/parameters/xRegistry-compatibilityline"
           },
           {
             "$ref": "#/components/parameters/xRegistry-thingdescriptionurl"
@@ -2318,6 +2318,9 @@
               "xRegistry-versionorigin": {
                 "$ref": "#/components/headers/xRegistry-versionorigin"
               },
+              "xRegistry-compatibilityline": {
+                "$ref": "#/components/headers/xRegistry-compatibilityline"
+              },
               "xRegistry-wotid": {
                 "$ref": "#/components/headers/xRegistry-wotid"
               },
@@ -2341,9 +2344,6 @@
               },
               "xRegistry-maturity": {
                 "$ref": "#/components/headers/xRegistry-maturity"
-              },
-              "xRegistry-compatibilityline": {
-                "$ref": "#/components/headers/xRegistry-compatibilityline"
               },
               "xRegistry-thingdescriptionurl": {
                 "$ref": "#/components/headers/xRegistry-thingdescriptionurl"
@@ -2569,6 +2569,9 @@
               "xRegistry-versionorigin": {
                 "$ref": "#/components/headers/xRegistry-versionorigin"
               },
+              "xRegistry-compatibilityline": {
+                "$ref": "#/components/headers/xRegistry-compatibilityline"
+              },
               "xRegistry-wotid": {
                 "$ref": "#/components/headers/xRegistry-wotid"
               },
@@ -2586,9 +2589,6 @@
               },
               "xRegistry-maturity": {
                 "$ref": "#/components/headers/xRegistry-maturity"
-              },
-              "xRegistry-compatibilityline": {
-                "$ref": "#/components/headers/xRegistry-compatibilityline"
               },
               "xRegistry-thingmodelurl": {
                 "$ref": "#/components/headers/xRegistry-thingmodelurl"
@@ -2700,6 +2700,9 @@
             "$ref": "#/components/parameters/xRegistry-modifiedat"
           },
           {
+            "$ref": "#/components/parameters/xRegistry-compatibilityline"
+          },
+          {
             "$ref": "#/components/parameters/xRegistry-wotid"
           },
           {
@@ -2716,9 +2719,6 @@
           },
           {
             "$ref": "#/components/parameters/xRegistry-maturity"
-          },
-          {
-            "$ref": "#/components/parameters/xRegistry-compatibilityline"
           },
           {
             "$ref": "#/components/parameters/xRegistry-thingmodelurl"
@@ -2811,6 +2811,9 @@
               "xRegistry-versionorigin": {
                 "$ref": "#/components/headers/xRegistry-versionorigin"
               },
+              "xRegistry-compatibilityline": {
+                "$ref": "#/components/headers/xRegistry-compatibilityline"
+              },
               "xRegistry-wotid": {
                 "$ref": "#/components/headers/xRegistry-wotid"
               },
@@ -2828,9 +2831,6 @@
               },
               "xRegistry-maturity": {
                 "$ref": "#/components/headers/xRegistry-maturity"
-              },
-              "xRegistry-compatibilityline": {
-                "$ref": "#/components/headers/xRegistry-compatibilityline"
               },
               "xRegistry-thingmodelurl": {
                 "$ref": "#/components/headers/xRegistry-thingmodelurl"
@@ -2932,6 +2932,9 @@
             "$ref": "#/components/parameters/xRegistry-modifiedat"
           },
           {
+            "$ref": "#/components/parameters/xRegistry-compatibilityline"
+          },
+          {
             "$ref": "#/components/parameters/xRegistry-wotid"
           },
           {
@@ -2948,9 +2951,6 @@
           },
           {
             "$ref": "#/components/parameters/xRegistry-maturity"
-          },
-          {
-            "$ref": "#/components/parameters/xRegistry-compatibilityline"
           },
           {
             "$ref": "#/components/parameters/xRegistry-thingmodelurl"
@@ -3049,6 +3049,9 @@
               "xRegistry-versionorigin": {
                 "$ref": "#/components/headers/xRegistry-versionorigin"
               },
+              "xRegistry-compatibilityline": {
+                "$ref": "#/components/headers/xRegistry-compatibilityline"
+              },
               "xRegistry-wotid": {
                 "$ref": "#/components/headers/xRegistry-wotid"
               },
@@ -3066,9 +3069,6 @@
               },
               "xRegistry-maturity": {
                 "$ref": "#/components/headers/xRegistry-maturity"
-              },
-              "xRegistry-compatibilityline": {
-                "$ref": "#/components/headers/xRegistry-compatibilityline"
               },
               "xRegistry-thingmodelurl": {
                 "$ref": "#/components/headers/xRegistry-thingmodelurl"
@@ -3557,6 +3557,9 @@
               "xRegistry-versionorigin": {
                 "$ref": "#/components/headers/xRegistry-versionorigin"
               },
+              "xRegistry-compatibilityline": {
+                "$ref": "#/components/headers/xRegistry-compatibilityline"
+              },
               "xRegistry-wotid": {
                 "$ref": "#/components/headers/xRegistry-wotid"
               },
@@ -3580,9 +3583,6 @@
               },
               "xRegistry-maturity": {
                 "$ref": "#/components/headers/xRegistry-maturity"
-              },
-              "xRegistry-compatibilityline": {
-                "$ref": "#/components/headers/xRegistry-compatibilityline"
               },
               "xRegistry-thingdescriptionurl": {
                 "$ref": "#/components/headers/xRegistry-thingdescriptionurl"
@@ -3766,6 +3766,9 @@
               "xRegistry-versionorigin": {
                 "$ref": "#/components/headers/xRegistry-versionorigin"
               },
+              "xRegistry-compatibilityline": {
+                "$ref": "#/components/headers/xRegistry-compatibilityline"
+              },
               "xRegistry-wotid": {
                 "$ref": "#/components/headers/xRegistry-wotid"
               },
@@ -3783,9 +3786,6 @@
               },
               "xRegistry-maturity": {
                 "$ref": "#/components/headers/xRegistry-maturity"
-              },
-              "xRegistry-compatibilityline": {
-                "$ref": "#/components/headers/xRegistry-compatibilityline"
               },
               "xRegistry-thingmodelurl": {
                 "$ref": "#/components/headers/xRegistry-thingmodelurl"
@@ -4029,6 +4029,15 @@
           "type": "string"
         }
       },
+      "xRegistry-compatibilityline": {
+        "name": "xRegistry-compatibilityline",
+        "in": "header",
+        "required": false,
+        "description": "The compatibilityline attribute.",
+        "schema": {
+          "type": "string"
+        }
+      },
       "xRegistry-wotid": {
         "name": "xRegistry-wotid",
         "in": "header",
@@ -4079,15 +4088,6 @@
         "in": "header",
         "required": false,
         "description": "The maturity attribute.",
-        "schema": {
-          "type": "string"
-        }
-      },
-      "xRegistry-compatibilityline": {
-        "name": "xRegistry-compatibilityline",
-        "in": "header",
-        "required": false,
-        "description": "The compatibilityline attribute.",
         "schema": {
           "type": "string"
         }
@@ -4572,6 +4572,11 @@
             "type": "string",
             "description": "Server-set origin of the numeric Version ID."
           },
+          "compatibilityline": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "The optional, authorized compatibility line fixed at creation."
+          },
           "format": {
             "type": "string",
             "description": "The document format. All Versions of a Thing Description share one format"
@@ -4643,11 +4648,6 @@
               "url",
               "observedat"
             ]
-          },
-          "compatibilityline": {
-            "type": "string",
-            "format": "uri-reference",
-            "description": "The optional, authorized compatibility line fixed at creation."
           }
         },
         "oneOf": [
@@ -4776,6 +4776,11 @@
             "type": "string",
             "description": "Server-set origin of the numeric Version ID."
           },
+          "compatibilityline": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "The optional, authorized compatibility line fixed at creation."
+          },
           "format": {
             "type": "string",
             "description": "The document format. All Versions of a Thing Description share one format"
@@ -4847,11 +4852,6 @@
               "url",
               "observedat"
             ]
-          },
-          "compatibilityline": {
-            "type": "string",
-            "format": "uri-reference",
-            "description": "The optional, authorized compatibility line fixed at creation."
           },
           "versionsurl": {
             "type": "string",
@@ -4985,6 +4985,11 @@
             "type": "string",
             "description": "Server-set origin of the numeric Version ID."
           },
+          "compatibilityline": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "The optional, authorized compatibility line fixed at creation."
+          },
           "format": {
             "type": "string",
             "description": "The document format. All Versions of a Thing Model share one format"
@@ -5020,11 +5025,6 @@
           "maturity": {
             "type": "string",
             "description": "How established the document is, letting a Consumer prefer an official definition over an ad hoc one. Advisory provenance metadata that does not affect the semantic identity of the document"
-          },
-          "compatibilityline": {
-            "type": "string",
-            "format": "uri-reference",
-            "description": "The optional, authorized compatibility line fixed at creation."
           }
         },
         "oneOf": [
@@ -5153,6 +5153,11 @@
             "type": "string",
             "description": "Server-set origin of the numeric Version ID."
           },
+          "compatibilityline": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "The optional, authorized compatibility line fixed at creation."
+          },
           "format": {
             "type": "string",
             "description": "The document format. All Versions of a Thing Model share one format"
@@ -5188,11 +5193,6 @@
           "maturity": {
             "type": "string",
             "description": "How established the document is, letting a Consumer prefer an official definition over an ad hoc one. Advisory provenance metadata that does not affect the semantic identity of the document"
-          },
-          "compatibilityline": {
-            "type": "string",
-            "format": "uri-reference",
-            "description": "The optional, authorized compatibility line fixed at creation."
           },
           "versionsurl": {
             "type": "string",
@@ -5387,6 +5387,12 @@
           "type": "string"
         }
       },
+      "xRegistry-compatibilityline": {
+        "description": "The compatibilityline attribute.",
+        "schema": {
+          "type": "string"
+        }
+      },
       "xRegistry-wotid": {
         "description": "The wotid attribute.",
         "schema": {
@@ -5431,12 +5437,6 @@
       },
       "xRegistry-maturity": {
         "description": "The maturity attribute.",
-        "schema": {
-          "type": "string"
-        }
-      },
-      "xRegistry-compatibilityline": {
-        "description": "The compatibilityline attribute.",
         "schema": {
           "type": "string"
         }

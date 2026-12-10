@@ -1109,7 +1109,9 @@ Consumers requesting such a profile MUST reject absent or unsupported closure
 data. Exact selection and compatibility validation are separate operations.
 A snapshot fixes what to evaluate. It does not waive a domain constraint,
 such as an authored minimum compatible revision, or the caller's acceptance
-policy.
+policy. A Resource's Core
+[`compatibility`](../../core/spec.md#compatibility-attribute) value is a
+claim, not evidence that the domain checks succeeded.
 
 One document revision MAY appear in several snapshots and channels. A channel
 name such as `stable` or `preview` does not establish a compatibility class.

@@ -66,27 +66,22 @@ The first event's `source` is absolute and the second event's `source` is
 relative. The profile does not prescribe a URI scheme. Their `subject` values
 label the Thing for filtering, not document selection. Each event's
 `describedby` URL selects the exact Version of `lamp-42-temperature` or
-`lamp-42`, respectively. The Descriptor examples omit other Core metadata:
+`lamp-42`, respectively. The Descriptor responses below show only the
+WoT properties, not the hosting Registry's metadata:
 
 ```json
 [
   {
-    "descriptorid": "lamp-42-temperature",
-    "versionid": "1",
-    "entries": {
+    "thingdescription": {
       "lamp42": {
-        "class": "thingdescription",
         "url": "https://registry.example/thingdescriptiongroups/Fabrikam.FactoryFloor.01/thingdescriptions/urn.fabrikam.lamp.42/versions/1.0.0",
         "affordanceselector": "/events/overheated"
       }
     }
   },
   {
-    "descriptorid": "lamp-42",
-    "versionid": "1",
-    "entries": {
+    "thingdescription": {
       "lamp42": {
-        "class": "thingdescription",
         "url": "https://registry.example/thingdescriptiongroups/Fabrikam.FactoryFloor.01/thingdescriptions/urn.fabrikam.lamp.42/versions/1.0.0"
       }
     }
@@ -94,9 +89,11 @@ label the Thing for filtering, not document selection. Each event's
 ]
 ```
 
-Each entry's `url` identifies the lamp TD Version's document. The first
-Descriptor's plain JSON Pointer selects `/events/overheated`; the second
-omits the selector for the whole Thing. The sample TD declares that event
+No name is configured in the event stream rules, so each Descriptor's
+`thingdescription` map supplies one entry. Both entries' `url` values
+identify the same exact lamp TD Version's document. The first entry's
+plain JSON Pointer selects `/events/overheated`; the second omits the
+selector for the whole Thing. The sample TD declares that event
 affordance directly.
 
 Both events use `com.fabrikam.lamp.overheated.v1` as their `type`. Their payload contract

@@ -1166,12 +1166,14 @@ recipient can put straight into a URL.
 #### 5.3.1. CloudEvents WoT Source Resolution
 
 CloudEvents for a TD in this Registry MUST follow the proposed
-[CloudEvents WoT profile][CE WoT profile]
-([CloudEvents PR 1406](https://github.com/cloudevents/spec/pull/1406)). The
-profile requires `describedby` and selects the TD through a Descriptor entry
-of class `thingdescription`. The publication profile selects that entry by
-name or, without a name, by the unique entry of that class. `source` and
-`subject` retain their CloudEvents Core meanings; neither a `wotid` nor a
+[CloudEvents WoT profile][CE WoT profile]. The profile requires
+`describedby` to identify a Descriptor document under the
+[Descriptor Reference extension][CE Descriptor reference]. The event
+stream rules can select a name in the Descriptor's `thingdescription`
+map. If they do not, the map MUST contain exactly one entry. Names match
+exactly. The selected entry MUST supply an absolute, fragment-free
+HTTP(S) `url` for the resolved TD document. `source` and `subject`
+retain their CloudEvents Core meanings; neither a `wotid` nor a
 `wotversion` source query selects the TD or provides a fallback.
 
 For a TD in this Registry, the Descriptor Publisher SHOULD use the document
@@ -1201,10 +1203,11 @@ unchanged. The Descriptor Publisher MUST publish a new Descriptor Version
 that points to the exact new resolved TD Version. Bytes at previously
 published Version URLs remain unchanged.
 
-The entry's OPTIONAL `affordanceselector` is a plain JSON Pointer selecting a
-property, action or event in the referenced Version's resolved Document bytes,
-not Registry metadata or an unresolved source document. Omission selects the
-whole Thing. A Consumer MUST report a missing, invalid, ambiguous or unavailable
+The entry's OPTIONAL `affordanceselector` is a plain JSON Pointer of the
+form `/properties/<name>`, `/actions/<name>`, or `/events/<name>`. It
+selects an existing affordance in the resolved TD, not in Registry
+metadata or the authored source. Omission selects the whole Thing. A
+Consumer MUST report a missing, invalid, ambiguous or unavailable
 Descriptor, TD or selector rather than substitute another description.
 
 A Consumer MAY retrieve the published resolved TD or reconstruct the same
@@ -1683,34 +1686,29 @@ schemas part of baseline WoT closure.
 
 The Publisher and Consumer MUST apply the same immutable profile. The
 profile MUST identify the supported schema format and the authorized
-source Registry contexts, and specify when to use each selection below.
-The caller identifies the exact captured Version that supplies the
-reference. One reference source does not serve as a fallback for another.
+source Registry contexts. It identifies a Form for the operation in one
+exact captured TD Version and names the schema URI member by its expanded
+IRI. For example, a binding profile can recognize a message schema URI in
+a Form for subscribing to one event. The profile MUST define how to select
+exactly one Form in the original TD, whether the member is REQUIRED, and
+how to determine its reference base.
 
-- **Descriptor entry.** When a CloudEvent does not supply `dataschema`,
-  the Publisher and Consumer select the `schema` entry from the selected
-  Descriptor Version's captured metadata using the
-  [CloudEvents WoT profile][CE WoT schema selection]. They use that
-  entry's `url`. The Descriptor is metadata in the checked Registry
-  JSON; it does not acquire a Version document. An event with `dataschema`
-  uses that attribute as the sole schema input under the CloudEvents WoT
-  profile. Capturing an event's `dataschema` is outside this option.
-- **TD Form member.** The profile identifies a Form for the operation in
-  one exact captured TD Version and names the schema URI member by its
-  expanded IRI. For example, a binding profile can recognize a message
-  schema URI in a Form for subscribing to one event. The profile MUST
-  define how to select exactly one Form in the original TD, whether the
-  member is REQUIRED, and how to determine its reference base. The
-  Publisher and Consumer read the member from the verified TD bytes
-  using captured or supported immutable contexts. The member's value
-  MUST be a single URI-reference string. For a relative reference, they
-  use the original TD base under [WoT-TD 1.1][WoT-TD-1.1]: the TD's
-  `base`, or the TD document association's `base` if the TD omits it.
-  If the profile defines a Form-specific base derived from captured
-  data, they use that base instead. They resolve the URI-reference
-  under [RFC 3986][RFC3986]. A Form's `href` is not the reference base
-  unless the profile says to use it. The Publisher and Consumer MUST NOT
-  use the snapshot's retrieval URL as the reference base.
+The Publisher and Consumer read the member from the verified TD bytes
+using captured or supported immutable contexts. Its value MUST be a
+single URI-reference string. For a relative reference, they use the
+original TD base under [WoT-TD 1.1][WoT-TD-1.1]: the TD's `base`, or the
+TD document association's `base` if the TD omits it. If the profile
+defines a Form-specific base derived from captured data, they use that
+base instead. They resolve the URI-reference under [RFC 3986][RFC3986].
+A Form's `href` is not the reference base unless the profile says to use
+it. The Publisher and Consumer MUST NOT use the snapshot's retrieval URL
+as the reference base.
+
+The [CloudEvents WoT profile][CE WoT schema selection] requires the
+schema used for validation to describe the actual event payload,
+including its encoding and envelope. A TD or selected affordance alone
+does not identify that schema. This capture option does not interpret
+Descriptor properties or capture an event's `dataschema` reference.
 
 The resulting URL MUST be fragment-free and identify the exact HTTP
 document URL of a non-alias [Schema Resource Version][xRegistry Schema].
@@ -2023,8 +2021,9 @@ The document-preservation and selection rules introduce the following risks:
 [SemVer]: https://semver.org/spec/v2.0.0.html
 [Schema.org manufacturer]: https://schema.org/manufacturer
 [Schema.org model]: https://schema.org/model
-[CE WoT profile]: https://github.com/cloudevents/spec/blob/278dcbde5f51b65e62863c5d0d144c7f366fec74/cloudevents/extensions/wot.md
-[CE WoT schema selection]: https://github.com/cloudevents/spec/blob/278dcbde5f51b65e62863c5d0d144c7f366fec74/cloudevents/extensions/wot.md#dataschema-and-datacontenttype
+[CE Descriptor reference]: https://github.com/cloudevents/spec/blob/b386698b3a65f10ddc3b5c065620750bde578d50/cloudevents/extensions/descriptor.md#describedby
+[CE WoT profile]: https://github.com/cloudevents/spec/blob/2bc1e1364075e4342bf44d56b498b1109993e97c/cloudevents/extensions/wot.md
+[CE WoT schema selection]: https://github.com/cloudevents/spec/blob/2bc1e1364075e4342bf44d56b498b1109993e97c/cloudevents/extensions/wot.md#dataschema-and-datacontenttype
 [WoT-Discovery]: https://www.w3.org/TR/wot-discovery/
 [WoT-Security]: https://www.w3.org/TR/wot-security/
 [RFC3986]: https://www.rfc-editor.org/rfc/rfc3986

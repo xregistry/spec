@@ -10,5 +10,5 @@ pytest
 pyyaml
 avro
 jsonschema
-rfc3986-validator
 openapi-spec-validator>=0.7.1
+rfc3986-validator
