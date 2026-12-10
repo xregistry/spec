@@ -66,7 +66,7 @@
           "documenturl": {
             "type": "string",
             "format": "uri-reference",
-            "description": "URI of the schema document. For an external document, this is the value of schemaurl."
+            "description": "URI of the schema document, as served by this registry or the linked schemaurl"
           },
           "format": {
             "type": "string"
@@ -192,7 +192,7 @@
           "documenturl": {
             "type": "string",
             "format": "uri-reference",
-            "description": "URI of the schema document. For an external document, this is the value of schemaurl."
+            "description": "URI of the schema document, as served by this registry or the linked schemaurl"
           },
           "format": {
             "type": "string"

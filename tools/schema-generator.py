@@ -758,8 +758,7 @@ def generate_json_schema(model_definition, for_openapi=False, schema_id='') -> d
                 props["documenturl"] = {
                     "type": "string",
                     "format": "uri-reference",
-                    "description": f"URI of the {resource_name} document. For an external document, "
-                                   f"this is the value of {resource_name}url."
+                    "description": f"URI of the {resource_name} document, as served by this registry or the linked {resource_name}url"
                 }
                 resource_schema = {
                     "type": "object",
@@ -1094,8 +1093,7 @@ def generate_json_structure(model_definition, schema_id='', schema_name='') -> d
                 resource_schema["properties"].update({
                     "documenturl": {
                         "type": "uri",
-                        "description": f"URI of the {resource_singular} document. For an external document, "
-                                       f"this is the value of {resource_singular}url."
+                        "description": f"URI of the {resource_singular} document, as served by this registry or the linked {resource_singular}url"
                     },
                     resource_singular: {
                         "type": "any",
@@ -1107,7 +1105,7 @@ def generate_json_structure(model_definition, schema_id='', schema_name='') -> d
                     },
                     resource_singular + "url": {
                         "type": "uri",
-                        "description": f"URI of the external {resource_singular} document"
+                        "description": f"URI of the {resource_singular} document"
                     }
                 })
             version_type_name = resource_type_name + "Version"

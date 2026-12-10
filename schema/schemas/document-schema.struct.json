@@ -212,7 +212,7 @@
           },
           "documenturl": {
             "type": "uri",
-            "description": "URI of the schema document. For an external document, this is the value of schemaurl."
+            "description": "URI of the schema document, as served by this registry or the linked schemaurl"
           },
           "schema": {
             "type": "any",
@@ -224,7 +224,7 @@
           },
           "schemaurl": {
             "type": "uri",
-            "description": "URI of the external schema document"
+            "description": "URI of the schema document"
           },
           "versionsurl": {
             "type": "uri"
