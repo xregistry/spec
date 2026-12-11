@@ -1115,6 +1115,32 @@ class TestSchemaGenerator:
         entry['level'] = 0
         assert not validator.is_valid(value)
 
+    @pytest.mark.parametrize('dialect', ['json-schema', 'openapi'])
+    def test_group_constraint_rejects_equivalent_keys_without_static_overlays(
+        self, tools_dir, tmp_path, dialect
+    ):
+        model_path = tmp_path / 'model.json'
+        model_path.write_text(json.dumps({'groups': {'catalogs': {
+            'singular': 'catalog',
+            'attributes': {'color': {'type': 'string'}},
+            'constraints': {
+                "entries.settings['color']": {'equals': 'color'},
+                'entries.settings["color"]': {'equals': 'color'},
+            },
+            'resources': {'entries': {
+                'singular': 'entry',
+                'attributes': {'settings': {'type': 'object', 'attributes': {
+                    'color': {'type': 'string'},
+                }}},
+            }},
+        }}}), encoding='utf-8')
+        result = subprocess.run(
+            ['python', 'schema-generator.py', '--type', dialect, str(model_path)],
+            cwd=tools_dir, capture_output=True, text=True, timeout=30,
+        )
+        assert result.returncode != 0
+        assert 'duplicates' in result.stderr
+
     @pytest.fixture
     def group_overlays_model(self, tmp_path):
         required = {'type': 'uinteger', 'required': True, 'enum': [1, 2]}
