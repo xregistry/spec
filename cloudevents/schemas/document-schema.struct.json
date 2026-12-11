@@ -68,6 +68,7 @@
             "description": "The application property type",
             "enum": [
               "string",
+              "stringtemplate",
               "uritemplate",
               "integer",
               "decimal",
@@ -97,6 +98,7 @@
             "description": "The message annotation type",
             "enum": [
               "string",
+              "stringtemplate",
               "uritemplate",
               "integer",
               "decimal",
@@ -126,6 +128,7 @@
             "description": "The annotation type",
             "enum": [
               "string",
+              "stringtemplate",
               "uritemplate",
               "integer",
               "decimal",
@@ -155,6 +158,7 @@
             "description": "AMQP footer type",
             "enum": [
               "string",
+              "stringtemplate",
               "uritemplate",
               "integer",
               "decimal",
@@ -206,6 +210,7 @@
             "description": "The application property type",
             "enum": [
               "string",
+              "stringtemplate",
               "uritemplate",
               "integer",
               "decimal",
@@ -235,6 +240,7 @@
             "description": "The message annotation type",
             "enum": [
               "string",
+              "stringtemplate",
               "uritemplate",
               "integer",
               "decimal",
@@ -264,6 +270,7 @@
             "description": "The annotation type",
             "enum": [
               "string",
+              "stringtemplate",
               "uritemplate",
               "integer",
               "decimal",
@@ -293,6 +300,7 @@
             "description": "AMQP footer type",
             "enum": [
               "string",
+              "stringtemplate",
               "uritemplate",
               "integer",
               "decimal",
@@ -434,7 +442,7 @@
                   "type": {
                     "type": "string",
                     "enum": [
-                      "uritemplate",
+                      "stringtemplate",
                       "string"
                     ]
                   },
@@ -517,6 +525,7 @@
                     "enum": [
                       "uritemplate",
                       "uri",
+                      "stringtemplate",
                       "string"
                     ]
                   },
@@ -642,7 +651,7 @@
                           "uuid",
                           "binary",
                           "string",
-                          "uritemplate"
+                          "stringtemplate"
                         ]
                       },
                       "value": {
@@ -672,7 +681,7 @@
                         "enum": [
                           "binary",
                           "string",
-                          "uritemplate"
+                          "stringtemplate"
                         ]
                       },
                       "value": {
@@ -701,7 +710,7 @@
                         "description": "AMQP properties.to value type",
                         "enum": [
                           "string",
-                          "uritemplate"
+                          "stringtemplate"
                         ]
                       },
                       "value": {
@@ -727,7 +736,7 @@
                         "description": "AMQP properties.subject value type",
                         "enum": [
                           "string",
-                          "uritemplate"
+                          "stringtemplate"
                         ]
                       },
                       "value": {
@@ -753,7 +762,7 @@
                         "description": "AMQP properties.reply-to value type",
                         "enum": [
                           "string",
-                          "uritemplate"
+                          "stringtemplate"
                         ]
                       },
                       "value": {
@@ -782,7 +791,7 @@
                         "description": "AMQP correlation-id value type",
                         "enum": [
                           "string",
-                          "uritemplate",
+                          "stringtemplate",
                           "binary"
                         ]
                       },
@@ -812,7 +821,7 @@
                         "description": "AMQP properties.content-type value type",
                         "enum": [
                           "string",
-                          "uritemplate"
+                          "stringtemplate"
                         ]
                       },
                       "value": {
@@ -925,7 +934,7 @@
                         "description": "AMQP properties.group-id value type",
                         "enum": [
                           "string",
-                          "uritemplate"
+                          "stringtemplate"
                         ]
                       },
                       "value": {
@@ -982,7 +991,7 @@
                         "description": "AMQP properties.reply-to-group-id value type",
                         "enum": [
                           "string",
-                          "uritemplate"
+                          "stringtemplate"
                         ]
                       },
                       "value": {
@@ -1208,7 +1217,7 @@
                   "type": {
                     "type": "string",
                     "enum": [
-                      "uritemplate",
+                      "stringtemplate",
                       "string"
                     ]
                   },
@@ -1291,6 +1300,7 @@
                     "enum": [
                       "uritemplate",
                       "uri",
+                      "stringtemplate",
                       "string"
                     ]
                   },
@@ -1416,7 +1426,7 @@
                           "uuid",
                           "binary",
                           "string",
-                          "uritemplate"
+                          "stringtemplate"
                         ]
                       },
                       "value": {
@@ -1446,7 +1456,7 @@
                         "enum": [
                           "binary",
                           "string",
-                          "uritemplate"
+                          "stringtemplate"
                         ]
                       },
                       "value": {
@@ -1475,7 +1485,7 @@
                         "description": "AMQP properties.to value type",
                         "enum": [
                           "string",
-                          "uritemplate"
+                          "stringtemplate"
                         ]
                       },
                       "value": {
@@ -1501,7 +1511,7 @@
                         "description": "AMQP properties.subject value type",
                         "enum": [
                           "string",
-                          "uritemplate"
+                          "stringtemplate"
                         ]
                       },
                       "value": {
@@ -1527,7 +1537,7 @@
                         "description": "AMQP properties.reply-to value type",
                         "enum": [
                           "string",
-                          "uritemplate"
+                          "stringtemplate"
                         ]
                       },
                       "value": {
@@ -1556,7 +1566,7 @@
                         "description": "AMQP correlation-id value type",
                         "enum": [
                           "string",
-                          "uritemplate",
+                          "stringtemplate",
                           "binary"
                         ]
                       },
@@ -1586,7 +1596,7 @@
                         "description": "AMQP properties.content-type value type",
                         "enum": [
                           "string",
-                          "uritemplate"
+                          "stringtemplate"
                         ]
                       },
                       "value": {
@@ -1699,7 +1709,7 @@
                         "description": "AMQP properties.group-id value type",
                         "enum": [
                           "string",
-                          "uritemplate"
+                          "stringtemplate"
                         ]
                       },
                       "value": {
@@ -1756,7 +1766,7 @@
                         "description": "AMQP properties.reply-to-group-id value type",
                         "enum": [
                           "string",
-                          "uritemplate"
+                          "stringtemplate"
                         ]
                       },
                       "value": {

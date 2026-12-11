@@ -7,6 +7,7 @@
 <!-- words: myarray myobject txid -->
 <!-- words: href schemaregistry missingschema webpage -->
 <!-- words: bnvsba documenturl -->
+<!-- words: stringtemplate -->
 
 ## Abstract
 
@@ -162,6 +163,7 @@ information about each data type):
 - `<MAP>`
 - `<OBJECT>`
 - `<STRING>`
+- `<STRINGTEMPLATE>`
 - `<TIMESTAMP>`
 - `<UINTEGER>`
 - `<URI>`
@@ -888,6 +890,13 @@ be one of the following data types:
 - `object` - a nested entity made up of a set of attributes of these data
   types.
 - `string` - sequence of Unicode characters.
+- `stringtemplate` - a Unicode string that MAY contain Level 1 template
+  expressions as defined in
+  [RFC 6570](https://www.rfc-editor.org/rfc/rfc6570#section-1.2). Expansion
+  follows the RFC's simple string expansion rules, except that neither
+  literal text nor substituted values are percent-encoded. The result is
+  text and need not be a URI. For example, `text/plain; charset={encoding}`
+  can expand to a media type.
 - `timestamp` - an [RFC3339](https://tools.ietf.org/html/rfc3339) timestamp.
   Use of a `time-zone` notation is RECOMMENDED. All timestamps returned by
   a server MUST be normalized to UTC to allow for easy (and consistent)
@@ -898,8 +907,9 @@ be one of the following data types:
   4.3](https://tools.ietf.org/html/rfc3986#section-4.3).
 - `urirelative` - relative URI as defined in [RFC 3986 Section
   4.2](https://tools.ietf.org/html/rfc3986#section-4.2).
-- `uritemplate` - URI Template as defined in
-  [RFC 6570 Section 3.2.1](https://tools.ietf.org/html/rfc6570#section-3.2.1).
+- `uritemplate` - a URI Template as defined in
+  [RFC 6570](https://www.rfc-editor.org/rfc/rfc6570#section-2). For example,
+  `/devices/{id}` expands to a relative URI reference.
 - `url` - an absolute URL (`urlabsolute`) or relative URL (`urlrelative`).
 - `urlabsolute` - an absolute URI as defined in [RFC 3986 Section
   4.3](https://datatracker.ietf.org/doc/html/rfc3986#section-4.3) with the
@@ -939,6 +949,7 @@ The "scalar" data types are:
   - `decimal`
   - `integer`
   - `string`,
+  - `stringtemplate`
   - `timestamp`
   - `uinteger`
   - `uri`

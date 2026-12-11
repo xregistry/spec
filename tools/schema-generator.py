@@ -52,6 +52,7 @@ avro_generic_record = {
 
 avro_type_mapping = {
     "string": {"type": "string"},
+    "stringtemplate": {"type": "string"},
     "object": {"type": "record"},
     "map": {"type": { "type": "map"}},
     "uri": {"type": "string"},
@@ -71,6 +72,7 @@ avro_type_mapping = {
 
 json_type_mapping = {
     "string": {"type": "string"},
+    "stringtemplate": {"type": "string"},
     "object": {"type": "object"},
     "map": {"type": "object"},
     "uri": {"type": "string", "format": "uri-reference"},
@@ -91,6 +93,7 @@ json_type_mapping = {
 
 json_structure_type_mapping = {
     "string": "string",
+    "stringtemplate": "string",
     "uri": "uri",
     "url": "uri",
     "xid": "uri",
@@ -170,7 +173,7 @@ def nested_entity_schema(value):
 # The Core "scalar" data types; `any` is excluded because its runtime value may
 # be a complex type. Only these carry an `enum` value set.
 core_scalar_types = frozenset({
-    "binary", "boolean", "decimal", "integer", "string", "timestamp", "uinteger",
+    "binary", "boolean", "decimal", "integer", "string", "stringtemplate", "timestamp", "uinteger",
     "uri", "uriabsolute", "urirelative", "uritemplate",
     "url", "urlabsolute", "urlrelative", "xid", "xidtype",
 })
@@ -503,7 +506,8 @@ def generate_openapi(model_definition, metadata_operations=False):
     model_definition = model_with_names(model_definition)
 
     scalar_header_types = {
-        "boolean", "decimal", "integer", "uinteger", "string", "timestamp",
+        "boolean", "decimal", "integer", "uinteger", "string", "stringtemplate",
+        "timestamp",
         "uri", "uriabsolute", "urirelative", "uritemplate",
         "url", "urlabsolute", "urlrelative", "xid", "xidtype",
     }

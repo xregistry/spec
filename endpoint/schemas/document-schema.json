@@ -288,7 +288,7 @@
                           "type": {
                             "type": "string",
                             "enum": [
-                              "uritemplate",
+                              "stringtemplate",
                               "string"
                             ]
                           },
@@ -371,6 +371,7 @@
                             "enum": [
                               "uritemplate",
                               "uri",
+                              "stringtemplate",
                               "string"
                             ]
                           },
@@ -546,7 +547,7 @@
                                   "uuid",
                                   "binary",
                                   "string",
-                                  "uritemplate"
+                                  "stringtemplate"
                                 ],
                                 "description": "AMQP properties.message-id declaration type from the AMQP type model"
                               },
@@ -572,7 +573,7 @@
                                 "enum": [
                                   "binary",
                                   "string",
-                                  "uritemplate"
+                                  "stringtemplate"
                                 ],
                                 "description": "AMQP properties.user-id value type"
                               },
@@ -598,7 +599,7 @@
                                 "type": "string",
                                 "enum": [
                                   "string",
-                                  "uritemplate"
+                                  "stringtemplate"
                                 ],
                                 "description": "AMQP properties.to value type"
                               },
@@ -624,7 +625,7 @@
                                 "type": "string",
                                 "enum": [
                                   "string",
-                                  "uritemplate"
+                                  "stringtemplate"
                                 ],
                                 "description": "AMQP properties.subject value type"
                               },
@@ -650,7 +651,7 @@
                                 "type": "string",
                                 "enum": [
                                   "string",
-                                  "uritemplate"
+                                  "stringtemplate"
                                 ],
                                 "description": "AMQP properties.reply-to value type"
                               },
@@ -676,7 +677,7 @@
                                 "type": "string",
                                 "enum": [
                                   "string",
-                                  "uritemplate",
+                                  "stringtemplate",
                                   "binary"
                                 ],
                                 "description": "AMQP correlation-id value type"
@@ -703,7 +704,7 @@
                                 "type": "string",
                                 "enum": [
                                   "string",
-                                  "uritemplate"
+                                  "stringtemplate"
                                 ],
                                 "description": "AMQP properties.content-type value type"
                               },
@@ -804,7 +805,7 @@
                                 "type": "string",
                                 "enum": [
                                   "string",
-                                  "uritemplate"
+                                  "stringtemplate"
                                 ],
                                 "description": "AMQP properties.group-id value type"
                               },
@@ -855,7 +856,7 @@
                                 "type": "string",
                                 "enum": [
                                   "string",
-                                  "uritemplate"
+                                  "stringtemplate"
                                 ],
                                 "description": "AMQP properties.reply-to-group-id value type"
                               },
@@ -886,6 +887,7 @@
                               "type": "string",
                               "enum": [
                                 "string",
+                                "stringtemplate",
                                 "uritemplate",
                                 "integer",
                                 "decimal",
@@ -918,6 +920,7 @@
                               "type": "string",
                               "enum": [
                                 "string",
+                                "stringtemplate",
                                 "uritemplate",
                                 "integer",
                                 "decimal",
@@ -950,6 +953,7 @@
                               "type": "string",
                               "enum": [
                                 "string",
+                                "stringtemplate",
                                 "uritemplate",
                                 "integer",
                                 "decimal",
@@ -1009,6 +1013,7 @@
                               "type": "string",
                               "enum": [
                                 "string",
+                                "stringtemplate",
                                 "uritemplate",
                                 "integer",
                                 "decimal",
@@ -1057,7 +1062,6 @@
                       },
                       "topic_name": {
                         "type": "string",
-                        "format": "uri-template",
                         "description": "MQTT topic name"
                       }
                     },
@@ -1089,7 +1093,6 @@
                       },
                       "topic_name": {
                         "type": "string",
-                        "format": "uri-template",
                         "description": "MQTT topic name"
                       },
                       "payload_format_indicator": {
@@ -1106,13 +1109,11 @@
                       },
                       "response_topic": {
                         "type": "string",
-                        "format": "uri-template",
                         "description": "MQTT response topic"
                       },
                       "correlation_data": {
                         "type": "string",
-                        "format": "uri-template",
-                        "description": "MQTT correlation data as a URI template. Mutually exclusive with 'correlation_data_binary'"
+                        "description": "MQTT correlation data as a string template. Mutually exclusive with 'correlation_data_binary'"
                       },
                       "correlation_data_binary": {
                         "type": "string",
@@ -1121,7 +1122,6 @@
                       },
                       "content_type": {
                         "type": "string",
-                        "format": "uri-template",
                         "description": "MQTT content type"
                       },
                       "user_properties": {
@@ -1169,7 +1169,6 @@
                     "properties": {
                       "topic": {
                         "type": "string",
-                        "format": "uri-template",
                         "description": "The Apache Kafka topic"
                       },
                       "partition": {
@@ -1178,8 +1177,7 @@
                       },
                       "key": {
                         "type": "string",
-                        "format": "uri-template",
-                        "description": "The Apache Kafka key as a UTF-8 uri template. Mutually exclusive with 'key_binary'"
+                        "description": "The Apache Kafka key as a UTF-8 string template. Mutually exclusive with 'key_binary'"
                       },
                       "key_binary": {
                         "type": "string",
@@ -1323,12 +1321,10 @@
                     "properties": {
                       "subject": {
                         "type": "string",
-                        "format": "uri-template",
                         "description": "The NATS subject"
                       },
                       "reply-to": {
                         "type": "string",
-                        "format": "uri-template",
                         "description": "The NATS reply subject"
                       },
                       "headers": {
@@ -1790,7 +1786,7 @@
                           "type": {
                             "type": "string",
                             "enum": [
-                              "uritemplate",
+                              "stringtemplate",
                               "string"
                             ]
                           },
@@ -1873,6 +1869,7 @@
                             "enum": [
                               "uritemplate",
                               "uri",
+                              "stringtemplate",
                               "string"
                             ]
                           },
@@ -2048,7 +2045,7 @@
                                   "uuid",
                                   "binary",
                                   "string",
-                                  "uritemplate"
+                                  "stringtemplate"
                                 ],
                                 "description": "AMQP properties.message-id declaration type from the AMQP type model"
                               },
@@ -2074,7 +2071,7 @@
                                 "enum": [
                                   "binary",
                                   "string",
-                                  "uritemplate"
+                                  "stringtemplate"
                                 ],
                                 "description": "AMQP properties.user-id value type"
                               },
@@ -2100,7 +2097,7 @@
                                 "type": "string",
                                 "enum": [
                                   "string",
-                                  "uritemplate"
+                                  "stringtemplate"
                                 ],
                                 "description": "AMQP properties.to value type"
                               },
@@ -2126,7 +2123,7 @@
                                 "type": "string",
                                 "enum": [
                                   "string",
-                                  "uritemplate"
+                                  "stringtemplate"
                                 ],
                                 "description": "AMQP properties.subject value type"
                               },
@@ -2152,7 +2149,7 @@
                                 "type": "string",
                                 "enum": [
                                   "string",
-                                  "uritemplate"
+                                  "stringtemplate"
                                 ],
                                 "description": "AMQP properties.reply-to value type"
                               },
@@ -2178,7 +2175,7 @@
                                 "type": "string",
                                 "enum": [
                                   "string",
-                                  "uritemplate",
+                                  "stringtemplate",
                                   "binary"
                                 ],
                                 "description": "AMQP correlation-id value type"
@@ -2205,7 +2202,7 @@
                                 "type": "string",
                                 "enum": [
                                   "string",
-                                  "uritemplate"
+                                  "stringtemplate"
                                 ],
                                 "description": "AMQP properties.content-type value type"
                               },
@@ -2306,7 +2303,7 @@
                                 "type": "string",
                                 "enum": [
                                   "string",
-                                  "uritemplate"
+                                  "stringtemplate"
                                 ],
                                 "description": "AMQP properties.group-id value type"
                               },
@@ -2357,7 +2354,7 @@
                                 "type": "string",
                                 "enum": [
                                   "string",
-                                  "uritemplate"
+                                  "stringtemplate"
                                 ],
                                 "description": "AMQP properties.reply-to-group-id value type"
                               },
@@ -2388,6 +2385,7 @@
                               "type": "string",
                               "enum": [
                                 "string",
+                                "stringtemplate",
                                 "uritemplate",
                                 "integer",
                                 "decimal",
@@ -2420,6 +2418,7 @@
                               "type": "string",
                               "enum": [
                                 "string",
+                                "stringtemplate",
                                 "uritemplate",
                                 "integer",
                                 "decimal",
@@ -2452,6 +2451,7 @@
                               "type": "string",
                               "enum": [
                                 "string",
+                                "stringtemplate",
                                 "uritemplate",
                                 "integer",
                                 "decimal",
@@ -2511,6 +2511,7 @@
                               "type": "string",
                               "enum": [
                                 "string",
+                                "stringtemplate",
                                 "uritemplate",
                                 "integer",
                                 "decimal",
@@ -2559,7 +2560,6 @@
                       },
                       "topic_name": {
                         "type": "string",
-                        "format": "uri-template",
                         "description": "MQTT topic name"
                       }
                     },
@@ -2591,7 +2591,6 @@
                       },
                       "topic_name": {
                         "type": "string",
-                        "format": "uri-template",
                         "description": "MQTT topic name"
                       },
                       "payload_format_indicator": {
@@ -2608,13 +2607,11 @@
                       },
                       "response_topic": {
                         "type": "string",
-                        "format": "uri-template",
                         "description": "MQTT response topic"
                       },
                       "correlation_data": {
                         "type": "string",
-                        "format": "uri-template",
-                        "description": "MQTT correlation data as a URI template. Mutually exclusive with 'correlation_data_binary'"
+                        "description": "MQTT correlation data as a string template. Mutually exclusive with 'correlation_data_binary'"
                       },
                       "correlation_data_binary": {
                         "type": "string",
@@ -2623,7 +2620,6 @@
                       },
                       "content_type": {
                         "type": "string",
-                        "format": "uri-template",
                         "description": "MQTT content type"
                       },
                       "user_properties": {
@@ -2671,7 +2667,6 @@
                     "properties": {
                       "topic": {
                         "type": "string",
-                        "format": "uri-template",
                         "description": "The Apache Kafka topic"
                       },
                       "partition": {
@@ -2680,8 +2675,7 @@
                       },
                       "key": {
                         "type": "string",
-                        "format": "uri-template",
-                        "description": "The Apache Kafka key as a UTF-8 uri template. Mutually exclusive with 'key_binary'"
+                        "description": "The Apache Kafka key as a UTF-8 string template. Mutually exclusive with 'key_binary'"
                       },
                       "key_binary": {
                         "type": "string",
@@ -2825,12 +2819,10 @@
                     "properties": {
                       "subject": {
                         "type": "string",
-                        "format": "uri-template",
                         "description": "The NATS subject"
                       },
                       "reply-to": {
                         "type": "string",
-                        "format": "uri-template",
                         "description": "The NATS reply subject"
                       },
                       "headers": {
