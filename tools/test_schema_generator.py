@@ -437,13 +437,21 @@ class TestSchemaGenerator:
             for name in ('xRegistry-schemaid', 'xRegistry-format'):
                 reference = response['headers'][name]['$ref']
                 assert resolve_pointer(document_openapi, reference[1:])['schema']['type'] == 'string'
+            redirect = document_openapi['paths'][path]['get']['responses']['303']
+            assert 'content' not in redirect
+            assert redirect['headers']['Location']['required'] is True
+            assert redirect['headers']['xRegistry-schemaid'] == response['headers']['xRegistry-schemaid']
+
+        assert '303' not in document_openapi['paths'][resource_path + '$details']['get']['responses']
 
         resource['hasdocument'] = False
         model_path.write_text(json.dumps(model), encoding='utf-8')
         metadata_openapi = self.generate_schema(model_path, 'openapi', tools_dir)
         for path in paths:
-            content = metadata_openapi['paths'][path]['get']['responses']['200']['content']
+            responses = metadata_openapi['paths'][path]['get']['responses']
+            content = responses['200']['content']
             assert set(content) == {'application/json'}
+            assert '303' not in responses
 
     @pytest.mark.parametrize('hasdocument', [True, False])
     def test_openapi_resource_put_creation_representation(
@@ -458,7 +466,7 @@ class TestSchemaGenerator:
         path = '/schemagroups/{groupid}/schemas/{resourceid}'
         responses = api['paths'][path]['put']['responses']
         created = responses['201']
-        assert 'Location' not in responses['200']['headers']
+        assert 'Location' not in responses['200'].get('headers', {})
         assert created['headers']['Location']['required'] is True
         assert '303' not in responses
         if hasdocument:
@@ -468,6 +476,11 @@ class TestSchemaGenerator:
             assert validator.is_valid({'domain': 'document'})
         else:
             assert created['content'] == responses['200']['content']
+            for status in ('200', '201'):
+                assert not any(
+                    name.lower().startswith('xregistry-')
+                    for name in responses[status].get('headers', {})
+                )
 
     @pytest.mark.parametrize('hasdocument', [True, False])
     def test_documenturl_and_detailsurl_follow_hasdocument(
