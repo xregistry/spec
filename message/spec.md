@@ -864,12 +864,13 @@ common members apply, the server MUST preserve `specurl` when supplied. If a
 declaration exists, omitted members use their defined defaults, if any.
 Defaults MUST NOT cause the server to create a declaration that is absent.
 
-When a map is defined to be keyed by native property names, the server MUST
-validate its keys against the applicable envelope or protocol rules instead
-of Core attribute or map key naming rules. The server MUST preserve the
-spelling of valid names. For declarations carried in an array, the server
-MUST preserve the order of its entries, including repeated names where the
-protocol permits them.
+For the `envelopemetadata` Object and maps defined to use native property
+names, the server MUST validate the names against the applicable envelope
+or protocol rules instead of Core attribute or map key naming rules. For
+example, a CloudEvents extension named `1foo` is not rejected for starting
+with a digit. The server MUST preserve the spelling of valid names. For
+declarations carried in an array, the server MUST preserve the order of its
+entries, including repeated names where the protocol permits them.
 
 When a declaration contains a JSON `null` member, it is not a request to
 delete that member. Only `value` MAY be `null`, and only where this
