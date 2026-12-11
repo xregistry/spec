@@ -210,6 +210,10 @@ def _selector_spelling(value):
     return str(value)
 
 
+def _selector_key(value):
+    return value.isascii(), tuple(character.casefold() for character in value)
+
+
 def effective_enum(definition):
     """The value set a Core scalar attribute actually restricts, if any.
 
@@ -249,9 +253,9 @@ def validate_scalar_enum_aspects(name, definition, kind="attribute"):
             f"default {definition['default']!r} of {kind} {name!r} is not one "
             "of its strict enum values"
         )
-    spellings = {_selector_spelling(value).casefold() for value in values}
+    spellings = {_selector_key(_selector_spelling(value)) for value in values}
     for selector in definition.get("ifvalues", {}):
-        if selector.casefold() not in spellings:
+        if _selector_key(selector) not in spellings:
             raise ValueError(
                 f"ifvalues selector {selector!r} of {kind} {name!r} is not one "
                 "of its strict enum values"
@@ -1062,13 +1066,17 @@ def _selector_case_variants():
 def _ifvalue_guard(type_name, value):
     scalar_type = json_type_mapping[type_name].get("type")
     if scalar_type == "string":
-        variants = _selector_case_variants()
+        ascii_only = value.isascii()
+        variants = {} if ascii_only else _selector_case_variants()
         parts = []
         for character in value:
             folded = character.casefold()
-            spellings = {character} | variants.get(folded, set())
-            if len(folded) == 1:
-                spellings.add(folded)
+            if ascii_only:
+                spellings = {character.lower(), character.upper()}
+            else:
+                spellings = {character} | variants.get(folded, set())
+                if len(folded) == 1:
+                    spellings.add(folded)
             alternatives = [
                 re.sub(r"([\\^$.|?*+(){}\[\]])", r"\\\1", spelling)
                 for spelling in sorted(spellings)
@@ -1078,7 +1086,8 @@ def _ifvalue_guard(type_name, value):
                 else "(?:" + "|".join(alternatives) + ")"
             )
         # Unlike $, this end assertion cannot match before a final newline.
-        return {"type": "string", "pattern": "^" + "".join(parts) + r"(?![\s\S])"}
+        non_ascii = "" if ascii_only else r"(?=[\s\S]*[^\x00-\x7f])"
+        return {"type": "string", "pattern": "^" + non_ascii + "".join(parts) + r"(?![\s\S])"}
     if scalar_type == "boolean" and value.lower() in ("true", "false"):
         return {"enum": [value.lower() == "true"]}
     if scalar_type == "integer" and re.fullmatch(r"-?(?:0|[1-9][0-9]*)", value):
@@ -1262,7 +1271,7 @@ def generate_json_schema(
             if request_role:
                 seen_values = set()
                 for key, condition in attr_props.get("ifvalues", {}).items():
-                    folded = tuple(character.casefold() for character in key)
+                    folded = _selector_key(key)
                     if folded in seen_values:
                         raise ValueError(f"Duplicate case-insensitive ifvalues key: {key!r}")
                     seen_values.add(folded)
@@ -1322,7 +1331,7 @@ def generate_json_schema(
                 guards = []
                 seen_values = set()
                 for condition_value, condition_props in attr_props["ifvalues"].items():
-                    folded_value = tuple(character.casefold() for character in condition_value)
+                    folded_value = _selector_key(condition_value)
                     if folded_value in seen_values:
                         raise ValueError(f"Duplicate case-insensitive ifvalues key: {condition_value!r}")
                     seen_values.add(folded_value)

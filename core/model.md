@@ -481,15 +481,24 @@ The following describes the attributes of the Registry model:
 - OPTIONAL.
 - This map can be used to conditionally include additional
   attribute definitions based on the runtime value of the current attribute.
-  If the string serialization of the runtime value of this attribute matches
-  the `ifvalues` key (case-insensitive), then the `siblingattributes` MUST be
-  included in the model as siblings to this attribute.
+  If the string serialization of the runtime value matches an `ifvalues`
+  key under the following rules, its `siblingattributes` MUST be included
+  in the model as siblings to this attribute:
+  - If both strings contain only ASCII characters, fold `A` through `Z`
+    to `a` through `z` and compare the results. An ASCII string never
+    matches a non-ASCII string. For example, `KAFKA` matches `kafka`, not
+    `\u212AAFKA` (with U+212A KELVIN SIGN as its first character).
+  - Otherwise, compare corresponding Unicode code points using Default
+    Case Folding (the `C` and `F` mappings in the Unicode
+    [case-folding data](https://www.unicode.org/Public/UCD/latest/ucd/CaseFolding.txt)).
+    Both inputs MUST have the same number of code points, and each
+    corresponding pair MUST have equal folded forms. Do not normalize
+    either string or concatenate the results of folding different code
+    points.
 
-  While maps will automatically prevent two entries
-  with the same key, they will not prevent two entries that only differ
-  in case. Therefore, during a model update, servers MUST ensure that no
-  two entries are the same irrespective of case, otherwise an
-  error ([model_error](./spec.md#model_error)) MUST be generated.
+  During a model update, the server MUST reject two keys in the same
+  `ifvalues` map that match under these rules, even if they are spelled
+  differently, with a [`model_error`](./spec.md#model_error).
 
   If attribute's `enum` aspect is not empty and its `strict` aspect is `true`
   then this map MUST NOT contain any value that is not specified in the `enum`

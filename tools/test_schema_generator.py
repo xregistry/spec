@@ -1049,6 +1049,9 @@ class TestSchemaGenerator:
             'singular': 'catalog',
             'attributes': {'protocol': {'type': 'string', 'ifvalues': {
                 'HTTP': {'siblingattributes': {'options': {'type': 'uinteger'}}},
+                'KAFKA': {'siblingattributes': {'topic': {'type': 'string'}}},
+                '\u212aAFKA': {'siblingattributes': {'label': {'type': 'string'}}},
+                '\u00c9t\u00c9': {'siblingattributes': {'season': {'type': 'string'}}},
             }}},
         }}}), encoding='utf-8')
         document = self.generate_schema(model_path, dialect, tools_dir)
@@ -1063,6 +1066,11 @@ class TestSchemaGenerator:
         validator.validate({'protocol': 'HTTP/1.1'})
         assert not validator.is_valid({'protocol': 'hTtP', 'options': -1})
         assert not validator.is_valid({'protocol': 'HTTP/1.1', 'options': 1})
+        validator.validate({'protocol': 'kAfKa', 'topic': 'orders'})
+        validator.validate({'protocol': '\u212aafka', 'label': 'custom'})
+        assert not validator.is_valid({'protocol': '\u212aafka', 'topic': 'orders'})
+        assert not validator.is_valid({'protocol': 'kafka', 'label': 'custom'})
+        validator.validate({'protocol': '\u00e9t\u00e9', 'season': 'summer'})
 
     @pytest.mark.parametrize('dialect', ['json-schema', 'openapi'])
     def test_decimal_ifvalues_select_numeric_values(self, tools_dir, tmp_path, dialect):
