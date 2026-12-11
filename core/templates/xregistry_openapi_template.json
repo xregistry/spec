@@ -1549,6 +1549,42 @@
                     }
                 }
             },
+            "put": {
+                "operationId": "put{%-resourceNameSingular-%}Version",
+                "tags": ["ResourceVersion"],
+                "description": "Creates or updates a Version document.",
+                "requestBody": {
+                    "description": "The Version document, or an empty body with an external document URI in the xRegistry header.",
+                    "content": {
+                        "application/json": {
+                            "schema": {}
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The updated Version."
+                    },
+                    "201": {
+                        "description": "The created Version."
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/BadRequest"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Conflict"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/InternalServerError"
+                    }
+                }
+            },
             "delete" : {
                 "operationId": "delete{%-resourceNameSingular-%}Version",
                 "tags": ["ResourceVersion"],

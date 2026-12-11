@@ -505,7 +505,7 @@ class TestSchemaGenerator:
             assert '303' not in responses
 
     @pytest.mark.parametrize('hasdocument', [True, False])
-    def test_openapi_resource_put_creation_representation(
+    def test_openapi_document_write_responses(
         self, schema_model, tools_dir, tmp_path, hasdocument
     ):
         model = json.loads(schema_model.read_text(encoding='utf-8'))
@@ -515,23 +515,33 @@ class TestSchemaGenerator:
 
         api = self.generate_schema(model_path, 'openapi', tools_dir)
         path = '/schemagroups/{groupid}/schemas/{resourceid}'
-        responses = api['paths'][path]['put']['responses']
-        created = responses['201']
-        assert 'Location' not in responses['200'].get('headers', {})
-        assert created['headers']['Location']['required'] is True
-        assert '303' not in responses
+        version_path = path + '/versions/{versionid}'
         if hasdocument:
-            assert created['headers']['xRegistry-schemaid'] == responses['200']['headers']['xRegistry-schemaid']
-            assert created['content']['application/octet-stream']['schema']['format'] == 'binary'
-            validator = jsonschema.Draft7Validator(created['content']['application/json']['schema'])
-            assert validator.is_valid({'domain': 'document'})
+            for operation_path, method in ((path, 'put'), (path, 'post'), (version_path, 'put')):
+                responses = api['paths'][operation_path][method]['responses']
+                assert '303' not in responses
+                assert 'Location' not in responses['200']['headers']
+                assert responses['201']['headers']['Location']['required'] is True
+                for status in ('200', '201'):
+                    response = responses[status]
+                    assert {'xRegistry-schemaurl', 'xRegistry-documenturl'} <= response['headers'].keys()
+                    assert 'empty when xRegistry-schemaurl' in response['description']
+                    content = response['content']
+                    assert content['application/octet-stream']['schema']['format'] == 'binary'
+                    validator = jsonschema.Draft7Validator(content['application/json']['schema'])
+                    assert validator.is_valid({'domain': 'document'})
         else:
-            assert created['content'] == responses['200']['content']
+            responses = api['paths'][path]['put']['responses']
+            assert responses['201']['content'] == responses['200']['content']
+            assert '303' not in responses
+            assert 'Location' not in responses['200'].get('headers', {})
+            assert responses['201']['headers']['Location']['required'] is True
             for status in ('200', '201'):
                 assert not any(
                     name.lower().startswith('xregistry-')
                     for name in responses[status].get('headers', {})
                 )
+            assert 'put' not in api['paths'][version_path]
 
     @pytest.mark.parametrize('hasdocument', [True, False])
     def test_documenturl_and_detailsurl_follow_hasdocument(
