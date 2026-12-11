@@ -7,7 +7,7 @@
 <!-- words: thetimezoneconverter tz usp workingdrafts xrcg -->
 
 [![CLOMonitor](https://img.shields.io/endpoint?url=https://clomonitor.io/api/projects/cncf/cloudevents/badge)](https://clomonitor.io/projects/cncf/cloudevents)
-[![OpenSSF Best Practices](https://bestpractices.coreinfrastructure.org/projects/7295/badge)](https://bestpractices.coreinfrastructure.org/projects/7295)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/7295/badge)](https://www.bestpractices.dev/en/projects/7295)
 [![FOSSA Status](https://app.fossa.com/api/projects/custom%2B162%2Fspec.svg?type=small)](https://app.fossa.com/projects/custom%2B162%2Fspec?ref=badge_small)
 
 The xRegistry project (short for "extensible registry") defines an abstract
@@ -62,12 +62,29 @@ with a lowercase `x`, even when the first word in a sentence.
 
 Machine-readable schemas for each specification's document format are
 published alongside the specs as JSON Schema (`document-schema.json`),
-Avro (`document-schema.avsc`), and OpenAPI (`openapi.json`) in the
-`schemas/` subdirectory of each domain spec
+JSON Structure (`document-schema.struct.json`), Avro (`document-schema.avsc`),
+and OpenAPI (`openapi.json`) in the `schemas/` subdirectory of each domain spec
 ([endpoint](endpoint/schemas/), [message](message/schemas/),
 [schema](schema/schemas/)). The core model has its own JSON Schema at
-[core/model.schema.json](core/model.schema.json), and the event payload
-has one at [core/events.json](core/events.json).
+[core/model.schema.json](core/model.schema.json), which describes the
+`modelsource` document, and the event payload has one at
+[core/events.json](core/events.json).
+
+`$include` and `$includes` are
+[model source directives](core/model.md#includes-in-the-xregistry-model-data).
+The generator resolves them before producing the document schemas. The JSON
+Structure output describes registry instances using the resulting model
+definitions; it does not describe the model source or contain its directives.
+
+Generated request, response and JSON Structure types changed, so consumers
+should regenerate any bindings built from these schemas.
+
+Generated OpenAPI request types distinguish replacement and partial inputs
+from completed responses, Resource Meta types use model-specific IDs, and the
+`$details` suffix rather than the media type selects Resource metadata.
+Strict scalar `enum` value sets and statically resolvable Group constraints
+are now expressed in both generated dialects, so data that previously passed
+validation may start failing it.
 
 Additional release related information:
   [Historical releases and changelogs](docs/RELEASES.md)
