@@ -196,12 +196,12 @@ def generate_openapi(model_definition):
             singular + "id": {"type": "string"},
             **core_header_attributes,
             **header_attributes(resource.get("attributes", {})),
-            singular + "url": {"type": "url"},
+            singular + "url": {"type": "uri"},
         }
         if resource.get("hasdocument", True):
             # HTTP-only headers that point to the document and to the
             # xRegistry metadata ($details) of the same entity
-            attributes["documenturl"] = {"type": "url"}
+            attributes["documenturl"] = {"type": "uri"}
             attributes["detailsurl"] = {"type": "url"}
         if level == "resource" and not request:
             attributes["metaurl"] = {"type": "url"}
@@ -758,7 +758,7 @@ def generate_json_schema(model_definition, for_openapi=False, schema_id='') -> d
                 props["documenturl"] = {
                     "type": "string",
                     "format": "uri-reference",
-                    "description": f"URL of the {resource_name} document, as served by this registry or the linked {resource_name}url"
+                    "description": f"URI of the {resource_name} document, as served by this registry or the linked {resource_name}url"
                 }
                 resource_schema = {
                     "type": "object",
@@ -1093,7 +1093,7 @@ def generate_json_structure(model_definition, schema_id='', schema_name='') -> d
                 resource_schema["properties"].update({
                     "documenturl": {
                         "type": "uri",
-                        "description": f"URL of the {resource_singular} document, as served by this registry or the linked {resource_singular}url"
+                        "description": f"URI of the {resource_singular} document, as served by this registry or the linked {resource_singular}url"
                     },
                     resource_singular: {
                         "type": "any",
@@ -1105,7 +1105,7 @@ def generate_json_structure(model_definition, schema_id='', schema_name='') -> d
                     },
                     resource_singular + "url": {
                         "type": "uri",
-                        "description": f"URL of the {resource_singular} document"
+                        "description": f"URI of the {resource_singular} document"
                     }
                 })
             version_type_name = resource_type_name + "Version"

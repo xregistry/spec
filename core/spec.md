@@ -605,10 +605,10 @@ For easy reference, the JSON serialization of a Registry adheres to this form:
           "compatibilityvalidated": <BOOLEAN>, ?
           "compatibilityvalidatedreason": "<STRING>", ?
 
-          "<RESOURCE>url": "<URL>", ?              # If not local
+          "<RESOURCE>url": "<URI>", ?              # If not local
           "<RESOURCE>": ... Resource document ..., ? # If local & inlined & JSON
           "<RESOURCE>base64": "<STRING>", ?        # If local & inlined & ~JSON
-          "documenturl": "<URL>", ?                # URL to Resource doc
+          "documenturl": "<URI>", ?                # URI of Resource doc
                                                    # End of default Ver attrs
           # Resource-level helper attributes
           "metaurl": "<URL>",
@@ -660,10 +660,10 @@ For easy reference, the JSON serialization of a Registry adheres to this form:
               "compatibilityvalidated": <BOOLEAN>, ?
               "compatibilityvalidatedreason": "<STRING>", ?
 
-              "<RESOURCE>url": "<URL>", ?                # If not local
+              "<RESOURCE>url": "<URI>", ?                # If not local
               "<RESOURCE>": ... Resource document ..., ? # If inlined & JSON
               "<RESOURCE>base64": "<STRING>", ?          # If inlined & ~JSON
-              "documenturl": "<URL>" ?                   # URL to Resource doc
+              "documenturl": "<URI>" ?                   # URI of Resource doc
             } *
           }, ?
           "versionsurl": "<URL>",
@@ -2501,10 +2501,10 @@ it MUST adhere to the following:
   "ancestorid": "<STRING>",
   "contenttype": "<STRING>", ?
 
-  "<RESOURCE>url": "<URL>", ?                # If not local
+  "<RESOURCE>url": "<URI>", ?                # If not local
   "<RESOURCE>": ... Resource document ..., ? # If local & inlined & JSON
   "<RESOURCE>base64": "<STRING>", ?          # If local & inlined & ~JSON
-  "documenturl": "<URL>", ?                  # URL to Resource doc
+  "documenturl": "<URI>", ?                  # URI of Resource doc
                                              # End of default Ver attributes
   "metaurl": "<URL>",
   "meta": { meta entity }, ?                 # Only if inlined
@@ -3319,10 +3319,10 @@ following:
   "compatibilityvalidated": <BOOLEAN>, ?
   "compatibilityvalidatedreason": "<STRING>", ?
 
-  "<RESOURCE>url": "<URL>", ?                  # If not local
+  "<RESOURCE>url": "<URI>", ?                  # If not local
   "<RESOURCE>": ... Resource document ..., ?   # If inlined & JSON
   "<RESOURCE>base64": "<STRING>", ?            # If inlined & ~JSON
-  "documenturl": "<URL>" ?                     # URL to Resource doc
+  "documenturl": "<URI>" ?                     # URI of Resource doc
 }
 ```
 
@@ -3509,7 +3509,7 @@ the [`compatibility`](#compatibility-attribute) conformance checks, if
     domain-specific document stored outside of the Registry. In this case
     the server implementation doesn't have access to the document, and
     therefore can not verify it, nor does this specification mandate that it
-    be able to access that URL.
+    be able to retrieve the document using that locator.
 
  When
  [`strictvalidation`](model.md#groupsstringresourcesstringstrictvalidation)`
@@ -3584,7 +3584,7 @@ the [`compatibility`](#compatibility-attribute) conformance checks, if
     domain-specific document stored outside of the Registry. In this case
     the server implementation doesn't have access to the document, and
     therefore can not verify it, nor does this specification mandate that it
-    be able to access that URL.
+    be able to retrieve the document using that locator.
 
   When
   [`strictvalidation`](model.md#groupsstringresourcesstringstrictvalidation)`
@@ -3644,10 +3644,9 @@ the [`compatibility`](#compatibility-attribute) conformance checks, if
 #### `<RESOURCE>url` Attribute
 - Type: URI
 - Description: If the Version's domain-specific document is stored outside of
-  the current Registry, then this attribute MUST contain a URL to the
-  location where it can be retrieved. If the value of this attribute
-  is a well-known identifier that is readily understood by Registry
-  clients, and resolves to a common representation of the Version, or
+  the current Registry, then this attribute MUST contain a URI referencing the
+  document. If the value is a well-known identifier that is readily understood
+  by Registry clients and resolves to a common representation of the Version, or
   an item in some private store/cache, rather than a networked document
   location, then it is RECOMMENDED for the value to be a uniform resource
   name ([URN](https://datatracker.ietf.org/doc/html/rfc8141)).
@@ -3714,12 +3713,12 @@ the [`compatibility`](#compatibility-attribute) conformance checks, if
 
 #### `documenturl` Attribute
 - Type: URI
-- Description: This attribute MUST contain the URL to the location of the
-  domain-specific document associated with the Version. This attribute is
-  meant to be a convenience for consumers such that they can use this value
-  to retrieve the domain-specific document regardless of whether it is stored
-  locally in the server, or in some external datastore; as well as not needing
-  to manually construct a URL without the `$details` if it is stored locally.
+- Description: This attribute MUST contain the URI of the Version's
+  domain-specific document. This attribute is meant to be a convenience for
+  consumers such that they can use this value to retrieve the domain-specific
+  document regardless of whether it is stored locally in the server, or in some
+  external datastore; as well as not needing to manually construct a URL
+  without the `$details` if it is stored locally.
 
 - Constraints:
   - MUST be a URI referencing the domain-specific document for the Version.
