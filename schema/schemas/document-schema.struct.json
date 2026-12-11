@@ -212,7 +212,7 @@
           },
           "documenturl": {
             "type": "uri",
-            "description": "URL of the schema document, as served by this registry or the linked schemaurl"
+            "description": "URI of the schema document, as served by this registry or the linked schemaurl"
           },
           "schema": {
             "type": "any",
@@ -224,7 +224,7 @@
           },
           "schemaurl": {
             "type": "uri",
-            "description": "URL of the schema document"
+            "description": "URI of the schema document"
           },
           "versionsurl": {
             "type": "uri"

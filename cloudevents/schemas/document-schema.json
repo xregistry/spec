@@ -3209,7 +3209,7 @@
           "documenturl": {
             "type": "string",
             "format": "uri-reference",
-            "description": "URL of the schema document, as served by this registry or the linked schemaurl"
+            "description": "URI of the schema document, as served by this registry or the linked schemaurl"
           },
           "format": {
             "type": "string"
@@ -3335,7 +3335,7 @@
           "documenturl": {
             "type": "string",
             "format": "uri-reference",
-            "description": "URL of the schema document, as served by this registry or the linked schemaurl"
+            "description": "URI of the schema document, as served by this registry or the linked schemaurl"
           },
           "format": {
             "type": "string"
