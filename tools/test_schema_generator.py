@@ -321,6 +321,22 @@ class TestSchemaGenerator:
         except jsonschema.SchemaError as e:
             pytest.fail(f"Endpoint JSON Schema validation failed: {e}")
 
+    def test_schema_hint_is_not_a_standalone_json_schema_attribute(self, schema_model, tools_dir):
+        schema = self.generate_schema(schema_model, 'json-schema', tools_dir)
+        validate = jsonschema.Draft7Validator(schema).is_valid
+        hint = './registry.schema.json'
+        assert '$schema' not in schema['properties']
+        assert validate({})
+        assert validate({'$schema': hint})
+        assert not validate({'$schema': 123})
+        assert not validate({'$schema\n': hint})
+        assert validate({'schemagroups': {'test': {}}})
+        assert not validate({'schemagroups': {'test': {'$schema': hint}}})
+
+        api = self.generate_schema(schema_model, 'openapi', tools_dir)
+        write = api['components']['schemas']['RegistryWriteInput']
+        assert OAS30WriteValidator(write).is_valid({'$schema': hint})
+
     def test_schema_model_avro_schema_valid(self, schema_model, tools_dir):
         """Test that schema model generates valid Avro schema."""
         schema_data = self.generate_schema(schema_model, 'avro-schema', tools_dir)
