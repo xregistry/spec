@@ -239,15 +239,11 @@ for the event type.
 
 The `basemessage` attribute, a URI-typed reference to another message
 definition, enables such reuse scenarios. Any message definition MAY refer to
-another message definition as its base, which effects a copy of the base
-message’s definitions into the message that defines it. The mechanism is
-transitive, which means that `basemessage` relationships MUST be resolved
-recursively as long as they do not result in circular references.
-
-All aspects of the collected base message are "shadowed" by the definitions of
-the message that references it. If the base message defines an "envelope" but
-no "protocol", the new definition can add the aforementioned MQTT aspects with
-a new "protocol" selector and corresponding options.
+another message definition as its base. When a client materializes a definition,
+it combines the available definitions in the chain as described under
+[`basemessage`](#basemessage). For example, if the base message defines an
+`envelope` but no `protocol`, the derived definition can add an MQTT `protocol`
+selector and its options.
 
 ```mermaid
 flowchart TB
@@ -609,24 +605,61 @@ the core xRegistry Resource
   Referenced messages MAY themselves have a `basemessage` value; however,
   the chain of messages MUST NOT be recursive.
 
-  The process that a client SHOULD follow to materialize the message is
-  to follow the `basemessage` references to the end of the chain of messages,
-  get that message's attributes, and then walk back up the chain performing a
-  "merge" operation of the next message's attributes. Note that if an
-  inherited attribute is a complex type (e.g. map, object) and the overlaying
-  attribute is scalar, then the entire inherited attribute (and nested
-  values) are replaced by that scalar value. For complex types, the
-  merge is "deep", meaning each level of the complex type is merged
-  appropriately rather than it being a complete replacement of the entire
-  complex type.
+  When materializing a message, the client MUST follow `basemessage`
+  references until a message has no base or the next base is unavailable.
+  If the chain is circular, the client MUST stop; the chain is invalid,
+  not unavailable.
+  If a reference identifies a cross-referenced Resource, the client MUST
+  use the definition exposed under the Core
+  [cross-reference rules](../core/spec.md#cross-referencing-resources). If
+  that Resource exposes only `xref` and ID-like attributes, the base is
+  unavailable; the client MUST NOT follow additional `xref` links to
+  obtain a definition.
 
-  If the referenced message can not be found, whether due to a dangling
-  reference, an unreachable external registry, or insufficient permissions,
-  an error MUST NOT be generated. Dangling references are permitted.
+  If a base is unavailable because the reference is dangling, the external
+  Registry cannot be reached, or the client lacks permission, the client
+  MUST mark the local materialization result incomplete and MUST NOT
+  generate an error solely because the base is unavailable. The result is
+  complete only when the client reaches a message with no `basemessage`
+  reference. This status is local to the client and is not a Registry
+  attribute. Resolution of absolute URIs is a client responsibility; the
+  server does not have to fetch or cache an external definition.
 
-  Resolution of absolute URIs is a client responsibility. The server stores
-  the URI value but is not mandated to fetch, validate, or cache external
-  message definitions.
+  The client MUST start with the farthest available definition and apply
+  each derived definition in order toward the requested message. The merge
+  applies to the message definition attributes, not to Core entity metadata
+  or to the `basemessage` reference itself. At each step:
+
+  1. Determine the effective `protocol` and `envelope` independently,
+     using the inherited selector when the derived definition omits it.
+     Compare selector names case-insensitively. If `protocol` changes,
+     discard inherited `protocoloptions`. If `envelope` changes, discard
+     inherited `envelopemetadata` and `envelopeoptions`. A change to one
+     selector does not discard metadata for the other. The effective
+     selectors MUST still satisfy their respective Group or Endpoint
+     constraints. Materialization does not change the constraints on
+     selectors in stored messages.
+  2. Merge the remaining attributes as follows. Apply the same rules to
+     each member of a merged object or map.
+
+     | Derived value | Inherited value | Result |
+     | ------------- | --------------- | ------ |
+     | Omitted | Any | Retain the inherited value, if present. |
+     | Object or map | Object or map | Recursively merge by member name. |
+     | Array | Any | Replace the entire value; preserve array order and duplicate entries. |
+     | Scalar | Any | Replace the entire value. |
+     | Literal `null`, where explicitly permitted | Any | Replace with `null`; do not delete the member. |
+     | Object or map | Absent or not an object or map | Use the derived value as a whole. |
+
+  For example, if a derived definition with the same `protocol` supplies
+  `protocoloptions.headers`, that array replaces the base array, even if the
+  replacement is empty. If it omits `headers`, it inherits the base array.
+
+  When a property declaration exists in the result and a member is still
+  absent after the merge, the client MUST apply any default defined for that
+  member. An explicitly permitted literal `null` is present and does not
+  trigger a default. This process neither makes `null` valid in declarations
+  that do not permit it nor changes Core write or default processing.
 
 - Constraints:
   - OPTIONAL.
