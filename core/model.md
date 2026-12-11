@@ -799,9 +799,18 @@ Note that this feature has similar results to setting the Resource attribute's
   then for the purposes of determining which to delete, the default Version is
   removed from the collection of Versions, the list of "root" ancestors is
   recalculated and the "oldest root Version" algorithm is reapplied.
-- A special case for the pruning rules is that if `maxversions` is set to
-  one (1), then the "default" Version is not skipped, which means it will be
-  deleted and the new Version will become "default".
+- When `maxversions` is `1` and a successful write creates a Version for a
+  Resource, the server MUST retain the new Version, prune all other Versions
+  of that Resource, and make the retained Version the default. The general
+  oldest-root rule does not select the survivor in this case.
+  - If the write creates more than one Version for that Resource, the server
+    MUST order the new Versions by `versionid` in case-insensitive ascending
+    order and retain the last one in that order. This ordering is for
+    retention only.
+  - The server MUST finish retention and default selection before
+    serializing the resulting Resource or Version.
+  - A write that creates no Version does not trigger replacement. The general
+    pruning rules still apply if a model change lowers the limit.
 - An attempt to change `maxversions` to `1` when there are existing Resource
   instances that have their `defaultversionsticky` attribute set to `true` MUST
   generate an error
@@ -809,6 +818,12 @@ Note that this feature has similar results to setting the Resource attribute's
   See
   [`defaultversionsticky` Attribute](spec.md#defaultversionsticky-attribute)
   for additional information.
+
+For example, with `maxversions` set to `1`, creating a Version with an earlier
+`createdat` than the existing Version and an `ancestorid` equal to its own
+`versionid` still makes the new Version the only retained Version. Creating a
+Version with a later `createdat` has the same result. Updating the retained
+Version without creating another Version does not replace it.
 
 ### `groups.<STRING>.resources.<STRING>.setversionid`
 - Type: Boolean (`true` or `false`, case-sensitive).
