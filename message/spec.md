@@ -1309,7 +1309,7 @@ indicate whether the property is supported for the respective MQTT version.
 | `retain`                   | `boolean`     | yes        | yes      | Retain flag                      |
 | `topic_name`               | `uritemplate` | yes        | yes      | Topic name                       |
 | `payload_format_indicator` | `integer`     | no         | yes      | Payload format indicator         |
-| `message_expiry_interval`  | `integer`     | no         | yes      | Message expiry interval          |
+| `message_expiry_interval`  | `integer`     | no         | yes      | Message expiry interval in seconds |
 | `response_topic`           | `uritemplate` | no         | yes      | Response topic                   |
 | `correlation_data`         | `uritemplate` | no         | yes      | Correlation data                 |
 | `correlation_data_binary`  | `binary`      | no         | yes      | Binary correlation data         |
