@@ -4059,7 +4059,7 @@
                       },
                       "dataschema": {
                         "type": "object",
-                        "description": "CloudEvents dataschema https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md#dataschema. The URI of the schema for the event payload. Absence indicates no known schema. This attribute corresponds to the 'dataschemauri' attribute in the message definition and MUST be the same as the 'dataschemauri' attribute of the definition if present.",
+                        "description": "CloudEvents dataschema https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md#dataschema. The absolute URI of the schema object for the event data. If the message definition also declares 'dataschemauri', both MUST identify the same schema object.",
                         "properties": {
                           "description": {
                             "type": "string"
@@ -5682,7 +5682,7 @@
                       },
                       "dataschema": {
                         "type": "object",
-                        "description": "CloudEvents dataschema https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md#dataschema. The URI of the schema for the event payload. Absence indicates no known schema. This attribute corresponds to the 'dataschemauri' attribute in the message definition and MUST be the same as the 'dataschemauri' attribute of the definition if present.",
+                        "description": "CloudEvents dataschema https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md#dataschema. The absolute URI of the schema object for the event data. If the message definition also declares 'dataschemauri', both MUST identify the same schema object.",
                         "properties": {
                           "description": {
                             "type": "string"
@@ -8927,7 +8927,7 @@
                       },
                       "dataschema": {
                         "type": "object",
-                        "description": "CloudEvents dataschema https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md#dataschema. The URI of the schema for the event payload. Absence indicates no known schema. This attribute corresponds to the 'dataschemauri' attribute in the message definition and MUST be the same as the 'dataschemauri' attribute of the definition if present.",
+                        "description": "CloudEvents dataschema https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md#dataschema. The absolute URI of the schema object for the event data. If the message definition also declares 'dataschemauri', both MUST identify the same schema object.",
                         "properties": {
                           "description": {
                             "type": "string",
@@ -10821,7 +10821,7 @@
                           },
                           "dataschema": {
                             "type": "object",
-                            "description": "CloudEvents dataschema https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md#dataschema. The URI of the schema for the event payload. Absence indicates no known schema. This attribute corresponds to the 'dataschemauri' attribute in the message definition and MUST be the same as the 'dataschemauri' attribute of the definition if present.",
+                            "description": "CloudEvents dataschema https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md#dataschema. The absolute URI of the schema object for the event data. If the message definition also declares 'dataschemauri', both MUST identify the same schema object.",
                             "properties": {
                               "description": {
                                 "type": "string",
@@ -12621,7 +12621,7 @@
                       },
                       "dataschema": {
                         "type": "object",
-                        "description": "CloudEvents dataschema https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md#dataschema. The URI of the schema for the event payload. Absence indicates no known schema. This attribute corresponds to the 'dataschemauri' attribute in the message definition and MUST be the same as the 'dataschemauri' attribute of the definition if present.",
+                        "description": "CloudEvents dataschema https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md#dataschema. The absolute URI of the schema object for the event data. If the message definition also declares 'dataschemauri', both MUST identify the same schema object.",
                         "properties": {
                           "description": {
                             "type": "string",
@@ -14515,7 +14515,7 @@
                           },
                           "dataschema": {
                             "type": "object",
-                            "description": "CloudEvents dataschema https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md#dataschema. The URI of the schema for the event payload. Absence indicates no known schema. This attribute corresponds to the 'dataschemauri' attribute in the message definition and MUST be the same as the 'dataschemauri' attribute of the definition if present.",
+                            "description": "CloudEvents dataschema https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md#dataschema. The absolute URI of the schema object for the event data. If the message definition also declares 'dataschemauri', both MUST identify the same schema object.",
                             "properties": {
                               "description": {
                                 "type": "string",
@@ -16346,7 +16346,7 @@
                       },
                       "dataschema": {
                         "type": "object",
-                        "description": "CloudEvents dataschema https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md#dataschema. The URI of the schema for the event payload. Absence indicates no known schema. This attribute corresponds to the 'dataschemauri' attribute in the message definition and MUST be the same as the 'dataschemauri' attribute of the definition if present.",
+                        "description": "CloudEvents dataschema https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md#dataschema. The absolute URI of the schema object for the event data. If the message definition also declares 'dataschemauri', both MUST identify the same schema object.",
                         "properties": {
                           "description": {
                             "type": "string",
@@ -18240,7 +18240,7 @@
                           },
                           "dataschema": {
                             "type": "object",
-                            "description": "CloudEvents dataschema https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md#dataschema. The URI of the schema for the event payload. Absence indicates no known schema. This attribute corresponds to the 'dataschemauri' attribute in the message definition and MUST be the same as the 'dataschemauri' attribute of the definition if present.",
+                            "description": "CloudEvents dataschema https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md#dataschema. The absolute URI of the schema object for the event data. If the message definition also declares 'dataschemauri', both MUST identify the same schema object.",
                             "properties": {
                               "description": {
                                 "type": "string",
@@ -20051,7 +20051,7 @@
                       },
                       "dataschema": {
                         "type": "object",
-                        "description": "CloudEvents dataschema https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md#dataschema. The URI of the schema for the event payload. Absence indicates no known schema. This attribute corresponds to the 'dataschemauri' attribute in the message definition and MUST be the same as the 'dataschemauri' attribute of the definition if present.",
+                        "description": "CloudEvents dataschema https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md#dataschema. The absolute URI of the schema object for the event data. If the message definition also declares 'dataschemauri', both MUST identify the same schema object.",
                         "properties": {
                           "description": {
                             "type": "string",
@@ -21888,7 +21888,7 @@
                           },
                           "dataschema": {
                             "type": "object",
-                            "description": "CloudEvents dataschema https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md#dataschema. The URI of the schema for the event payload. Absence indicates no known schema. This attribute corresponds to the 'dataschemauri' attribute in the message definition and MUST be the same as the 'dataschemauri' attribute of the definition if present.",
+                            "description": "CloudEvents dataschema https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md#dataschema. The absolute URI of the schema object for the event data. If the message definition also declares 'dataschemauri', both MUST identify the same schema object.",
                             "properties": {
                               "description": {
                                 "type": "string",
@@ -23662,7 +23662,7 @@
                       },
                       "dataschema": {
                         "type": "object",
-                        "description": "CloudEvents dataschema https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md#dataschema. The URI of the schema for the event payload. Absence indicates no known schema. This attribute corresponds to the 'dataschemauri' attribute in the message definition and MUST be the same as the 'dataschemauri' attribute of the definition if present.",
+                        "description": "CloudEvents dataschema https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md#dataschema. The absolute URI of the schema object for the event data. If the message definition also declares 'dataschemauri', both MUST identify the same schema object.",
                         "properties": {
                           "description": {
                             "type": "string",
@@ -25499,7 +25499,7 @@
                           },
                           "dataschema": {
                             "type": "object",
-                            "description": "CloudEvents dataschema https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md#dataschema. The URI of the schema for the event payload. Absence indicates no known schema. This attribute corresponds to the 'dataschemauri' attribute in the message definition and MUST be the same as the 'dataschemauri' attribute of the definition if present.",
+                            "description": "CloudEvents dataschema https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md#dataschema. The absolute URI of the schema object for the event data. If the message definition also declares 'dataschemauri', both MUST identify the same schema object.",
                             "properties": {
                               "description": {
                                 "type": "string",

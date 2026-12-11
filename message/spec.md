@@ -792,19 +792,14 @@ Illustrating example:
 #### `datacontenttype`
 
 - Type: `String` per [RFC 2046](https://tools.ietf.org/html/rfc2046)
-- Description: Content type of the message payload. This attribute MAY be
-  duplicative with some other metadata within the message definition. For
-  example, in the case of using CloudEvents, the `envelopemetadata` attribute
-  might include the `datacontenttype` attribute. This possible duplication
-  of data is expected so as to allow for easy, more consistent discovery
-  of the message's format. This means that if this information does appear in
-  more than one location within the message metadata, all occurrences MUST
-  have the same value.
+- Description: Content type of the message payload. If more than one
+  declaration describes the content type of the same data, the declarations
+  MUST agree.
 
-  Note that when an `envelope` is defined for a message and the data of
-  interest is serialized as being nested within the envelope (e.g.
-  CloudEvents "structured" mode), then this attribute MUST be the content type
-  of the message envelope and not of the data nested within the envelope.
+  If the data is serialized inside an envelope (e.g. CloudEvents structured
+  mode), this attribute MUST describe the envelope, not the data inside it.
+  The CloudEvents `datacontenttype` context attribute describes the event
+  data in either mode.
 
   As specified in [RFC 2045](https://tools.ietf.org/html/rfc2045), the media
   type part of the content type MUST be treated in a case-insensitive manner
@@ -970,14 +965,6 @@ The following rules apply to the attribute declarations:
 - The `id` attribute's `value` SHOULD NOT be defined.
 - The `time` attribute's `value` MUST default to `0000-01-01T00:00:00Z`
   ("current time") and SHOULD NOT be declared with a different value.
-- The `datacontenttype` attribute's `value` is inferred from the
-  [`dataschemaformat`](#dataschemaformat) attribute of the message definition
-  if absent.
-- The `dataschema` attribute's `value` is inferred from the
-  [`dataschemauri`](#dataschemauri) attribute or
-  [`dataschema`](#dataschema) attribute of the message definition if
-  absent. If present, the value MUST match the `dataschemauri` attribute of the
-  message definition.
 - For the attributes in the table, an omitted declaration `type` uses the
   listed default. For other attributes, it defaults to the Core type
   corresponding to the [CloudEvents type][CloudEvents Types], if defined,
@@ -986,6 +973,39 @@ The following rules apply to the attribute declarations:
   For example, a declaration MAY use `uri` instead of `uritemplate` for a
   `source` that does not use placeholders, or constrain `subject` to `uri`.
   The resulting attribute value still follows the CloudEvents rules.
+
+When publishing an event from a message definition:
+
+- If `envelopemetadata.datacontenttype.value` is present, the publisher MUST
+  use that value for the event data. If the top-level
+  [`datacontenttype`](#datacontenttype) also describes the event data, the
+  values MUST agree. If the declaration's `value` is absent and the explicit
+  top-level `datacontenttype` describes the event data, the publisher MUST use
+  that content type. Neither
+  [`dataschemaformat`](#dataschemaformat) nor the envelope's media type
+  MUST be used to infer the event data content type.
+- If `envelopemetadata.dataschema.value` is present, the publisher MUST use
+  its value after any template substitution. If
+  [`dataschemauri`](#dataschemauri) is also present, both MUST identify the
+  same schema object for the event data. If the declaration's `value` is
+  absent and `dataschemauri` yields a non-empty absolute URI identifying
+  the schema object under the
+  [Schema Formats](../schema/spec.md#43-schema-formats) rules, the publisher
+  MUST use that URI. If the locator is relative, it MUST be resolved against
+  its defined base (the declaring Registry's root for Registry-root-relative
+  references), preserving any fragment that selects the schema object. If
+  the base is unknown, the locator cannot be used for inference. Neither an
+  inline [`dataschema`](#dataschema) nor a [`dataschemaxid`](#dataschemaxid)
+  on its own supplies a CloudEvents schema URI. The publisher MUST NOT
+  construct a URI from the inline schema or publish that schema to obtain
+  one.
+- If no value can be obtained by these rules, including when a declared
+  template cannot yet be resolved, inference is unavailable. The publisher
+  MAY omit the context attribute if its declaration and the applicable
+  CloudEvents format and binding permit omission. Otherwise, a valid
+  value MUST be supplied explicitly or obtained by resolving the declared
+  template before publication. This does not change any default defined by
+  the applicable CloudEvents format or binding.
 
 Use `stringtemplate` for an `id`, `type`, or `subject` template that does not
 represent a URI.
@@ -1041,13 +1061,17 @@ The following example declares a CloudEvent with a JSON payload. The attribute
 spite of such a declaration being absent here; the `type` of the `type`
 attribute is `string` and the attribute is `required` even though the
 declarations are absent. The `time` attribute is made `required` contrary to
-the CloudEvents base specification. The implied CloudEvents `datacontenttype`
-attribute value is `application/json` and the implied CloudEvents `dataschema`
-attribute value is `https://example.com/schemas/com.example.myevent.json`:
+the CloudEvents base specification. In binary mode, the CloudEvents
+`datacontenttype` is `application/json` from the message definition's
+`datacontenttype`, and the CloudEvents `dataschema` is
+`https://example.com/schemas/com.example.myevent.json` from `dataschemauri`.
 
-```yaml
+```json
 {
   "envelope": "CloudEvents/1.0",
+  "envelopeoptions": {
+    "mode": "binary"
+  },
   "envelopemetadata": {
     "type": {
       "value": "com.example.myevent"
@@ -1063,6 +1087,7 @@ attribute value is `https://example.com/schemas/com.example.myevent.json`:
       "required": true
     }
   },
+  "datacontenttype": "application/json",
   "dataschemaformat": "JsonSchema/draft-07",
   "dataschemauri": "https://example.com/schemas/com.example.myevent.json"
 }
