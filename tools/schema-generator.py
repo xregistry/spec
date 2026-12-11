@@ -599,9 +599,11 @@ def generate_openapi(model_definition):
         components[key] = definition
         return {"$ref": f"#/components/{section}/{key}"}
 
-    def document_path_template(template, resource):
+    def document_path_template(template, resource, version=False):
         path_item = copy.deepcopy(template)
         if not resource.get("hasdocument", True):
+            if version:
+                path_item.pop("put")
             return path_item
         if "get" in path_item:
             path_item["get"]["responses"]["303"] = {
@@ -614,29 +616,44 @@ def generate_openapi(model_definition):
                     },
                 },
             }
+        binary_document = {"schema": {"type": "string", "format": "binary"}}
         for method in ("get", "put", "post"):
             operation = path_item.get(method)
             if operation is None:
                 continue
-            if method == "put" and "201" in operation["responses"]:
-                operation["responses"]["201"]["content"] = {
-                    "application/octet-stream": {
-                        "schema": {"type": "string", "format": "binary"}
-                    },
-                    "application/json": {"schema": {}},
+            responses = operation["responses"]
+            if method == "post":
+                operation["summary"] = "Create or update a Version document"
+                operation["description"] = "Creates or updates a single Version of the Resource."
+                responses = operation["responses"] = {
+                    "200": {"description": "The updated Version."},
+                    **responses,
                 }
-            messages = [
-                response for status, response in operation["responses"].items()
-                if method in ("get", "post") and status.startswith("2")
-            ]
+            if method in ("put", "post"):
+                entity = "Version" if version or method == "post" else "Resource"
+                responses["201"].setdefault("headers", {}).setdefault("Location", {
+                    "description": f"The self URL of the newly created {entity}.",
+                    "required": True,
+                    "schema": {"type": "string", "format": "uri-reference"},
+                })
+                for status in ("200", "201"):
+                    response = responses[status]
+                    response["description"] += (
+                        " The body contains the local document bytes, or is empty "
+                        f"when xRegistry-{resource['singular']}url identifies an "
+                        "external document."
+                    )
+                    response["content"] = {
+                        "application/octet-stream": binary_document,
+                        "application/json": {"schema": {}},
+                    }
+            messages = [responses["200"]] if method == "get" else []
             if "requestBody" in operation:
                 messages.append(operation["requestBody"])
             for message in messages:
                 if "content" in message:
                     message["content"] = {
-                        "application/octet-stream": {
-                            "schema": {"type": "string", "format": "binary"}
-                        },
+                        "application/octet-stream": binary_document,
                         **message["content"]
                     }
         return path_item
@@ -857,7 +874,9 @@ def generate_openapi(model_definition):
         for _, group in model_definition.get("groups", {}).items():
             for _, resource in group.get("resources", {}).items():
                 resource = resolve_resource(group, resource)
-                versionid_template_copy = document_path_template(versionid_template, resource)
+                versionid_template_copy = document_path_template(
+                    versionid_template, resource, version=True
+                )
                 replace_refs(versionid_template_copy, "{%-resourceTypeReference-%}", f"#/components/schemas/{resource['singular']}Version")
                 replace_refs(versionid_template_copy, "{%-groupTypeReference-%}", f"#/components/schemas/{group['singular']}")
                 replace_ops(versionid_template_copy, "{%-resourceNameSingular-%}", f"{pascal(group['singular'])}{pascal(resource['singular'])}")
@@ -868,7 +887,9 @@ def generate_openapi(model_definition):
                 xid_group_singular = model_definition["groups"][xid_group_plural]["singular"]
                 source_group = model_definition["groups"][xid_group_plural]
                 source_resource = resolve_resource(source_group, source_group["resources"][xid_resource_plural])
-                versionid_template_copy = document_path_template(versionid_template, source_resource)
+                versionid_template_copy = document_path_template(
+                    versionid_template, source_resource, version=True
+                )
                 replace_refs(versionid_template_copy, "{%-resourceTypeReference-%}", f"#/components/schemas/{xid_resource_singular}Version")
                 replace_refs(versionid_template_copy, "{%-groupTypeReference-%}", f"#/components/schemas/{xid_group_singular}")
                 replace_ops(versionid_template_copy, "{%-resourceNameSingular-%}", f"{pascal(group['singular'])}{pascal(xid_resource_plural)}")
