@@ -1,7 +1,7 @@
 # Contributing to xRegistry
 
 <!-- no verify-specs -->
-<!-- words: configs conventionalcommits dco developercertificate feb ocicheck readme -->
+<!-- words: configs conventionalcommits dco developercertificate feb ocicheck readme samplescheck -->
 
 This page contains information about reporting issues, how to suggest changes as
 well as the guidelines we follow for how our documents are formatted.
@@ -133,6 +133,10 @@ include:
 To test your changes locally you have 2 options:
 1 - `make -f tools/Makefile` - run all checks with Docker, Python, and Bash
 2 - `make -f tools/Makefile docker` - run the specification checks in Docker
+
+Run `make -f tools/Makefile samplescheck` to check models and samples for
+redundant fields without starting a Registry. The `models` target also
+loads models and their matching samples into a temporary Registry.
 
 The full check starts a temporary Docker registry for the OCI round trip.
 To run that check alone, use `make -f tools/Makefile ocicheck`. The check

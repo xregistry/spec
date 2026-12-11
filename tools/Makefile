@@ -36,10 +36,7 @@ errorcheck:
 	@echo
 
 samplescheck:
-	@echo "Check for too verbose samples:"
-	tools/samplescheck */model.json workingdrafts/models/*/model.json \
-		*/samples/*json */samples/*/*json \
-		workingdrafts/models/*/samples/*.json
+	tools/modelscheck --lint-only
 	@echo
 
 hrefs:

@@ -2,17 +2,32 @@
 
 set -e
 
+if (( $# > 1 )) || [[ $# -eq 1 && "$1" != --lint-only ]]; then
+    echo "Usage: $0 [--lint-only]" >&2
+    exit 2
+fi
+
+find_models() {
+    find . -type f \( -name '*model.json' -o -name 'model-*.json' \) "$@"
+}
+
+echo "# Checking models and samples for redundant fields"
+find_models -exec tools/samplescheck {} +
+(
+    shopt -s nullglob
+    tools/samplescheck */samples/*json */samples/*/*json \
+        workingdrafts/models/*/samples/*.json
+)
+
+if [[ $# -eq 1 ]]; then
+    exit 0
+fi
+
 function clean() {
     set +e
     echo "# Stopping server"
     docker rm -f xrserver > /dev/null
 }
-
-badPatterns=(
-  "required.*false"
-  "hasdoc.*true"
-  "plural"
-)
 
 trap clean EXIT
 
@@ -40,14 +55,6 @@ while IFS= read -r -d '' fn; do
     echo "# Model: $fn"
     echo "  # Verifying"
     $XR model verify "$fn"
-
-    # Look for anti-patterns in the model
-    for pattern in "${badPatterns[@]}" ; do
-        if ( grep "$pattern" "$fn" > /dev/null ); then
-            echo Found "'$pattern'"
-            exit 1
-        fi
-    done
 
     echo "  # Loading"
     $XR model update "$fn"
@@ -77,5 +84,5 @@ while IFS= read -r -d '' fn; do
     $XR update / --replace -d '{"modelsource":{}}'
 
 echo
-done < <(find . -type f \( -name '*model.json' -o -name 'model-*.json' \) -print0)
+done < <(find_models -print0)
 

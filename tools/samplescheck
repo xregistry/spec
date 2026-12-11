@@ -10,14 +10,17 @@ badPatterns=(
   "plural"
 )
 
-for f in $* ; do
-  echo "> " $f
+rc=0
+for f in "$@" ; do
+  printf '> %s\n' "$f"
   for pattern in "${badPatterns[@]}" ; do
-    if ( grep "$pattern" "$f" > /dev/null ); then
-	  echo Found "'$pattern'" in $f
-	  rc=1
-	fi
+    if grep -- "$pattern" "$f" > /dev/null; then
+      printf "Found '%s' in %s\n" "$pattern" "$f"
+      rc=1
+    elif [[ $? -ne 1 ]]; then
+      rc=1
+    fi
   done
 done
 
-exit $rc 
+exit "$rc"
