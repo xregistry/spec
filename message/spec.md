@@ -849,6 +849,43 @@ defined by the message `protocol` rules apply.
 The following attributes are used to define the properties associated with
 the headers, properties or attributes defined for a message:
 
+A property declaration is the object that describes one such property.
+This includes the members of `envelopemetadata`, the declaration objects
+in `protocoloptions`, and the individual `name`/`value` objects in its
+header, query, and user property arrays. It does not include scalar protocol
+options or the collections containing the declarations. Where an envelope or
+protocol defines specific declaration members or types, those rules apply.
+
+When a client supplies a declaration object, the server MUST process it as a
+whole record, not as updates to individual members of an existing
+declaration. The server MUST preserve the JSON kind of each supplied value
+that is valid for the declaration, without coercing it to a string. If the
+common members apply, the server MUST preserve `specurl` when supplied. If a
+declaration exists, omitted members use their defined defaults, if any.
+Defaults MUST NOT cause the server to create a declaration that is absent.
+
+When a map is defined to be keyed by native property names, the server MUST
+validate its keys against the applicable envelope or protocol rules instead
+of Core attribute or map key naming rules. The server MUST preserve the
+spelling of valid names. For declarations carried in an array, the server
+MUST preserve the order of its entries, including repeated names where the
+protocol permits them.
+
+When a declaration contains a JSON `null` member, it is not a request to
+delete that member. Only `value` MAY be `null`, and only where this
+specification explicitly permits it for that declaration. Otherwise the server
+MUST reject the declaration ([invalid_attribute](../core/spec.md#invalid_attribute)).
+If permitted, the server MUST store and return `value: null` as distinct
+from an omitted `value`. A JSON `null` at the position of the whole
+declaration or a containing attribute follows the ordinary Core
+[write rules](../core/http.md#creating-or-updating-entities), not the rule
+for literal values inside a declaration.
+
+The [formal model](model.json) and generated schemas do not yet express the
+whole-record processing boundary, the native-name exceptions, or the
+declaration-specific literal `null` rules. In particular, Core's `any` type
+does not opt a field in to literal `null` processing.
+
 ##### `description`
 
 - Type: String
@@ -910,6 +947,10 @@ as JSON, a binary value MUST use the Base64 representation defined in
 - Constraints:
   - OPTIONAL.
   - If present, MUST be a valid value for the property.
+
+If a declaration explicitly permits a literal `null`, then `value: null`
+constrains the native property to null, not to an absent property. It does not
+add a Core data type or change the native wire encoding.
 
 If `type` is `uritemplate` or `stringtemplate`, `value` MAY contain
 placeholders. Message declarations use placeholders of the form `{name}`,
@@ -1250,8 +1291,20 @@ properties of the AMQP 1.0 [Application Properties][AMQP 1.0 Application
 Properties] section.
 
 The names of the properties MUST be of type `string` and MUST be unique within
-the scope of the map. The values of the properties MAY be of any permitted
-type.
+the scope of the map. The property names are native AMQP strings. The values
+of the properties MAY be of any permitted type. In an `application-properties`
+declaration, `value` MAY be literal `null`, regardless of the declaration's
+type for non-null values.
+
+For example, the following `application-properties` map contains a property
+constrained to literal null and a property without a value constraint:
+
+```json
+{
+  "Diagnostic Flag": { "value": null },
+  "Operation": {}
+}
+```
 
 ##### `message-annotations` (AMQP 1.0)
 
@@ -1260,8 +1313,9 @@ properties of the AMQP 1.0 [Message Annotations][AMQP 1.0 Message Annotations]
 section.
 
 The names of the properties MUST be of type `string` and MUST be unique within
-the scope of the map. The values of the properties MAY be of any permitted
-type.
+the scope of the map. The keys are native AMQP annotation names and MUST
+meet the rules of the AMQP message-annotations section. The values of the
+properties MAY be of any permitted type.
 
 ##### `delivery-annotations` (AMQP 1.0)
 
@@ -1270,8 +1324,9 @@ properties of the AMQP 1.0
 [Delivery Annotations][AMQP 1.0 Delivery Annotations] section.
 
 The names of the properties MUST be of type `string` and MUST be unique within
-the scope of the map. The values of the properties MAY be of any permitted
-type.
+the scope of the map. The keys are native AMQP annotation names and MUST
+meet the rules of the AMQP delivery-annotations section. The values of the
+properties MAY be of any permitted type.
 
 ###### `header` (AMQP 1.0)
 
@@ -1293,8 +1348,9 @@ The `footer` property is a map that contains the custom properties of the AMQP
 1.0 [Message Footer][AMQP 1.0 Message Footer] section.
 
 The names of the properties MUST be of type `string` and MUST be unique within
-the scope of the map. The values of the properties MAY be of any permitted
-type.
+the scope of the map. The keys are native AMQP footer names and MUST meet
+the rules of the AMQP footer section. The values of the properties MAY be
+of any permitted type.
 
 ##### "MQTT/3.1.1" and "MQTT/5.0" protocols
 
