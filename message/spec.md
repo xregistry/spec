@@ -965,8 +965,8 @@ The following rules apply to the attribute declarations:
 - The `specversion` attribute is implied by the message envelope and is
   OPTIONAL. If present, it MUST be declared with a `string` type and set to the
   value "1.0".
-- The `type`, `id`, and `source` attributes implicitly have the `required` flag
-  set to `true` and MUST NOT be declared as `required: false`.
+- The `specversion`, `type`, `id`, and `source` attributes implicitly have the
+  `required` flag set to `true` and MUST NOT be declared as `required: false`.
 - The `id` attribute's `value` SHOULD NOT be defined.
 - The `time` attribute's `value` MUST default to `0000-01-01T00:00:00Z`
   ("current time") and SHOULD NOT be declared with a different value.
@@ -1304,18 +1304,18 @@ to the application properties collection of other protocols.
 The following properties are defined. The MQTT 3.1.1 and MQTT 5.0 columns
 indicate whether the property is supported for the respective MQTT version.
 
-| Property                   | Type             | MQTT 3.1.1 | MQTT 5.0 | Description                      |
-| -------------------------- | ---------------- | ---------- | -------- | -------------------------------- |
-| `qos`                      | `integer`        | yes        | yes      | Quality of Service level         |
-| `retain`                   | `boolean`        | yes        | yes      | Retain flag                      |
-| `topic_name`               | `stringtemplate` | yes        | yes      | Topic name                       |
-| `payload_format_indicator` | `integer`        | no         | yes      | Payload format indicator         |
-| `message_expiry_interval`  | `integer`        | no         | yes      | Message expiry interval          |
-| `response_topic`           | `stringtemplate` | no         | yes      | Response topic                   |
-| `correlation_data`         | `stringtemplate` | no         | yes      | Correlation data                 |
-| `correlation_data_binary`  | `binary`         | no         | yes      | Binary correlation data         |
-| `content_type`             | `stringtemplate` | no         | yes      | MIME content type of the payload |
-| `user_properties`          | `array`          | no         | yes      | User properties                  |
+| Property                   | Type             | MQTT 3.1.1 | MQTT 5.0 | Description                        |
+| -------------------------- | ---------------- | ---------- | -------- | ---------------------------------- |
+| `qos`                      | `integer`        | yes        | yes      | Quality of Service level           |
+| `retain`                   | `boolean`        | yes        | yes      | Retain flag                        |
+| `topic_name`               | `stringtemplate` | yes        | yes      | Topic name                         |
+| `payload_format_indicator` | `integer`        | no         | yes      | Payload format indicator           |
+| `message_expiry_interval`  | `integer`        | no         | yes      | Message expiry interval in seconds |
+| `response_topic`           | `stringtemplate` | no         | yes      | Response topic                     |
+| `correlation_data`         | `stringtemplate` | no         | yes      | Correlation data                   |
+| `correlation_data_binary`  | `binary`         | no         | yes      | Binary correlation data           |
+| `content_type`             | `stringtemplate` | no         | yes      | MIME content type of the payload   |
+| `user_properties`          | `array`          | no         | yes      | User properties                    |
 
 The `correlation_data` and `correlation_data_binary` properties are mutually
 exclusive and MUST NOT be present at the same time.
