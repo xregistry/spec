@@ -4235,8 +4235,8 @@ impacts how the comparisons are done:
   numerics MUST NOT be treated as strings for comparison.
 - For string attributes, the following rules apply:
   - For equality, compare the strings after Unicode Default Case Folding
-    (the `C` and `F` mappings in the Unicode
-    [case-folding data](https://www.unicode.org/Public/UCD/latest/ucd/CaseFolding.txt)).
+    (the `C` and `F` mappings in the
+    [Unicode 17.0.0 case-folding data](https://www.unicode.org/Public/17.0.0/ucd/CaseFolding.txt)).
     Apply the fold to the whole string. The folded strings MUST match
     exactly, without normalization or locale-specific rules. For a wildcard
     comparison, identify the wildcards and escapes before folding the

@@ -5,6 +5,7 @@ import math
 import os
 import re
 from functools import lru_cache
+from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 from jsonpointer import EndOfList, JsonPointerException, resolve_pointer
@@ -210,8 +211,29 @@ def _selector_spelling(value):
     return str(value)
 
 
+@lru_cache(maxsize=1)
+def _selector_casefold():
+    # Same Unicode release as the Core specification; see tools/unicode/LICENSE.txt.
+    path = Path(__file__).with_name("unicode") / "CaseFolding-17.0.0.txt"
+    mappings = {}
+    with path.open(encoding="utf-8") as data:
+        for line in data:
+            entry = line.partition("#")[0].strip()
+            if not entry:
+                continue
+            codepoint, status, mapping, _ = entry.split(";")
+            if status.strip() in ("C", "F"):
+                mappings[chr(int(codepoint, 16))] = "".join(
+                    chr(int(part, 16)) for part in mapping.split()
+                )
+    return mappings
+
+
 def _selector_key(value):
-    return value.isascii(), tuple(character.casefold() for character in value)
+    if value.isascii():
+        return True, tuple(value.lower())
+    mappings = _selector_casefold()
+    return False, tuple(mappings.get(character, character) for character in value)
 
 
 def effective_enum(definition):
@@ -1055,11 +1077,8 @@ def generate_openapi(model_definition):
 @lru_cache(maxsize=1)
 def _selector_case_variants():
     variants = {}
-    for codepoint in range(0x110000):
-        character = chr(codepoint)
-        folded = character.casefold()
-        if folded != character:
-            variants.setdefault(folded, set()).add(character)
+    for character, folded in _selector_casefold().items():
+        variants.setdefault(folded, set()).add(character)
     return variants
 
 
@@ -1067,13 +1086,15 @@ def _ifvalue_guard(type_name, value):
     scalar_type = json_type_mapping[type_name].get("type")
     if scalar_type == "string":
         ascii_only = value.isascii()
-        variants = {} if ascii_only else _selector_case_variants()
+        if not ascii_only:
+            mappings = _selector_casefold()
+            variants = _selector_case_variants()
         parts = []
         for character in value:
-            folded = character.casefold()
             if ascii_only:
                 spellings = {character.lower(), character.upper()}
             else:
+                folded = mappings.get(character, character)
                 spellings = {character} | variants.get(folded, set())
                 if len(folded) == 1:
                     spellings.add(folded)

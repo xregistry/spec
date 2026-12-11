@@ -490,8 +490,8 @@ The following describes the attributes of the Registry model:
     matches a non-ASCII string. For example, `KAFKA` matches `kafka`, not
     `\u212AAFKA` (with U+212A KELVIN SIGN as its first character).
   - Otherwise, compare corresponding Unicode code points using Default
-    Case Folding (the `C` and `F` mappings in the Unicode
-    [case-folding data](https://www.unicode.org/Public/UCD/latest/ucd/CaseFolding.txt)).
+    Case Folding (the `C` and `F` mappings in the
+    [Unicode 17.0.0 case-folding data](https://www.unicode.org/Public/17.0.0/ucd/CaseFolding.txt)).
     Both inputs MUST have the same number of code points, and each
     corresponding pair MUST have equal folded forms. Do not normalize
     either string or concatenate the results of folding different code

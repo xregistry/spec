@@ -1052,6 +1052,8 @@ class TestSchemaGenerator:
                 'KAFKA': {'siblingattributes': {'topic': {'type': 'string'}}},
                 '\u212aAFKA': {'siblingattributes': {'label': {'type': 'string'}}},
                 '\u00c9t\u00c9': {'siblingattributes': {'season': {'type': 'string'}}},
+                '\ua7cf': {'siblingattributes': {'region': {'type': 'string'}}},
+                '\u00dfI': {'siblingattributes': {'locale': {'type': 'string'}}},
             }}},
         }}}), encoding='utf-8')
         document = self.generate_schema(model_path, dialect, tools_dir)
@@ -1071,6 +1073,26 @@ class TestSchemaGenerator:
         assert not validator.is_valid({'protocol': '\u212aafka', 'topic': 'orders'})
         assert not validator.is_valid({'protocol': 'kafka', 'label': 'custom'})
         validator.validate({'protocol': '\u00e9t\u00e9', 'season': 'summer'})
+        validator.validate({'protocol': '\ua7ce', 'region': 'custom'})
+        validator.validate({'protocol': '\u1e9ei', 'locale': 'custom'})
+        assert not validator.is_valid({'protocol': 'SSI', 'locale': 'custom'})
+        assert not validator.is_valid({'protocol': '\u00df\u0131', 'locale': 'custom'})
+
+    def test_ifvalues_reject_unicode_17_duplicate_selectors(self, tools_dir, tmp_path):
+        model_path = tmp_path / 'model.json'
+        model_path.write_text(json.dumps({'groups': {'catalogs': {
+            'singular': 'catalog',
+            'attributes': {'protocol': {'type': 'string', 'ifvalues': {
+                '\ua7ce': {'siblingattributes': {'region': {'type': 'string'}}},
+                '\ua7cf': {'siblingattributes': {'locale': {'type': 'string'}}},
+            }}},
+        }}}), encoding='utf-8')
+        result = subprocess.run(
+            ['python', 'schema-generator.py', '--type', 'json-schema', str(model_path)],
+            cwd=tools_dir, capture_output=True, text=True, timeout=30,
+        )
+        assert result.returncode != 0
+        assert 'Duplicate case-insensitive ifvalues key' in result.stderr
 
     @pytest.mark.parametrize('dialect', ['json-schema', 'openapi'])
     def test_decimal_ifvalues_select_numeric_values(self, tools_dir, tmp_path, dialect):
