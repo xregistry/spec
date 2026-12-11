@@ -3242,6 +3242,25 @@ rules:
 - When the flag allows for multiple values, then each value MUST be
   serialized as a separate query parameter per the previous bullets.
 
+When a character would otherwise be interpreted as a query parameter or
+list separator, clients MUST percent encode it as data per
+[RFC3986, section 2.4](https://www.rfc-editor.org/rfc/rfc3986#section-2.4).
+For example, use `%26` for `&` in parameter data and `%2C` for a comma in a
+list item. A literal percent sign is encoded as `%25`.
+
+Servers MUST parse the query in this order:
+
+1. Split parameters at literal `&` characters.
+2. Split each parameter at its first literal `=`, if present, and percent
+   decode the name exactly once.
+3. If the flag defines a comma-separated list, split its raw value at literal
+   commas. Percent decode each resulting value or list item exactly once.
+
+A decoded separator is part of the data, not a new separator.
+
+When following a pagination `next` link, clients MUST use the query as
+provided in the link, without decoding and rebuilding it.
+
 There are exceptions to these rules as specified by the following:
 
 ### `?filter` Flag
@@ -3264,6 +3283,13 @@ Where:
 - The `?filter` query parameter MAY appear multiple times and if so MUST
   be evaluated as a logical `OR` with the other `?filter` query parameters that
   appear - per the [core specification](./spec.md#filter-flag).
+
+For example:
+- `?filter=name=a%2Cb` matches the name `a,b`.
+- `?filter=name=a%2Cb,description=x%26y` matches the name `a,b` AND the
+  description `x&y`.
+- `?filter=name=a%252Cb&filter=name=a%26b` matches the name `a%2Cb` OR the
+  name `a&b`.
 
 The abstract processing logic would be:
 - For each `?filter` query parameter, find all entities that satisfy all

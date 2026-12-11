@@ -4305,7 +4305,7 @@ Using the [HTTP protocol binding](./http.md) syntax:
 | / | `?filter=endpoints.description=*cool*` | Only endpoints with the word `cool` in the description |
 | /endpoints | `?filter=description=*CooL*` | Similar results as previous, with a different request URL |
 | / | `?filter=endpoints.messages.versions.versionid=1.0` | Only versions (and their owning parents) that have a `versionid` of `1.0` |
-| / | `?filter=endpoints.name=myendpoint,endpoints.description=*cool*& filter=schemagroups.labels.stage=dev` | Only endpoints whose name is `myendpoint` and whose description contains the word `cool`, as well as any schemagroups with a `label` name/value pair of `stage/dev` |
+| / | `?filter=endpoints.name=myendpoint,endpoints.description=*cool*&filter=schemagroups.labels.stage=dev` | Only endpoints whose name is `myendpoint` and whose description contains the word `cool`, as well as any schemagroups with a `label` name/value pair of `stage/dev` |
 | / | `?filter=description=no-match` | Returns a 404 if the Registry's `description` doesn't equal `no-match` |
 | / | `?filter=endpoints.messages.meta.readonly=true` | Only messages that are `readonly` |
 
