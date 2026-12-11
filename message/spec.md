@@ -948,7 +948,7 @@ to lower-case alphanumerical characters without separators.
 [`envelopeoptions`](#envelopeoptions) holds serialization options such as mode
 and format, not these property declarations.
 
-The base attributes are defined as follows:
+The default declaration types for the base attributes are:
 
 | Attribute         | Type          |
 | ----------------- | ------------- |
@@ -981,12 +981,14 @@ The following rules apply to the attribute declarations:
   [`dataschema`](#dataschema) attribute of the message definition if
   absent. If present, the value MUST match the `dataschemauri` attribute of the
   message definition.
-- The `type` of the property definition defaults to the Core type
-  corresponding to the [CloudEvents type][CloudEvents Types] for the attribute,
-  if any. The `type` MAY be changed to further constrain the attribute using
-  a Core data type. For instance, the `source` type `uri` MAY be changed to
-  `uritemplate`, or the `subject` type `string` MAY be constrained to a `uri`.
-  If no CloudEvents type definition exists, the default value MUST be `string`.
+- For the attributes in the table, an omitted declaration `type` uses the
+  listed default. For other attributes, it defaults to the Core type
+  corresponding to the [CloudEvents type][CloudEvents Types], if defined,
+  and to `string` otherwise.
+- A declaration MAY use a different Core type to constrain the attribute.
+  For example, a declaration MAY use `uri` instead of `uritemplate` for a
+  `source` that does not use placeholders, or constrain `subject` to `uri`.
+  The resulting attribute value still follows the CloudEvents rules.
 
 The values of all `string` and `uritemplate`-typed attributes MAY contain
 placeholders using the [RFC6570][RFC6570] Level 1 URI Template syntax. When the
@@ -1013,8 +1015,8 @@ a message (see the [model file](model.json) for the complete definition):
     "type": "string"
   },
   "source": {
-    "value": "<STRING>", ?
-    "type": "string"
+    "value": "<URITEMPLATE>", ?
+    "type": "uritemplate"
   },
   "subject": {
     "value": "<STRING>", ?
@@ -1060,7 +1062,7 @@ attribute value is `https://example.com/schemas/com.example.myevent.json`:
     },
     "time": {
       "required": true
-    },
+    }
   },
   "dataschemaformat": "JsonSchema/draft-07",
   "dataschemauri": "https://example.com/schemas/com.example.myevent.json"
