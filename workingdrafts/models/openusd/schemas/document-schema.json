@@ -72,7 +72,7 @@
           "documenturl": {
             "type": "string",
             "format": "uri-reference",
-            "description": "URL of the usdasset document, as served by this registry or the linked usdasseturl"
+            "description": "URI of the usdasset document, as served by this registry or the linked usdasseturl"
           },
           "format": {
             "type": "string",
@@ -224,7 +224,7 @@
           "documenturl": {
             "type": "string",
             "format": "uri-reference",
-            "description": "URL of the usdasset document, as served by this registry or the linked usdasseturl"
+            "description": "URI of the usdasset document, as served by this registry or the linked usdasseturl"
           },
           "format": {
             "type": "string",

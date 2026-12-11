@@ -394,7 +394,7 @@
           },
           "documenturl": {
             "type": "uri",
-            "description": "URL of the thingdescription document, as served by this registry or the linked thingdescriptionurl"
+            "description": "URI of the thingdescription document, as served by this registry or the linked thingdescriptionurl"
           },
           "thingdescription": {
             "type": "any",
@@ -406,7 +406,7 @@
           },
           "thingdescriptionurl": {
             "type": "uri",
-            "description": "URL of the thingdescription document"
+            "description": "URI of the thingdescription document"
           },
           "versionsurl": {
             "type": "uri"
@@ -782,7 +782,7 @@
           },
           "documenturl": {
             "type": "uri",
-            "description": "URL of the thingmodel document, as served by this registry or the linked thingmodelurl"
+            "description": "URI of the thingmodel document, as served by this registry or the linked thingmodelurl"
           },
           "thingmodel": {
             "type": "any",
@@ -794,7 +794,7 @@
           },
           "thingmodelurl": {
             "type": "uri",
-            "description": "URL of the thingmodel document"
+            "description": "URI of the thingmodel document"
           },
           "versionsurl": {
             "type": "uri"

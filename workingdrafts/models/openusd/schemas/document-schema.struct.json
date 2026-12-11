@@ -306,7 +306,7 @@
           },
           "documenturl": {
             "type": "uri",
-            "description": "URL of the usdasset document, as served by this registry or the linked usdasseturl"
+            "description": "URI of the usdasset document, as served by this registry or the linked usdasseturl"
           },
           "usdasset": {
             "type": "any",
@@ -318,7 +318,7 @@
           },
           "usdasseturl": {
             "type": "uri",
-            "description": "URL of the usdasset document"
+            "description": "URI of the usdasset document"
           },
           "versionsurl": {
             "type": "uri"

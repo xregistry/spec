@@ -78,7 +78,7 @@
           "documenturl": {
             "type": "string",
             "format": "uri-reference",
-            "description": "URL of the thingdescription document, as served by this registry or the linked thingdescriptionurl"
+            "description": "URI of the thingdescription document, as served by this registry or the linked thingdescriptionurl"
           },
           "versionorigin": {
             "type": "string",
@@ -282,7 +282,7 @@
           "documenturl": {
             "type": "string",
             "format": "uri-reference",
-            "description": "URL of the thingdescription document, as served by this registry or the linked thingdescriptionurl"
+            "description": "URI of the thingdescription document, as served by this registry or the linked thingdescriptionurl"
           },
           "versionorigin": {
             "type": "string",
@@ -493,7 +493,7 @@
           "documenturl": {
             "type": "string",
             "format": "uri-reference",
-            "description": "URL of the thingmodel document, as served by this registry or the linked thingmodelurl"
+            "description": "URI of the thingmodel document, as served by this registry or the linked thingmodelurl"
           },
           "versionorigin": {
             "type": "string",
@@ -661,7 +661,7 @@
           "documenturl": {
             "type": "string",
             "format": "uri-reference",
-            "description": "URL of the thingmodel document, as served by this registry or the linked thingmodelurl"
+            "description": "URI of the thingmodel document, as served by this registry or the linked thingmodelurl"
           },
           "versionorigin": {
             "type": "string",

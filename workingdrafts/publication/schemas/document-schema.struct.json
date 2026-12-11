@@ -451,7 +451,7 @@
           },
           "documenturl": {
             "type": "uri",
-            "description": "URL of the object document, as served by this registry or the linked objecturl"
+            "description": "URI of the object document, as served by this registry or the linked objecturl"
           },
           "object": {
             "type": "any",
@@ -463,7 +463,7 @@
           },
           "objecturl": {
             "type": "uri",
-            "description": "URL of the object document"
+            "description": "URI of the object document"
           },
           "versionsurl": {
             "type": "uri"
@@ -678,7 +678,7 @@
           },
           "documenturl": {
             "type": "uri",
-            "description": "URL of the snapshot document, as served by this registry or the linked snapshoturl"
+            "description": "URI of the snapshot document, as served by this registry or the linked snapshoturl"
           },
           "snapshot": {
             "type": "any",
@@ -690,7 +690,7 @@
           },
           "snapshoturl": {
             "type": "uri",
-            "description": "URL of the snapshot document"
+            "description": "URI of the snapshot document"
           },
           "versionsurl": {
             "type": "uri"

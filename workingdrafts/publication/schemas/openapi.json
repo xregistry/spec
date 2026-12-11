@@ -1818,7 +1818,7 @@
         "description": "Gets the resource (default version). Supports $details view via the 'doc' query parameter. (See spec: Retrieving a Resource and Retrieving a Resource as Metadata)\n\nSee the [xRegistry Core HTTP Header Processing rules](https://github.com/xregistry/spec/blob/main/core/http.md#http-header-processing).",
         "responses": {
           "200": {
-            "description": "The resource (or a redirect if a RESOURCEurl is set).",
+            "description": "The resource.",
             "headers": {
               "Content-Location": {
                 "description": "Permalink location of the returned version.",
@@ -2387,7 +2387,7 @@
         "description": "Gets the resource (default version). Supports $details view via the 'doc' query parameter. (See spec: Retrieving a Resource and Retrieving a Resource as Metadata)\n\nSee the [xRegistry Core HTTP Header Processing rules](https://github.com/xregistry/spec/blob/main/core/http.md#http-header-processing).",
         "responses": {
           "200": {
-            "description": "The resource (or a redirect if a RESOURCEurl is set).",
+            "description": "The resource.",
             "headers": {
               "Content-Location": {
                 "description": "Permalink location of the returned version.",
@@ -2497,6 +2497,94 @@
           },
           "500": {
             "$ref": "#/components/responses/InternalServerError"
+          },
+          "303": {
+            "description": "Redirect to the URI of the external document.",
+            "headers": {
+              "Location": {
+                "description": "The URI of the external document.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              },
+              "xRegistry-objectid": {
+                "$ref": "#/components/headers/xRegistry-objectid"
+              },
+              "xRegistry-versionid": {
+                "$ref": "#/components/headers/xRegistry-versionid"
+              },
+              "xRegistry-name": {
+                "$ref": "#/components/headers/xRegistry-name"
+              },
+              "xRegistry-description": {
+                "$ref": "#/components/headers/xRegistry-description"
+              },
+              "xRegistry-ancestorid": {
+                "$ref": "#/components/headers/xRegistry-ancestorid"
+              },
+              "xRegistry-format": {
+                "$ref": "#/components/headers/xRegistry-format"
+              },
+              "xRegistry-formatvalidatedreason": {
+                "$ref": "#/components/headers/xRegistry-formatvalidatedreason"
+              },
+              "xRegistry-compatibilityvalidatedreason": {
+                "$ref": "#/components/headers/xRegistry-compatibilityvalidatedreason"
+              },
+              "xRegistry-self": {
+                "$ref": "#/components/headers/xRegistry-self"
+              },
+              "xRegistry-shortself": {
+                "$ref": "#/components/headers/xRegistry-shortself"
+              },
+              "xRegistry-documentation": {
+                "$ref": "#/components/headers/xRegistry-documentation"
+              },
+              "xRegistry-icon": {
+                "$ref": "#/components/headers/xRegistry-icon"
+              },
+              "xRegistry-xid": {
+                "$ref": "#/components/headers/xRegistry-xid"
+              },
+              "xRegistry-epoch": {
+                "$ref": "#/components/headers/xRegistry-epoch"
+              },
+              "xRegistry-isdefault": {
+                "$ref": "#/components/headers/xRegistry-isdefault"
+              },
+              "xRegistry-createdat": {
+                "$ref": "#/components/headers/xRegistry-createdat"
+              },
+              "xRegistry-modifiedat": {
+                "$ref": "#/components/headers/xRegistry-modifiedat"
+              },
+              "xRegistry-formatvalidated": {
+                "$ref": "#/components/headers/xRegistry-formatvalidated"
+              },
+              "xRegistry-compatibilityvalidated": {
+                "$ref": "#/components/headers/xRegistry-compatibilityvalidated"
+              },
+              "xRegistry-objecturl": {
+                "$ref": "#/components/headers/xRegistry-objecturl"
+              },
+              "xRegistry-documenturl": {
+                "$ref": "#/components/headers/xRegistry-documenturl"
+              },
+              "xRegistry-detailsurl": {
+                "$ref": "#/components/headers/xRegistry-detailsurl"
+              },
+              "xRegistry-metaurl": {
+                "$ref": "#/components/headers/xRegistry-metaurl"
+              },
+              "xRegistry-versionsurl": {
+                "$ref": "#/components/headers/xRegistry-versionsurl"
+              },
+              "xRegistry-versionscount": {
+                "$ref": "#/components/headers/xRegistry-versionscount"
+              }
+            }
           }
         }
       },
@@ -2998,7 +3086,7 @@
         "description": "Gets the resource (default version). Supports $details view via the 'doc' query parameter. (See spec: Retrieving a Resource and Retrieving a Resource as Metadata)\n\nSee the [xRegistry Core HTTP Header Processing rules](https://github.com/xregistry/spec/blob/main/core/http.md#http-header-processing).",
         "responses": {
           "200": {
-            "description": "The resource (or a redirect if a RESOURCEurl is set).",
+            "description": "The resource.",
             "headers": {
               "Content-Location": {
                 "description": "Permalink location of the returned version.",
@@ -3108,6 +3196,94 @@
           },
           "500": {
             "$ref": "#/components/responses/InternalServerError"
+          },
+          "303": {
+            "description": "Redirect to the URI of the external document.",
+            "headers": {
+              "Location": {
+                "description": "The URI of the external document.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              },
+              "xRegistry-snapshotid": {
+                "$ref": "#/components/headers/xRegistry-snapshotid"
+              },
+              "xRegistry-versionid": {
+                "$ref": "#/components/headers/xRegistry-versionid"
+              },
+              "xRegistry-name": {
+                "$ref": "#/components/headers/xRegistry-name"
+              },
+              "xRegistry-description": {
+                "$ref": "#/components/headers/xRegistry-description"
+              },
+              "xRegistry-ancestorid": {
+                "$ref": "#/components/headers/xRegistry-ancestorid"
+              },
+              "xRegistry-format": {
+                "$ref": "#/components/headers/xRegistry-format"
+              },
+              "xRegistry-formatvalidatedreason": {
+                "$ref": "#/components/headers/xRegistry-formatvalidatedreason"
+              },
+              "xRegistry-compatibilityvalidatedreason": {
+                "$ref": "#/components/headers/xRegistry-compatibilityvalidatedreason"
+              },
+              "xRegistry-self": {
+                "$ref": "#/components/headers/xRegistry-self"
+              },
+              "xRegistry-shortself": {
+                "$ref": "#/components/headers/xRegistry-shortself"
+              },
+              "xRegistry-documentation": {
+                "$ref": "#/components/headers/xRegistry-documentation"
+              },
+              "xRegistry-icon": {
+                "$ref": "#/components/headers/xRegistry-icon"
+              },
+              "xRegistry-xid": {
+                "$ref": "#/components/headers/xRegistry-xid"
+              },
+              "xRegistry-epoch": {
+                "$ref": "#/components/headers/xRegistry-epoch"
+              },
+              "xRegistry-isdefault": {
+                "$ref": "#/components/headers/xRegistry-isdefault"
+              },
+              "xRegistry-createdat": {
+                "$ref": "#/components/headers/xRegistry-createdat"
+              },
+              "xRegistry-modifiedat": {
+                "$ref": "#/components/headers/xRegistry-modifiedat"
+              },
+              "xRegistry-formatvalidated": {
+                "$ref": "#/components/headers/xRegistry-formatvalidated"
+              },
+              "xRegistry-compatibilityvalidated": {
+                "$ref": "#/components/headers/xRegistry-compatibilityvalidated"
+              },
+              "xRegistry-snapshoturl": {
+                "$ref": "#/components/headers/xRegistry-snapshoturl"
+              },
+              "xRegistry-documenturl": {
+                "$ref": "#/components/headers/xRegistry-documenturl"
+              },
+              "xRegistry-detailsurl": {
+                "$ref": "#/components/headers/xRegistry-detailsurl"
+              },
+              "xRegistry-metaurl": {
+                "$ref": "#/components/headers/xRegistry-metaurl"
+              },
+              "xRegistry-versionsurl": {
+                "$ref": "#/components/headers/xRegistry-versionsurl"
+              },
+              "xRegistry-versionscount": {
+                "$ref": "#/components/headers/xRegistry-versionscount"
+              }
+            }
           }
         }
       },
@@ -4276,6 +4452,85 @@
           },
           "500": {
             "$ref": "#/components/responses/InternalServerError"
+          },
+          "303": {
+            "description": "Redirect to the URI of the external document.",
+            "headers": {
+              "Location": {
+                "description": "The URI of the external document.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              },
+              "xRegistry-objectid": {
+                "$ref": "#/components/headers/xRegistry-objectid"
+              },
+              "xRegistry-versionid": {
+                "$ref": "#/components/headers/xRegistry-versionid"
+              },
+              "xRegistry-name": {
+                "$ref": "#/components/headers/xRegistry-name"
+              },
+              "xRegistry-description": {
+                "$ref": "#/components/headers/xRegistry-description"
+              },
+              "xRegistry-ancestorid": {
+                "$ref": "#/components/headers/xRegistry-ancestorid"
+              },
+              "xRegistry-format": {
+                "$ref": "#/components/headers/xRegistry-format"
+              },
+              "xRegistry-formatvalidatedreason": {
+                "$ref": "#/components/headers/xRegistry-formatvalidatedreason"
+              },
+              "xRegistry-compatibilityvalidatedreason": {
+                "$ref": "#/components/headers/xRegistry-compatibilityvalidatedreason"
+              },
+              "xRegistry-self": {
+                "$ref": "#/components/headers/xRegistry-self"
+              },
+              "xRegistry-shortself": {
+                "$ref": "#/components/headers/xRegistry-shortself"
+              },
+              "xRegistry-documentation": {
+                "$ref": "#/components/headers/xRegistry-documentation"
+              },
+              "xRegistry-icon": {
+                "$ref": "#/components/headers/xRegistry-icon"
+              },
+              "xRegistry-xid": {
+                "$ref": "#/components/headers/xRegistry-xid"
+              },
+              "xRegistry-epoch": {
+                "$ref": "#/components/headers/xRegistry-epoch"
+              },
+              "xRegistry-isdefault": {
+                "$ref": "#/components/headers/xRegistry-isdefault"
+              },
+              "xRegistry-createdat": {
+                "$ref": "#/components/headers/xRegistry-createdat"
+              },
+              "xRegistry-modifiedat": {
+                "$ref": "#/components/headers/xRegistry-modifiedat"
+              },
+              "xRegistry-formatvalidated": {
+                "$ref": "#/components/headers/xRegistry-formatvalidated"
+              },
+              "xRegistry-compatibilityvalidated": {
+                "$ref": "#/components/headers/xRegistry-compatibilityvalidated"
+              },
+              "xRegistry-objecturl": {
+                "$ref": "#/components/headers/xRegistry-objecturl"
+              },
+              "xRegistry-documenturl": {
+                "$ref": "#/components/headers/xRegistry-documenturl"
+              },
+              "xRegistry-detailsurl": {
+                "$ref": "#/components/headers/xRegistry-detailsurl"
+              }
+            }
           }
         }
       },
@@ -4455,6 +4710,85 @@
           },
           "500": {
             "$ref": "#/components/responses/InternalServerError"
+          },
+          "303": {
+            "description": "Redirect to the URI of the external document.",
+            "headers": {
+              "Location": {
+                "description": "The URI of the external document.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              },
+              "xRegistry-snapshotid": {
+                "$ref": "#/components/headers/xRegistry-snapshotid"
+              },
+              "xRegistry-versionid": {
+                "$ref": "#/components/headers/xRegistry-versionid"
+              },
+              "xRegistry-name": {
+                "$ref": "#/components/headers/xRegistry-name"
+              },
+              "xRegistry-description": {
+                "$ref": "#/components/headers/xRegistry-description"
+              },
+              "xRegistry-ancestorid": {
+                "$ref": "#/components/headers/xRegistry-ancestorid"
+              },
+              "xRegistry-format": {
+                "$ref": "#/components/headers/xRegistry-format"
+              },
+              "xRegistry-formatvalidatedreason": {
+                "$ref": "#/components/headers/xRegistry-formatvalidatedreason"
+              },
+              "xRegistry-compatibilityvalidatedreason": {
+                "$ref": "#/components/headers/xRegistry-compatibilityvalidatedreason"
+              },
+              "xRegistry-self": {
+                "$ref": "#/components/headers/xRegistry-self"
+              },
+              "xRegistry-shortself": {
+                "$ref": "#/components/headers/xRegistry-shortself"
+              },
+              "xRegistry-documentation": {
+                "$ref": "#/components/headers/xRegistry-documentation"
+              },
+              "xRegistry-icon": {
+                "$ref": "#/components/headers/xRegistry-icon"
+              },
+              "xRegistry-xid": {
+                "$ref": "#/components/headers/xRegistry-xid"
+              },
+              "xRegistry-epoch": {
+                "$ref": "#/components/headers/xRegistry-epoch"
+              },
+              "xRegistry-isdefault": {
+                "$ref": "#/components/headers/xRegistry-isdefault"
+              },
+              "xRegistry-createdat": {
+                "$ref": "#/components/headers/xRegistry-createdat"
+              },
+              "xRegistry-modifiedat": {
+                "$ref": "#/components/headers/xRegistry-modifiedat"
+              },
+              "xRegistry-formatvalidated": {
+                "$ref": "#/components/headers/xRegistry-formatvalidated"
+              },
+              "xRegistry-compatibilityvalidated": {
+                "$ref": "#/components/headers/xRegistry-compatibilityvalidated"
+              },
+              "xRegistry-snapshoturl": {
+                "$ref": "#/components/headers/xRegistry-snapshoturl"
+              },
+              "xRegistry-documenturl": {
+                "$ref": "#/components/headers/xRegistry-documenturl"
+              },
+              "xRegistry-detailsurl": {
+                "$ref": "#/components/headers/xRegistry-detailsurl"
+              }
+            }
           }
         }
       },
@@ -5254,7 +5588,7 @@
           "documenturl": {
             "type": "string",
             "format": "uri-reference",
-            "description": "URL of the object document, as served by this registry or the linked objecturl"
+            "description": "URI of the object document, as served by this registry or the linked objecturl"
           }
         },
         "oneOf": [
@@ -5374,7 +5708,7 @@
           "documenturl": {
             "type": "string",
             "format": "uri-reference",
-            "description": "URL of the object document, as served by this registry or the linked objecturl"
+            "description": "URI of the object document, as served by this registry or the linked objecturl"
           },
           "versionsurl": {
             "type": "string",
@@ -5446,7 +5780,7 @@
           "documenturl": {
             "type": "string",
             "format": "uri-reference",
-            "description": "URL of the snapshot document, as served by this registry or the linked snapshoturl"
+            "description": "URI of the snapshot document, as served by this registry or the linked snapshoturl"
           },
           "contenttype": {
             "type": "string"
@@ -5569,7 +5903,7 @@
           "documenturl": {
             "type": "string",
             "format": "uri-reference",
-            "description": "URL of the snapshot document, as served by this registry or the linked snapshoturl"
+            "description": "URI of the snapshot document, as served by this registry or the linked snapshoturl"
           },
           "contenttype": {
             "type": "string"

@@ -1152,7 +1152,7 @@
         "description": "Gets the resource (default version). Supports $details view via the 'doc' query parameter. (See spec: Retrieving a Resource and Retrieving a Resource as Metadata)\n\nSee the [xRegistry Core HTTP Header Processing rules](https://github.com/xregistry/spec/blob/main/core/http.md#http-header-processing).",
         "responses": {
           "200": {
-            "description": "The resource (or a redirect if a RESOURCEurl is set).",
+            "description": "The resource.",
             "headers": {
               "Content-Location": {
                 "description": "Permalink location of the returned version.",
