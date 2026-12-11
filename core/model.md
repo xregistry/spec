@@ -3,6 +3,7 @@
 <!-- words: compat validatecompatibility validateformat strictvalidation -->
 <!-- words: compatibilityvalidated formatvalidated -->
 <!-- words: validators matchversions -->
+<!-- words: casefolding ucd -->
 
 ## Abstract
 

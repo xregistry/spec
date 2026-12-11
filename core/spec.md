@@ -8,6 +8,7 @@
 <!-- words: href schemaregistry missingschema webpage -->
 <!-- words: bnvsba documenturl -->
 <!-- words: stringtemplate -->
+<!-- words: casefolding ucd -->
 
 ## Abstract
 
