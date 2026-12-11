@@ -705,7 +705,7 @@ including one that supports several formats, can import them without ambiguity.
 
 In a serialized registry representation, a document Resource can carry its
 document as an [embedded JSON value](spec.md#resource-attribute), a
-[base64-encoded value](spec.md#resourcebase64-attribute), or an [external URL
+[base64-encoded value](spec.md#resourcebase64-attribute), or an [external URI
 reference](spec.md#resourceurl-attribute). These are serialization choices;
 they do not prescribe how the server stores the document.
 
@@ -716,12 +716,13 @@ is base64 encoded in `schemabase64`. The `contenttype` attribute identifies the
 document's media type.
 
 You can also refer to the target document through a `<RESOURCE>url` attribute.
-The URL can identify an HTTP resource or a file-system location, which allows
-documents in an existing registry or public repository to remain in place. The
-`format` and `contenttype` information still needs to exist in xRegistry so
-that clients can interpret the document before resolving it. The registry does
-not resolve the URL or load the content; clients do that. API servers can also
-use external links when proxying content from non-xRegistry registries; see
+The URI can be a URL to an HTTP resource or a file-system location, or a URN
+that clients recognize. This lets documents in an existing registry or public
+repository remain in place. The `format` and `contenttype` information still
+needs to exist in xRegistry so that clients can interpret the document before
+resolving the URI. The registry does not resolve the URI or load the content;
+clients do that. API servers can also use external links when proxying content
+from non-xRegistry registries; see
 [Storage and data-source choices](#831-storage-and-data-source-choices).
 
 ### 8.3. Federation

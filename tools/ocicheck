@@ -33,7 +33,10 @@ if ! oras version 2>/dev/null | grep '^Version:[[:space:]]*1\.3\.0$' >/dev/null;
     export PATH="$scratch:$PATH"
 fi
 
-registry=$("$engine" run --detach --publish 127.0.0.1::5000 "$image")
+if ! "$engine" image inspect "$image" >/dev/null 2>&1; then
+    "$engine" pull "$image"
+fi
+registry=$("$engine" run --pull=never --detach --publish 127.0.0.1::5000 "$image")
 address=$("$engine" port "$registry" 5000/tcp)
 curl --fail --silent --show-error --retry 15 --retry-delay 1 \
     --retry-connrefused --max-time 2 --noproxy '*' "http://$address/v2/" >/dev/null
