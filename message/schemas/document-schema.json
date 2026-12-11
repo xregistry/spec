@@ -49,6 +49,10 @@
       "type": "string",
       "format": "uri"
     },
+    "$schema": {
+      "type": "string",
+      "format": "uri-reference"
+    },
     "registryid": {
       "type": "string"
     },
@@ -141,6 +145,10 @@
             "type": "string",
             "format": "uri"
           },
+          "$schema": {
+            "type": "string",
+            "format": "uri-reference"
+          },
           "ancestorid": {
             "type": "string"
           },
@@ -202,12 +210,6 @@
           "envelopemetadata": {},
           "envelopeoptions": {},
           "protocoloptions": {}
-        },
-        "patternProperties": {
-          "^\\$schema(?![\\s\\S])": {
-            "type": "string",
-            "format": "uri-reference"
-          }
         },
         "allOf": [
           {
@@ -1556,6 +1558,10 @@
             "type": "string",
             "format": "uri"
           },
+          "$schema": {
+            "type": "string",
+            "format": "uri-reference"
+          },
           "versionid": {
             "type": "string"
           },
@@ -1649,10 +1655,8 @@
                   "deprecated": {},
                   "defaultversionid": {},
                   "defaultversionurl": {},
-                  "defaultversionsticky": {}
-                },
-                "patternProperties": {
-                  "^\\$schema(?![\\s\\S])": {
+                  "defaultversionsticky": {},
+                  "$schema": {
                     "type": "string",
                     "format": "uri-reference"
                   }
@@ -1708,12 +1712,6 @@
           "envelopemetadata": {},
           "envelopeoptions": {},
           "protocoloptions": {}
-        },
-        "patternProperties": {
-          "^\\$schema(?![\\s\\S])": {
-            "type": "string",
-            "format": "uri-reference"
-          }
         },
         "allOf": [
           {
@@ -3062,6 +3060,10 @@
             "type": "string",
             "format": "uri"
           },
+          "$schema": {
+            "type": "string",
+            "format": "uri-reference"
+          },
           "deprecated": {
             "type": "object",
             "properties": {
@@ -3119,12 +3121,6 @@
             "description": "Protocol identifier that defines the transport message protocol. All definitions in this group share this protocol type. Mixed-protocol groups are not permitted. Predefined protocol formats are 'AMQP/1.0', 'MQTT/3.1.1', 'MQTT/5.0', 'KAFKA', 'HTTP', and 'NATS'"
           }
         },
-        "patternProperties": {
-          "^\\$schema(?![\\s\\S])": {
-            "type": "string",
-            "format": "uri-reference"
-          }
-        },
         "additionalProperties": {
           "description": "Any other attribute that is common to all definitions in this group"
         }
@@ -3132,11 +3128,5 @@
     }
   },
   "type": "object",
-  "patternProperties": {
-    "^\\$schema(?![\\s\\S])": {
-      "type": "string",
-      "format": "uri-reference"
-    }
-  },
   "additionalProperties": false
 }

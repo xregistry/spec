@@ -49,6 +49,10 @@
       "type": "string",
       "format": "uri"
     },
+    "$schema": {
+      "type": "string",
+      "format": "uri-reference"
+    },
     "registryid": {
       "type": "string"
     },
@@ -140,6 +144,10 @@
           "icon": {
             "type": "string",
             "format": "uri"
+          },
+          "$schema": {
+            "type": "string",
+            "format": "uri-reference"
           },
           "ancestorid": {
             "type": "string"
@@ -239,12 +247,6 @@
             }
           }
         ],
-        "patternProperties": {
-          "^\\$schema(?![\\s\\S])": {
-            "type": "string",
-            "format": "uri-reference"
-          }
-        },
         "required": [
           "format"
         ]
@@ -302,6 +304,10 @@
           "icon": {
             "type": "string",
             "format": "uri"
+          },
+          "$schema": {
+            "type": "string",
+            "format": "uri-reference"
           },
           "versionid": {
             "type": "string"
@@ -404,10 +410,8 @@
                   "deprecated": {},
                   "defaultversionid": {},
                   "defaultversionurl": {},
-                  "defaultversionsticky": {}
-                },
-                "patternProperties": {
-                  "^\\$schema(?![\\s\\S])": {
+                  "defaultversionsticky": {},
+                  "$schema": {
                     "type": "string",
                     "format": "uri-reference"
                   }
@@ -425,12 +429,6 @@
           },
           "metaurl": {
             "type": "string"
-          }
-        },
-        "patternProperties": {
-          "^\\$schema(?![\\s\\S])": {
-            "type": "string",
-            "format": "uri-reference"
           }
         }
       },
@@ -488,6 +486,10 @@
             "type": "string",
             "format": "uri"
           },
+          "$schema": {
+            "type": "string",
+            "format": "uri-reference"
+          },
           "deprecated": {
             "type": "object",
             "properties": {
@@ -539,22 +541,10 @@
           "format": {
             "type": "string"
           }
-        },
-        "patternProperties": {
-          "^\\$schema(?![\\s\\S])": {
-            "type": "string",
-            "format": "uri-reference"
-          }
         }
       }
     }
   },
   "type": "object",
-  "patternProperties": {
-    "^\\$schema(?![\\s\\S])": {
-      "type": "string",
-      "format": "uri-reference"
-    }
-  },
   "additionalProperties": false
 }

@@ -1161,18 +1161,16 @@ def generate_json_schema(
             properties.setdefault(name, {})
         if any(not condition and not rule for condition, rule in wildcards):
             return
+        declarations = {name: {} for name in names}
         if not wildcards:
             value["additionalProperties"] = False
         elif len(wildcards) == 1 and not wildcards[0][0]:
             value["additionalProperties"] = copy.deepcopy(wildcards[0][1])
         else:
-            declarations = {"properties": {name: {} for name in names}}
-            if "patternProperties" in value:
-                declarations["patternProperties"] = value["patternProperties"]
-            choices = [{**declarations, "additionalProperties": False}]
+            choices = [{"properties": declarations, "additionalProperties": False}]
             for condition, rule in wildcards:
                 choices.append(together(condition, {
-                    **declarations, "additionalProperties": rule,
+                    "properties": declarations, "additionalProperties": rule,
                 }))
             value.setdefault("allOf", []).append({"anyOf": choices})
         for name, conditions in names.items():
@@ -1585,18 +1583,10 @@ def generate_json_schema(
 
 
     schema_hint = {"type": "string", "format": "uri-reference"}
-
-    def allow_standalone_schema_hint(entity):
-        if not for_openapi:
-            # Keep the serialization hint out of the model's attribute list.
-            entity["patternProperties"] = {r"^\$schema(?![\s\S])": copy.deepcopy(schema_hint)}
-
     common_properties = {
         **copy.deepcopy(json_common_attributes), "shortself": {},
-        "icon": {"type": "string", "format": "uri"},
+        "icon": {"type": "string", "format": "uri"}, "$schema": schema_hint,
     }
-    if for_openapi:
-        common_properties["$schema"] = schema_hint
     version_properties = {
         "versionid": {"type": "string"}, "ancestorid": {"type": "string"},
         "isdefault": {"type": "boolean"}, "contenttype": {"type": "string"},
@@ -1612,7 +1602,6 @@ def generate_json_schema(
     root_schema = schema["components"]["schemas"]["document"] if for_openapi else schema
     root_schema["type"] = "object"
     document_properties.update(copy.deepcopy(common_properties))
-    allow_standalone_schema_hint(root_schema)
     document_properties.update({
         "registryid": {"type": "string"}, "specversion": {"type": "string"},
         "capabilities": {}, "model": {}, "modelsource": {},
@@ -1705,7 +1694,6 @@ def generate_json_schema(
                     "properties": props
                 }
 
-            allow_standalone_schema_hint(resource_schema)
             attributes = resource.get("attributes", {})
             resource_version_schema = copy.deepcopy(resource_schema)
             props = {}
@@ -1749,10 +1737,8 @@ def generate_json_schema(
                 "compatibility", "deprecated", "defaultversionid",
                 "defaultversionurl", "defaultversionsticky",
             )})
-            if for_openapi:
-                meta_properties["$schema"] = copy.deepcopy(schema_hint)
+            meta_properties["$schema"] = copy.deepcopy(schema_hint)
             meta_schema = {"type": "object", "properties": meta_properties}
-            allow_standalone_schema_hint(meta_schema)
             handle_attributes(
                 meta_schema, resource.get("metaattributes", {}), closed=True, role=output_role
             )
@@ -1796,7 +1782,6 @@ def generate_json_schema(
             "type": "object",
             "properties": props
         }
-        allow_standalone_schema_hint(group_schema)
         for resource_collection_name, resource_collection_schema in resource_collection_properties.items():
             group_schema["properties"][resource_collection_name] = resource_collection_schema
             group_schema["properties"][resource_collection_name + "url"] = {"type": "string"}
