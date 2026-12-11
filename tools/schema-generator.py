@@ -440,6 +440,7 @@ def static_group_constraints(group, model_definition):
     values, and xref graph enforcement, stay outside static schema generation.
     """
     overlays = {}
+    seen = {}
     resources = None
     for key, constraint in (group.get("constraints") or {}).items():
         plural, _, dotted = key.partition(".")
@@ -460,6 +461,10 @@ def static_group_constraints(group, model_definition):
         attribute = _static_scalar_attribute(
             resource.get("attributes", {}), path, where
         )
+        target = (plural, path)
+        if target in seen:
+            raise ValueError(f"Group constraint {where} duplicates {seen[target]!r}")
+        seen[target] = key
         overlay = _constraint_overlay(attribute, constraint, where)
         if overlay:
             overlays.setdefault(plural, {})[path] = overlay

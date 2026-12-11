@@ -654,6 +654,19 @@ The `<PATH>` portion of the map key MUST be a
 [dot (`.`) notation](spec.md#xregistry-dot--notation) traversal to
 the Resource attribute being constrained.
 
+Two keys identify the same constraint if they name the same Resource
+collection and their paths, parsed using dot notation, contain the same
+sequence of attribute names. The collection name and the attribute names MUST
+be compared case-sensitively. For example, `entries.settings.color`,
+`entries.settings['color']` and `entries.settings["color"]` all identify the
+same constraint.
+
+A Group type's `constraints` map MUST NOT contain more than one key
+identifying the same constraint, even if the associated definitions are
+identical. The server MUST reject such a model definition with a
+[`model_error`](./spec.md#model_error). The server MUST preserve the supplied
+key spelling when serializing the map.
+
 ### `groups.<STRING>.constraints.<RESOURCES>.<PATH>.default`
 
 This aspect defines the default value that MUST be used for the referenced

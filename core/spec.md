@@ -8,6 +8,7 @@
 <!-- words: href schemaregistry missingschema webpage -->
 <!-- words: bnvsba documenturl -->
 <!-- words: stringtemplate -->
+<!-- words: catalogid entryid -->
 
 ## Abstract
 
@@ -1514,10 +1515,10 @@ of the existing entity. Then the existing entity would be deleted.
   The definition of this map is the same as the model Group type
   [`constraints`](model.md#groupsstringconstraints) attribute.
 
-  Any map key value specified here that is the same as a key value included
-  in the Group type model's [`constraints`](model.md#groupsstringconstraints),
-  is interpreted as a request to further constrain the Resource attribute
-  being referenced.
+  An entry in this map further constrains a Resource attribute defined in the
+  Group type's `constraints` map when the keys identify the same constraint,
+  even if spelled differently. Compare keys using the
+  [constraint path rules](model.md#groupsstringconstraintsresourcespath).
 
   The two layers of definitions of the constraints are merged such that any
   individual constraint aspect defined at the Group instance level MUST
@@ -1536,6 +1537,11 @@ of the existing entity. Then the existing entity would be deleted.
 
 - Constraints:
   - OPTIONAL
+  - This map MUST NOT contain more than one key identifying the same
+    constraint. The server MUST reject such a Group write with an
+    [`invalid_attribute`](#invalid_attribute) error.
+  - The server MUST preserve the supplied key spelling when serializing this
+    map.
 - Examples:
   ```yaml
   "constraints": {
@@ -1552,6 +1558,65 @@ of the existing entity. Then the existing entity would be deleted.
     it will default to `jsonschema/draft-07`.
   - It also ensures that each Resource's `format` attribute is the same as
     the owning Group's `format` values (if present).
+
+  The following `modelsource` allows `red` and `blue` for the Version
+  attribute `settings.color` in the `entries` Resource collection:
+
+  ```json
+  {
+    "groups": {
+      "catalogs": {
+        "plural": "catalogs",
+        "singular": "catalog",
+        "constraints": {
+          "entries.settings['color']": { "enum": ["red", "blue"] }
+        },
+        "resources": {
+          "entries": {
+            "plural": "entries",
+            "singular": "entry",
+            "hasdocument": false,
+            "attributes": {
+              "settings": {
+                "name": "settings",
+                "type": "object",
+                "attributes": {
+                  "color": { "name": "color", "type": "string" }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  ```
+
+  With that model, the following Group write body for `PUT /catalogs/main`
+  narrows the allowed values to `red`. The two keys refer to the same
+  attribute despite using different quotes.
+
+  ```json
+  {
+    "catalogid": "main",
+    "constraints": {
+      "entries.settings[\"color\"]": { "enum": ["red"] }
+    },
+    "entries": {
+      "sample": {
+        "entryid": "sample",
+        "versions": {
+          "v1": { "versionid": "v1", "settings": { "color": "red" } }
+        }
+      }
+    }
+  }
+  ```
+
+  A Version in this Group cannot use `blue`. If the Group write included
+  both `entries.settings['color']` and `entries.settings["color"]` as
+  `constraints` keys, the server would reject it as a duplicate even if both
+  entries had the same `enum`.
 
 ### Registry Collections
 
