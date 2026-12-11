@@ -963,8 +963,8 @@ The following rules apply to the attribute declarations:
 - The `specversion` attribute is implied by the message envelope and is
   OPTIONAL. If present, it MUST be declared with a `string` type and set to the
   value "1.0".
-- The `type`, `id`, and `source` attributes implicitly have the `required` flag
-  set to `true` and MUST NOT be declared as `required: false`.
+- The `specversion`, `type`, `id`, and `source` attributes implicitly have the
+  `required` flag set to `true` and MUST NOT be declared as `required: false`.
 - The `id` attribute's `value` SHOULD NOT be defined.
 - The `time` attribute's `value` MUST default to `0000-01-01T00:00:00Z`
   ("current time") and SHOULD NOT be declared with a different value.
@@ -1309,7 +1309,7 @@ indicate whether the property is supported for the respective MQTT version.
 | `retain`                   | `boolean`     | yes        | yes      | Retain flag                      |
 | `topic_name`               | `uritemplate` | yes        | yes      | Topic name                       |
 | `payload_format_indicator` | `integer`     | no         | yes      | Payload format indicator         |
-| `message_expiry_interval`  | `integer`     | no         | yes      | Message expiry interval          |
+| `message_expiry_interval`  | `integer`     | no         | yes      | Message expiry interval in seconds |
 | `response_topic`           | `uritemplate` | no         | yes      | Response topic                   |
 | `correlation_data`         | `uritemplate` | no         | yes      | Correlation data                 |
 | `correlation_data_binary`  | `binary`      | no         | yes      | Binary correlation data         |
