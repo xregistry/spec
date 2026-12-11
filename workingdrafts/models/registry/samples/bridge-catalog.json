@@ -1,0 +1,72 @@
+{
+  "specversion": "1.0-rc4",
+  "registryid": "plant-catalog",
+  "self": "#",
+  "xid": "/",
+  "epoch": 1,
+  "name": "Plant Registry catalog",
+  "createdat": "2026-12-08T00:00:00Z",
+  "modifiedat": "2026-12-08T00:00:00Z",
+  "categoriesurl": "#/categories",
+  "categoriescount": 1,
+  "categories": {
+    "plant": {
+      "categoryid": "plant",
+      "self": "#/categories/plant",
+      "xid": "/categories/plant",
+      "epoch": 1,
+      "createdat": "2026-12-08T00:00:00Z",
+      "modifiedat": "2026-12-08T00:00:00Z",
+      "registriesurl": "#/categories/plant/registries",
+      "registriescount": 1,
+      "registries": {
+        "line3": {
+          "registryid": "line3",
+          "self": "#/categories/plant/registries/line3",
+          "xid": "/categories/plant/registries/line3",
+          "metaurl": "#/categories/plant/registries/line3/meta",
+          "meta": {
+            "registryid": "line3",
+            "self": "#/categories/plant/registries/line3/meta",
+            "xid": "/categories/plant/registries/line3/meta",
+            "epoch": 1,
+            "createdat": "2026-12-08T00:00:00Z",
+            "modifiedat": "2026-12-08T00:00:00Z",
+            "defaultversionid": "1",
+            "defaultversionurl": "#/categories/plant/registries/line3/versions/1"
+          },
+          "versions": {
+            "1": {
+              "registryid": "line3",
+              "versionid": "1",
+              "self": "#/categories/plant/registries/line3/versions/1",
+              "xid": "/categories/plant/registries/line3/versions/1",
+              "epoch": 1,
+              "isdefault": true,
+              "createdat": "2026-12-08T00:00:00Z",
+              "modifiedat": "2026-12-08T00:00:00Z",
+              "ancestorid": "1",
+              "registryuri": "urn:example:plant:line3:registry",
+              "federationprofiles": [
+                {
+                  "binding": "opcua",
+                  "endpoint": "opc.tcp://line3-gateway.example.com:4840",
+                  "parameters": {
+                    "registryroot": "nsu=urn:example:plant:line3;s=Registry",
+                    "applicationuri": "urn:example:plant:line3-gateway"
+                  }
+                },
+                {
+                  "binding": "mqtt",
+                  "endpoint": "mqtts://broker.example.com",
+                  "parameters": {"topicbase": "plant/line3/xreg"},
+                  "via": "urn:example:plant:opcua-mqtt-connector"
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

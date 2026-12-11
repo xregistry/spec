@@ -1,0 +1,1269 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://xregistry.io/workingdrafts/publication/schemas/document-schema.json",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Name of the object"
+    },
+    "epoch": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Optimistic concurrency update counter"
+    },
+    "self": {
+      "type": "string",
+      "format": "uri-reference",
+      "description": "URL of the object"
+    },
+    "xid": {
+      "type": "string",
+      "format": "xid",
+      "description": "Relative URL of the object"
+    },
+    "description": {
+      "type": "string",
+      "description": "Description of the object"
+    },
+    "documentation": {
+      "type": "string",
+      "format": "uri-reference",
+      "description": "URI of the documentation of the object"
+    },
+    "labels": {
+      "type": "object",
+      "description": "Labels for the object"
+    },
+    "createdat": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Time of the object creation"
+    },
+    "modifiedat": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Time of the object modification"
+    },
+    "shortself": {},
+    "icon": {
+      "type": "string",
+      "format": "uri"
+    },
+    "$schema": {
+      "type": "string",
+      "format": "uri-reference"
+    },
+    "registryid": {
+      "type": "string"
+    },
+    "specversion": {
+      "type": "string"
+    },
+    "capabilities": {},
+    "model": {},
+    "modelsource": {},
+    "publications": {
+      "type": "object",
+      "additionalProperties": {
+        "allOf": [
+          {
+            "$ref": "#/definitions/publication-schema/publication"
+          },
+          {
+            "not": {
+              "required": [
+                "$schema"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "publicationsurl": {
+      "type": "string"
+    },
+    "publicationscount": {
+      "type": "integer"
+    }
+  },
+  "definitions": {
+    "publication-schema": {
+      "channelVersion": {
+        "type": "object",
+        "properties": {
+          "versionid": {
+            "type": "string"
+          },
+          "channelid": {
+            "type": "string",
+            "description": "ID of the channel object"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the object"
+          },
+          "epoch": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Optimistic concurrency update counter"
+          },
+          "self": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URL of the object"
+          },
+          "xid": {
+            "type": "string",
+            "format": "xid",
+            "description": "Relative URL of the object"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description of the object"
+          },
+          "documentation": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URI of the documentation of the object"
+          },
+          "labels": {
+            "type": "object",
+            "description": "Labels for the object"
+          },
+          "createdat": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the object creation"
+          },
+          "modifiedat": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the object modification"
+          },
+          "shortself": {},
+          "icon": {
+            "type": "string",
+            "format": "uri"
+          },
+          "$schema": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "ancestorid": {
+            "type": "string"
+          },
+          "isdefault": {
+            "type": "boolean"
+          },
+          "contenttype": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string"
+          },
+          "formatvalidated": {
+            "type": "boolean"
+          },
+          "formatvalidatedreason": {
+            "type": "string"
+          },
+          "compatibilityvalidated": {
+            "type": "boolean"
+          },
+          "compatibilityvalidatedreason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "channel": {
+        "type": "object",
+        "properties": {
+          "channelid": {
+            "type": "string",
+            "description": "ID of the channel object"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the object"
+          },
+          "epoch": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Optimistic concurrency update counter"
+          },
+          "self": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URL of the object"
+          },
+          "xid": {
+            "type": "string",
+            "format": "xid",
+            "description": "Relative URL of the object"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description of the object"
+          },
+          "documentation": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URI of the documentation of the object"
+          },
+          "labels": {
+            "type": "object",
+            "description": "Labels for the object"
+          },
+          "createdat": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the object creation"
+          },
+          "modifiedat": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the object modification"
+          },
+          "shortself": {},
+          "icon": {
+            "type": "string",
+            "format": "uri"
+          },
+          "$schema": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "versionid": {
+            "type": "string"
+          },
+          "ancestorid": {
+            "type": "string"
+          },
+          "isdefault": {
+            "type": "boolean"
+          },
+          "contenttype": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string"
+          },
+          "formatvalidated": {
+            "type": "boolean"
+          },
+          "formatvalidatedreason": {
+            "type": "string"
+          },
+          "compatibilityvalidated": {
+            "type": "boolean"
+          },
+          "compatibilityvalidatedreason": {
+            "type": "string"
+          },
+          "versionsurl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "versionscount": {
+            "type": "integer"
+          },
+          "versions": {
+            "type": "object",
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/definitions/publication-schema/channelVersion"
+                },
+                {
+                  "not": {
+                    "required": [
+                      "$schema"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "meta": {
+            "allOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "self": {
+                    "type": "string",
+                    "format": "uri-reference",
+                    "description": "URL of the object"
+                  },
+                  "xid": {
+                    "type": "string",
+                    "format": "xid",
+                    "description": "Relative URL of the object"
+                  },
+                  "epoch": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Optimistic concurrency update counter"
+                  },
+                  "labels": {
+                    "type": "object",
+                    "description": "Labels for the object"
+                  },
+                  "createdat": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "Time of the object creation"
+                  },
+                  "modifiedat": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "Time of the object modification"
+                  },
+                  "channelid": {},
+                  "shortself": {},
+                  "xref": {},
+                  "readonly": {},
+                  "compatibility": {},
+                  "deprecated": {},
+                  "defaultversionid": {},
+                  "defaultversionurl": {},
+                  "defaultversionsticky": {},
+                  "$schema": {
+                    "type": "string",
+                    "format": "uri-reference"
+                  },
+                  "scope": {
+                    "type": "string",
+                    "format": "uri-reference",
+                    "description": "Immutable publication scope; not a Group identity."
+                  },
+                  "head": {
+                    "type": "object",
+                    "description": "One authoritative manifest reference; requires an epoch-checked Meta update.",
+                    "properties": {
+                      "reference": {
+                        "type": "object",
+                        "properties": {
+                          "registry": {
+                            "type": "object",
+                            "properties": {
+                              "binding": {
+                                "type": "string"
+                              },
+                              "endpoint": {
+                                "type": "string",
+                                "format": "uri-reference"
+                              },
+                              "parameters": {
+                                "type": "object",
+                                "additionalProperties": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "required": [
+                              "binding",
+                              "endpoint"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "version": {
+                            "type": "string",
+                            "format": "uri-reference"
+                          }
+                        },
+                        "required": [
+                          "registry",
+                          "version"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "digest": {
+                        "type": "string"
+                      },
+                      "size": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "reference",
+                      "digest",
+                      "size"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "scope",
+                  "head"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "not": {
+                  "required": [
+                    "$schema"
+                  ]
+                }
+              }
+            ]
+          },
+          "metaurl": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "objectVersion": {
+        "type": "object",
+        "properties": {
+          "versionid": {
+            "type": "string"
+          },
+          "objectid": {
+            "type": "string",
+            "description": "ID of the object object"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the object"
+          },
+          "epoch": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Optimistic concurrency update counter"
+          },
+          "self": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URL of the object"
+          },
+          "xid": {
+            "type": "string",
+            "format": "xid",
+            "description": "Relative URL of the object"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description of the object"
+          },
+          "documentation": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URI of the documentation of the object"
+          },
+          "labels": {
+            "type": "object",
+            "description": "Labels for the object"
+          },
+          "createdat": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the object creation"
+          },
+          "modifiedat": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the object modification"
+          },
+          "shortself": {},
+          "icon": {
+            "type": "string",
+            "format": "uri"
+          },
+          "$schema": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "ancestorid": {
+            "type": "string"
+          },
+          "isdefault": {
+            "type": "boolean"
+          },
+          "contenttype": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string"
+          },
+          "formatvalidated": {
+            "type": "boolean"
+          },
+          "formatvalidatedreason": {
+            "type": "string"
+          },
+          "compatibilityvalidated": {
+            "type": "boolean"
+          },
+          "compatibilityvalidatedreason": {
+            "type": "string"
+          },
+          "documenturl": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URI of the object document, as served by this registry or the linked objecturl"
+          },
+          "object": {},
+          "objectbase64": {},
+          "objecturl": {}
+        },
+        "oneOf": [
+          {
+            "properties": {
+              "object": {
+                "description": "Embedded object object",
+                "oneOf": [
+                  {
+                    "type": "object"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "object"
+            ]
+          },
+          {
+            "properties": {
+              "objectbase64": {
+                "description": "Embedded object object as binary data",
+                "type": "string",
+                "format": "base64"
+              }
+            },
+            "required": [
+              "objectbase64"
+            ]
+          },
+          {
+            "properties": {
+              "objecturl": {
+                "description": "Linked object object",
+                "type": "string",
+                "format": "uri-reference"
+              }
+            },
+            "required": [
+              "objecturl"
+            ]
+          },
+          {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "object"
+                  ]
+                },
+                {
+                  "required": [
+                    "objectbase64"
+                  ]
+                },
+                {
+                  "required": [
+                    "objecturl"
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "additionalProperties": false
+      },
+      "object": {
+        "type": "object",
+        "properties": {
+          "objectid": {
+            "type": "string",
+            "description": "ID of the object object"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the object"
+          },
+          "epoch": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Optimistic concurrency update counter"
+          },
+          "self": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URL of the object"
+          },
+          "xid": {
+            "type": "string",
+            "format": "xid",
+            "description": "Relative URL of the object"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description of the object"
+          },
+          "documentation": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URI of the documentation of the object"
+          },
+          "labels": {
+            "type": "object",
+            "description": "Labels for the object"
+          },
+          "createdat": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the object creation"
+          },
+          "modifiedat": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the object modification"
+          },
+          "shortself": {},
+          "icon": {
+            "type": "string",
+            "format": "uri"
+          },
+          "$schema": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "versionid": {
+            "type": "string"
+          },
+          "ancestorid": {
+            "type": "string"
+          },
+          "isdefault": {
+            "type": "boolean"
+          },
+          "contenttype": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string"
+          },
+          "formatvalidated": {
+            "type": "boolean"
+          },
+          "formatvalidatedreason": {
+            "type": "string"
+          },
+          "compatibilityvalidated": {
+            "type": "boolean"
+          },
+          "compatibilityvalidatedreason": {
+            "type": "string"
+          },
+          "documenturl": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URI of the object document, as served by this registry or the linked objecturl"
+          },
+          "object": {},
+          "objectbase64": {},
+          "objecturl": {},
+          "versionsurl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "versionscount": {
+            "type": "integer"
+          },
+          "versions": {
+            "type": "object",
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/definitions/publication-schema/objectVersion"
+                },
+                {
+                  "not": {
+                    "required": [
+                      "$schema"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "meta": {
+            "allOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "self": {
+                    "type": "string",
+                    "format": "uri-reference",
+                    "description": "URL of the object"
+                  },
+                  "xid": {
+                    "type": "string",
+                    "format": "xid",
+                    "description": "Relative URL of the object"
+                  },
+                  "epoch": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Optimistic concurrency update counter"
+                  },
+                  "labels": {
+                    "type": "object",
+                    "description": "Labels for the object"
+                  },
+                  "createdat": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "Time of the object creation"
+                  },
+                  "modifiedat": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "Time of the object modification"
+                  },
+                  "objectid": {},
+                  "shortself": {},
+                  "xref": {},
+                  "readonly": {},
+                  "compatibility": {},
+                  "deprecated": {},
+                  "defaultversionid": {},
+                  "defaultversionurl": {},
+                  "defaultversionsticky": {},
+                  "$schema": {
+                    "type": "string",
+                    "format": "uri-reference"
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "not": {
+                  "required": [
+                    "$schema"
+                  ]
+                }
+              }
+            ]
+          },
+          "metaurl": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "snapshotVersion": {
+        "type": "object",
+        "properties": {
+          "versionid": {
+            "type": "string"
+          },
+          "snapshotid": {
+            "type": "string",
+            "description": "ID of the snapshot object"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the object"
+          },
+          "epoch": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Optimistic concurrency update counter"
+          },
+          "self": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URL of the object"
+          },
+          "xid": {
+            "type": "string",
+            "format": "xid",
+            "description": "Relative URL of the object"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description of the object"
+          },
+          "documentation": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URI of the documentation of the object"
+          },
+          "labels": {
+            "type": "object",
+            "description": "Labels for the object"
+          },
+          "createdat": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the object creation"
+          },
+          "modifiedat": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the object modification"
+          },
+          "shortself": {},
+          "icon": {
+            "type": "string",
+            "format": "uri"
+          },
+          "$schema": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "ancestorid": {
+            "type": "string"
+          },
+          "isdefault": {
+            "type": "boolean"
+          },
+          "contenttype": {
+            "type": "string",
+            "enum": [
+              "application/json"
+            ]
+          },
+          "format": {
+            "type": "string"
+          },
+          "formatvalidated": {
+            "type": "boolean"
+          },
+          "formatvalidatedreason": {
+            "type": "string"
+          },
+          "compatibilityvalidated": {
+            "type": "boolean"
+          },
+          "compatibilityvalidatedreason": {
+            "type": "string"
+          },
+          "documenturl": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URI of the snapshot document, as served by this registry or the linked snapshoturl"
+          },
+          "snapshot": {},
+          "snapshotbase64": {},
+          "snapshoturl": {}
+        },
+        "oneOf": [
+          {
+            "properties": {
+              "snapshot": {
+                "description": "Embedded snapshot object",
+                "oneOf": [
+                  {
+                    "type": "object"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "snapshot"
+            ]
+          },
+          {
+            "properties": {
+              "snapshotbase64": {
+                "description": "Embedded snapshot object as binary data",
+                "type": "string",
+                "format": "base64"
+              }
+            },
+            "required": [
+              "snapshotbase64"
+            ]
+          },
+          {
+            "properties": {
+              "snapshoturl": {
+                "description": "Linked snapshot object",
+                "type": "string",
+                "format": "uri-reference"
+              }
+            },
+            "required": [
+              "snapshoturl"
+            ]
+          },
+          {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "snapshot"
+                  ]
+                },
+                {
+                  "required": [
+                    "snapshotbase64"
+                  ]
+                },
+                {
+                  "required": [
+                    "snapshoturl"
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "additionalProperties": false
+      },
+      "snapshot": {
+        "type": "object",
+        "properties": {
+          "snapshotid": {
+            "type": "string",
+            "description": "ID of the snapshot object"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the object"
+          },
+          "epoch": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Optimistic concurrency update counter"
+          },
+          "self": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URL of the object"
+          },
+          "xid": {
+            "type": "string",
+            "format": "xid",
+            "description": "Relative URL of the object"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description of the object"
+          },
+          "documentation": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URI of the documentation of the object"
+          },
+          "labels": {
+            "type": "object",
+            "description": "Labels for the object"
+          },
+          "createdat": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the object creation"
+          },
+          "modifiedat": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the object modification"
+          },
+          "shortself": {},
+          "icon": {
+            "type": "string",
+            "format": "uri"
+          },
+          "$schema": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "versionid": {
+            "type": "string"
+          },
+          "ancestorid": {
+            "type": "string"
+          },
+          "isdefault": {
+            "type": "boolean"
+          },
+          "contenttype": {
+            "type": "string",
+            "enum": [
+              "application/json"
+            ]
+          },
+          "format": {
+            "type": "string"
+          },
+          "formatvalidated": {
+            "type": "boolean"
+          },
+          "formatvalidatedreason": {
+            "type": "string"
+          },
+          "compatibilityvalidated": {
+            "type": "boolean"
+          },
+          "compatibilityvalidatedreason": {
+            "type": "string"
+          },
+          "documenturl": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URI of the snapshot document, as served by this registry or the linked snapshoturl"
+          },
+          "snapshot": {},
+          "snapshotbase64": {},
+          "snapshoturl": {},
+          "versionsurl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "versionscount": {
+            "type": "integer"
+          },
+          "versions": {
+            "type": "object",
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/definitions/publication-schema/snapshotVersion"
+                },
+                {
+                  "not": {
+                    "required": [
+                      "$schema"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "meta": {
+            "allOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "self": {
+                    "type": "string",
+                    "format": "uri-reference",
+                    "description": "URL of the object"
+                  },
+                  "xid": {
+                    "type": "string",
+                    "format": "xid",
+                    "description": "Relative URL of the object"
+                  },
+                  "epoch": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Optimistic concurrency update counter"
+                  },
+                  "labels": {
+                    "type": "object",
+                    "description": "Labels for the object"
+                  },
+                  "createdat": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "Time of the object creation"
+                  },
+                  "modifiedat": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "Time of the object modification"
+                  },
+                  "snapshotid": {},
+                  "shortself": {},
+                  "xref": {},
+                  "readonly": {},
+                  "compatibility": {},
+                  "deprecated": {},
+                  "defaultversionid": {},
+                  "defaultversionurl": {},
+                  "defaultversionsticky": {},
+                  "$schema": {
+                    "type": "string",
+                    "format": "uri-reference"
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "not": {
+                  "required": [
+                    "$schema"
+                  ]
+                }
+              }
+            ]
+          },
+          "metaurl": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "publication": {
+        "type": "object",
+        "properties": {
+          "publicationid": {
+            "type": "string",
+            "description": "ID of the publication object"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the object"
+          },
+          "epoch": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Optimistic concurrency update counter"
+          },
+          "self": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URL of the object"
+          },
+          "xid": {
+            "type": "string",
+            "format": "xid",
+            "description": "Relative URL of the object"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description of the object"
+          },
+          "documentation": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URI of the documentation of the object"
+          },
+          "labels": {
+            "type": "object",
+            "description": "Labels for the object"
+          },
+          "createdat": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the object creation"
+          },
+          "modifiedat": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the object modification"
+          },
+          "shortself": {},
+          "icon": {
+            "type": "string",
+            "format": "uri"
+          },
+          "$schema": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "deprecated": {
+            "type": "object",
+            "properties": {
+              "effective": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "removal": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "alternative": {
+                "type": "string",
+                "format": "uri-reference"
+              },
+              "documentation": {
+                "type": "string",
+                "format": "uri-reference"
+              }
+            },
+            "additionalProperties": false
+          },
+          "constraints": {
+            "type": "object"
+          },
+          "channels": {
+            "type": "object",
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/definitions/publication-schema/channel"
+                },
+                {
+                  "not": {
+                    "required": [
+                      "$schema"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "channelsurl": {
+            "type": "string"
+          },
+          "channelscount": {
+            "type": "integer"
+          },
+          "objects": {
+            "type": "object",
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/definitions/publication-schema/object"
+                },
+                {
+                  "not": {
+                    "required": [
+                      "$schema"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "objectsurl": {
+            "type": "string"
+          },
+          "objectscount": {
+            "type": "integer"
+          },
+          "snapshots": {
+            "type": "object",
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/definitions/publication-schema/snapshot"
+                },
+                {
+                  "not": {
+                    "required": [
+                      "$schema"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "snapshotsurl": {
+            "type": "string"
+          },
+          "snapshotscount": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "type": "object",
+  "additionalProperties": false
+}

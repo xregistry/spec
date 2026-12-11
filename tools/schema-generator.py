@@ -56,6 +56,7 @@ avro_type_mapping = {
     "object": {"type": "record"},
     "map": {"type": { "type": "map"}},
     "uri": {"type": "string"},
+    "uriabsolute": {"type": "string"},
     "url": {"type": "string"},
     "datetime": {"type": {"type":"int", "logicalType": "time-millis"}},
     "integer": {"type": "int"},
@@ -76,6 +77,11 @@ json_type_mapping = {
     "object": {"type": "object"},
     "map": {"type": "object"},
     "uri": {"type": "string", "format": "uri-reference"},
+    "uriabsolute": {
+        "type": "string", "format": "uri",
+        "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:",
+        "not": {"pattern": "[#\\s]"},
+    },
     "url": {"type": "string", "format": "uri-reference"},
     "xid": {"type": "string", "format": "uri-reference"},
     "datetime": {"type": "string", "format": "date-time"},
@@ -95,6 +101,7 @@ json_structure_type_mapping = {
     "string": "string",
     "stringtemplate": "string",
     "uri": "uri",
+    "uriabsolute": "uri",
     "url": "uri",
     "xid": "uri",
     "datetime": "datetime",
@@ -133,6 +140,7 @@ avro_common_attributes = [
 ]
 
 
+@lru_cache(maxsize=256)
 def pascal(string):
     if not string or len(string) == 0:
         return string
@@ -2136,7 +2144,13 @@ def generate_json_structure(model_definition, schema_id='', schema_name='') -> d
         "createdat": {"type": "timestamp", "description": "Creation time"},
         "modifiedat": {"type": "timestamp", "description": "Modification time"}
     }
-    root_properties = {}
+    registry_attributes = model_definition.get("attributes", {})
+    if registry_attributes:
+        root_name = type_identifier(schema_name or "xRegistryDocument")
+        root_schema = object_schema(registry_attributes, "Registry", root_name)
+    else:
+        root_schema = {"type": "object", "properties": {}, "additionalProperties": False}
+    root_properties = root_schema.setdefault("properties", {})
     group_metadata = {}
     groups = model_definition.get("groups", {})
 
@@ -2352,7 +2366,8 @@ def generate_avro_schema(model_definition) -> dict:
         return False
 
     # Check if GenericRecord is needed in the entire model
-    generic_record_needed = False
+    registry_attributes = model_definition.get("attributes", {})
+    generic_record_needed = needs_generic_record(registry_attributes)
     for _, group in model_definition.get("groups", {}).items():
         if "attributes" in group and needs_generic_record(group["attributes"]):
             generic_record_needed = True
@@ -2612,6 +2627,9 @@ def generate_avro_schema(model_definition) -> dict:
             "doc": "Internal field to define GenericRecord type for use in extension attributes"
         }
         document_properties.append(generic_record_field)
+
+    group_namespace = document_type["namespace"]
+    handle_attributes(document_type, registry_attributes, "Document")
 
     for key, group in model_definition.get("groups", {}).items():
         if "plural" not in group: group["plural"] = key
