@@ -615,10 +615,10 @@ instances MAY choose to add additional entries, or further restrict the ones
 defined here, via use of the Group instance's
 [`constraints` attribute](./spec.md#constraints-attribute).
 
-The constraints MUST be applied to all Versions of all Resources in the Group
-instances, and generate an error
-([constraint_failure](./spec.md#constraint_failure)) if a violation is
-detected.
+Except as specified below for cross-referenced Resources, the constraints
+MUST be applied to all Versions of all Resources in the Group instances. The
+server MUST generate a [`constraint_failure`](./spec.md#constraint_failure)
+error if it detects a violation.
 
 When possible these constraints are best described when defining the Resource
 attributes in question, rather than here. However, there are cases where this
@@ -627,17 +627,30 @@ might not be possible, such as when Resources are added to a Group type via the
 features, or defining a relationship between Group and Resource attributes -
 such is the case for the `equals` constraint defined below.
 
-Inclusion of a Resource in a Group instance via the
-[`meta.xref`](./spec.md#cross-referencing-resources) mechanism introduces
-some special considerations. The following describes how the aspects of
-a constraint are applied to such xref'd Resources:
-- The `enum` and `equals` constraints, if specified, MUST be adhered to by the
-  Resource. Note that this includes changes to the Resource in its original
-  location that would then violate any of the Groups' constraints that xref
-  that Resource.
-- The `default` values specified MUST NOT be applied to the Resource since
-  its presence in the Group is just a "reference" (or "read-only"). Write
-  operations on the Resource need to be done in its original location.
+When a Resource is included in a Group instance via
+[`meta.xref`](./spec.md#cross-referencing-resources), the following rules
+apply to the Group's constraints on that alias:
+
+- When a request creates an alias or changes its target, the server MUST
+  check each applicable `enum` and `equals` constraint on each target Version
+  for which the target data needed for that check is accessible to the
+  requesting client. A missing or inaccessible target does not cause the
+  request to fail. The server MUST NOT follow a chain of `xref` references to
+  perform the checks.
+- When a request writes directly to the target Resource or one of its
+  Versions, the server MAY check `enum` and `equals` constraints of Groups
+  that reference the target. Implementations SHOULD document whether they
+  perform these checks.
+- If the server detects a violation during either kind of write, it MUST
+  reject that write with a
+  [`constraint_failure`](./spec.md#constraint_failure) error.
+- The server MUST NOT apply Group `default` values to the target through
+  the alias. Writes to the target MUST be made at its original location.
+
+For example, if a Group permits only `red`, creating an alias in that Group
+to an accessible target with a `blue` Version fails. A direct write changing
+an aliased target's Version from `red` to `blue` can succeed if the server
+does not check the alias's Group constraints.
 
 ### `groups.<STRING>.constraints.<RESOURCES>.<PATH>`
 
