@@ -1625,12 +1625,19 @@ type is defined to support domain-specific documents (i.e.
 [`hasdocument`](./model.md#groupsstringresourcesstringhasdocument)
 is set to `true`).
 
-When an HTTP request or response carries a domain-specific document, the
-HTTP body MUST contain the exact bytes of that document. If the document is
-empty, the body MUST be empty (zero length).
+When an HTTP request or response carries a Resource or Version's
+domain-specific document in the document view (without `$details`), the HTTP
+body MUST contain the exact bytes of that document. If the document is empty,
+the body MUST be empty (zero length).
 
-For a successful `PUT` of a Resource or Version document, or a successful
-`POST` to a Resource to write a Version document:
+This rule does not apply when the document is carried in xRegistry metadata
+using [`<RESOURCE>`](./spec.md#resource-attribute) or
+[`<RESOURCE>base64`](./spec.md#resourcebase64-attribute). For example, an
+empty document carried as `<RESOURCE>base64` is represented by an empty string
+in the JSON metadata body, not by an empty HTTP body.
+
+For a successful write in the document view (`PUT` of a Resource or Version,
+or `POST` to a Resource to write a Version):
 
 - If the Resource or Version being written is created, the server MUST
   return `201 Created` with that entity's `xRegistry-self` URL in `Location`.

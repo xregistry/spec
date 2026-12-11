@@ -543,6 +543,23 @@ class TestSchemaGenerator:
                 )
             assert 'put' not in api['paths'][version_path]
 
+    def test_openapi_version_put_exposes_default_version_selection(self, schema_model, tools_dir):
+        api = self.generate_schema(schema_model, 'openapi', tools_dir)
+        path = '/schemagroups/{groupid}/schemas/{resourceid}/versions/{versionid}'
+        parameters = api['paths'][path]['put']['parameters']
+        resolved = [
+            resolve_pointer(api, p['$ref'][1:]) if '$ref' in p else p
+            for p in parameters
+        ]
+        [parameter] = [
+            p for p in resolved if p['in'] == 'query' and p['name'] == 'setdefaultversionid'
+        ]
+        assert parameter.get('required', False) is False
+        validator = OAS30Validator(parameter['schema'])
+        assert validator.is_valid('Version2')
+        assert validator.is_valid('null')
+        assert not validator.is_valid(2)
+
     @pytest.mark.parametrize('hasdocument', [True, False])
     def test_documenturl_and_detailsurl_follow_hasdocument(
         self, schema_model, tools_dir, tmp_path, hasdocument

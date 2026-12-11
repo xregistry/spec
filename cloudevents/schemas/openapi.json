@@ -5264,6 +5264,15 @@
         },
         "parameters": [
           {
+            "in": "query",
+            "name": "setdefaultversionid",
+            "description": "Specifies the versionid for the default version. Use 'null' to reset to newest-default. (See spec: Default Version of a Resource)",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "$ref": "#/components/parameters/ignore"
           },
           {
