@@ -372,10 +372,15 @@ following exceptions:
   newly created entity, the HTTP status MUST be `201 Created`, and it MUST
   include an HTTP `Location` header with a URL to the newly created entity.
   Note that this URL MUST be the same as the `self` attribute of that entity.
-- In the `PUT` or `PATCH` cases directed at a single Resource or Version, if
-  a new Version was created, the response MUST include a `Content-Location`
-  HTTP header to the newly created Version entity, and it MUST be the same as
-  the Version's `self` attribute.
+- For a `PUT` or `PATCH` to a single Resource or Version, or a `POST` to a
+  single Resource, the response MUST include `Content-Location` if exactly
+  one Version was created, that Version remains after applying the
+  [`maxversions` constraint](./model.md#groupsstringresourcesstringmaxversions),
+  and the body represents that Version, either directly or as the Resource's
+  default Version. If the body carries the document, the header MUST use the
+  Version's `documenturl`. If it carries xRegistry metadata, the header MUST
+  use the Version's metadata URL (`self`, with `$details` for a Resource
+  type with a document). Otherwise, the response MUST omit `Content-Location`.
 - The responses MUST NOT include any inlineable attributes (such as
   `<RESOURCE>`, `<RESOURCE>base64` or nested objects/collections) unless
   requested.
@@ -2019,8 +2024,8 @@ Content-Location: <URL> ?
 ```
 
 Where:
-- If `Content-Location` is present then it MUST be a URL to the Version of the
-  Resource in the `versions` collection - same as `meta.defaultversionurl`.
+- If `Content-Location` is present, it MUST be the metadata URL of the
+  default Version, the same as `meta.defaultversionurl`.
 
 When `$details` is not used and the Resource type is configured to have a
 domain-specific document, then a successful response MUST be either:
@@ -2066,7 +2071,7 @@ xRegistry-metaurl: <URL>
 xRegistry-versionsurl: <URL>
 xRegistry-versionscount: <UINTEGER>
 Location: <URI> ?                      # If 303 is returned
-Content-Location: <URL> ?
+Content-Location: <URL> ?              # Only if 200 is returned
 Content-Disposition: <DISPOSITION-TYPE>; filename="<RID>" ?
 
 ... Resource document ...              # If <RESOURCE>url is not set
@@ -2074,8 +2079,9 @@ Content-Disposition: <DISPOSITION-TYPE>; filename="<RID>" ?
 
 Where:
 - If `<RESOURCE>url` is present then it MUST have the same value as `Location`.
-- If `Content-Location` is present then it MUST be a URL to the Version of the
-  Resource in the `versions` collection - same as `meta.defaultversionurl`.
+- If `200 OK` is returned and `Content-Location` is present, it MUST be the
+  `documenturl` of the default Version. If `303 See Other` is returned, the
+  response MUST omit `Content-Location`.
 - `Content-Disposition` SHOULD be present and, if present, MUST carry the
   `<RESOURCE>id` in its `filename` parameter as specified in
   [RFC6266, section 4](https://www.rfc-editor.org/rfc/rfc6266#section-4).
@@ -2091,7 +2097,7 @@ GET /schemagroups/blobservice/schemas/blobcreated$details
 ```yaml
 HTTP/1.1 200 OK
 Content-Type: application/json; charset=utf-8
-Content-Location: https://example.com/schemagroups/blobservice/schemas/blobcreated/versions/1
+Content-Location: https://example.com/schemagroups/blobservice/schemas/blobcreated/versions/1$details
 
 {
   "messageid": "blobcreated",
@@ -2280,7 +2286,6 @@ Content-Type: application/json; charset=utf-8
 ```yaml
 HTTP/1.1 200 OK
 Content-Type: application/json; charset=utf-8
-Content-Location: https://example.com/schemagroups/blobservice/schemas/blobcreated/versions/1
 
 {
   "messageid": "blobcreated",
@@ -2463,7 +2468,6 @@ Content-Type: application/json; charset=utf-8
 ```yaml
 HTTP/1.1 200 OK
 Content-Type: application/json; charset=utf-8
-Content-Location: https://example.com/schemagroups/blobservice/schemas/blobcreated/versions/1
 
 {
   "messageid": "blobcreated",
@@ -3132,7 +3136,6 @@ Content-Type: application/json; charset=utf-8
 ```yaml
 HTTP/1.1 200 OK
 Content-Type: application/json; charset=utf-8
-Content-Location: https://example.com/schemagroups/blobservice/schemas/blobcreated/versions/v2.0
 
 {
   "messageid": "blobcreated",
