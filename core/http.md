@@ -3384,33 +3384,27 @@ Receivers MUST decode these field names in this order:
 
 ### HTTP Header Values
 
-When data appears in HTTP headers care needs to be taken to ensure that
-only printable characters from the US-ASCII character (U+0021-U+007E range)
-set are used.
+When encoding an `xRegistry-` header value, senders MUST NOT emit characters
+outside U+0020 through U+007E literally as value data. Spaces and horizontal
+tabs MAY be used as whitespace around values.
 
-The following rules MUST be followed when encoding values as HTTP headers:
-
+- A literal comma in a value MUST be percent encoded as `%2C` or enclosed
+  in a group. A leading or trailing space that is part of a value MUST be
+  percent encoded as `%20` or enclosed in a group. A tab that is part of a
+  value MUST be percent encoded as `%09`.
 - Double-quotes (`"`) around a set of characters MAY be used to denote a
-  "group". Whitespace within groups are excluded from whitespace trimming
-  and commas (`,`), normally interpreted as header value separators, are
-  treated as normal characters.
+  "group". Spaces and commas within groups are part of the value.
 - Any non-US-ASCII characters, percent (`%`) and double-quotes within values,
   MUST be percent encoded.
 - Header values that support lists MAY be expressed as separate HTTP headers
-  or multiple values MAY be grouped into one HTTP header separated by a
-  an unescaped comma.
+  or combined into one header with an unescaped comma between values.
 
-The following rules MUST be followed when decoding HTTP header values:
+Receivers MUST decode `xRegistry-` header values in this order:
 
-- Commas that appear outside of groups (non-escaped double-quoted ranges of
-  characters) MUST be treated as separators between a list of values.
-- Leading and trailing (non-percent encoded) whitespace around individual
-  values MUST be removed. All non-leading/trailing whitespace MUST remain
-  as-is.
-- Group's double-quotes MUST be removed prior to passing the values on to the
-  receiving application.
-- Percent decoding MUST be performed on all character ranges, both in and out
-  of groups.
+1. Split at literal commas outside quoted groups.
+2. Remove leading and trailing spaces and tabs outside groups, then remove
+   the delimiting double-quotes from groups.
+3. Percent decode the remaining data, both inside and outside groups.
 
 If there is an error during processing of HTTP header values then an
 error ([header_error](#header_error)) MUST be generated.
@@ -3428,11 +3422,16 @@ Example 2:
   - `a-word`
   - `% is cool`
 - Resulting Single Header - option 1:
-  - `MyHeader: "  A   spacey,  %22string%22  ", a-word, %25 is cool`
+  - `MyHeader: "   A   spacey,  %22string%22   ", a-word, %25 is cool`
 - Resulting Multiple Headers - option 2:
-  - `MyHeader: "  A   spacey,  %22string%22  "`
+  - `MyHeader: "   A   spacey,  %22string%22   "`
   - `MyHeader: a-word`
   - `MyHeader: %25 is cool`
+
+For example, `xRegistry-name: red%2C green` carries the single value
+`red, green`. For a list-valued header, the field value `red, green` instead
+carries two values, `red` and `green`. The field value `%20red%09` carries a
+leading space and a trailing tab as data.
 
 ## Error Processing
 
