@@ -963,6 +963,26 @@
                             }
                         }
                     },
+                    "201": {
+                        "description": "The created resource.",
+                        "headers": {
+                            "Location": {
+                                "description": "The self URL of the newly created resource.",
+                                "required": true,
+                                "schema": {
+                                    "type": "string",
+                                    "format": "uri-reference"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "{%-resourceTypeReference-%}"
+                                }
+                            }
+                        }
+                    },
                     "400": {
                         "$ref": "#/components/responses/BadRequest"
                     },
