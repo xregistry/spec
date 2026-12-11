@@ -2,11 +2,88 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://xregistry.io/workingdrafts/models/registry/schemas/document-schema.json",
   "properties": {
+    "name": {
+      "type": "string",
+      "description": "Name of the object"
+    },
+    "epoch": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Optimistic concurrency update counter"
+    },
+    "self": {
+      "type": "string",
+      "format": "uri-reference",
+      "description": "URL of the object"
+    },
+    "xid": {
+      "type": "string",
+      "format": "xid",
+      "description": "Relative URL of the object"
+    },
+    "description": {
+      "type": "string",
+      "description": "Description of the object"
+    },
+    "documentation": {
+      "type": "string",
+      "format": "uri-reference",
+      "description": "URI of the documentation of the object"
+    },
+    "labels": {
+      "type": "object",
+      "description": "Labels for the object"
+    },
+    "createdat": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Time of the object creation"
+    },
+    "modifiedat": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Time of the object modification"
+    },
+    "shortself": {},
+    "icon": {
+      "type": "string",
+      "format": "uri"
+    },
+    "$schema": {
+      "type": "string",
+      "format": "uri-reference"
+    },
+    "registryid": {
+      "type": "string"
+    },
+    "specversion": {
+      "type": "string"
+    },
+    "capabilities": {},
+    "model": {},
+    "modelsource": {},
     "categories": {
       "type": "object",
       "additionalProperties": {
-        "$ref": "#/definitions/category-schema/category"
+        "allOf": [
+          {
+            "$ref": "#/definitions/category-schema/category"
+          },
+          {
+            "not": {
+              "required": [
+                "$schema"
+              ]
+            }
+          }
+        ]
       }
+    },
+    "categoriesurl": {
+      "type": "string"
+    },
+    "categoriescount": {
+      "type": "integer"
     }
   },
   "definitions": {
@@ -15,8 +92,7 @@
         "type": "object",
         "properties": {
           "versionid": {
-            "type": "string",
-            "description": "ID of the registry version"
+            "type": "string"
           },
           "registryid": {
             "type": "string",
@@ -28,7 +104,8 @@
           },
           "epoch": {
             "type": "integer",
-            "description": "Epoch time of the object creation"
+            "minimum": 0,
+            "description": "Optimistic concurrency update counter"
           },
           "self": {
             "type": "string",
@@ -62,6 +139,39 @@
             "type": "string",
             "format": "date-time",
             "description": "Time of the object modification"
+          },
+          "shortself": {},
+          "icon": {
+            "type": "string",
+            "format": "uri"
+          },
+          "$schema": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "ancestorid": {
+            "type": "string"
+          },
+          "isdefault": {
+            "type": "boolean"
+          },
+          "contenttype": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string"
+          },
+          "formatvalidated": {
+            "type": "boolean"
+          },
+          "formatvalidatedreason": {
+            "type": "string"
+          },
+          "compatibilityvalidated": {
+            "type": "boolean"
+          },
+          "compatibilityvalidatedreason": {
+            "type": "string"
           },
           "registryuri": {
             "type": "string",
@@ -132,7 +242,8 @@
               "required": [
                 "binding",
                 "endpoint"
-              ]
+              ],
+              "additionalProperties": false
             }
           },
           "relationships": {
@@ -161,7 +272,8 @@
               "required": [
                 "type",
                 "target"
-              ]
+              ],
+              "additionalProperties": false
             }
           }
         }
@@ -179,7 +291,8 @@
           },
           "epoch": {
             "type": "integer",
-            "description": "Epoch time of the object creation"
+            "minimum": 0,
+            "description": "Optimistic concurrency update counter"
           },
           "self": {
             "type": "string",
@@ -213,6 +326,128 @@
             "type": "string",
             "format": "date-time",
             "description": "Time of the object modification"
+          },
+          "shortself": {},
+          "icon": {
+            "type": "string",
+            "format": "uri"
+          },
+          "$schema": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "versionid": {
+            "type": "string"
+          },
+          "ancestorid": {
+            "type": "string"
+          },
+          "isdefault": {
+            "type": "boolean"
+          },
+          "contenttype": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string"
+          },
+          "formatvalidated": {
+            "type": "boolean"
+          },
+          "formatvalidatedreason": {
+            "type": "string"
+          },
+          "compatibilityvalidated": {
+            "type": "boolean"
+          },
+          "compatibilityvalidatedreason": {
+            "type": "string"
+          },
+          "versionsurl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "versionscount": {
+            "type": "integer"
+          },
+          "versions": {
+            "type": "object",
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/definitions/category-schema/registryVersion"
+                },
+                {
+                  "not": {
+                    "required": [
+                      "$schema"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "meta": {
+            "allOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "self": {
+                    "type": "string",
+                    "format": "uri-reference",
+                    "description": "URL of the object"
+                  },
+                  "xid": {
+                    "type": "string",
+                    "format": "xid",
+                    "description": "Relative URL of the object"
+                  },
+                  "epoch": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Optimistic concurrency update counter"
+                  },
+                  "labels": {
+                    "type": "object",
+                    "description": "Labels for the object"
+                  },
+                  "createdat": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "Time of the object creation"
+                  },
+                  "modifiedat": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "Time of the object modification"
+                  },
+                  "registryid": {},
+                  "shortself": {},
+                  "xref": {},
+                  "readonly": {},
+                  "compatibility": {},
+                  "deprecated": {},
+                  "defaultversionid": {},
+                  "defaultversionurl": {},
+                  "defaultversionsticky": {},
+                  "$schema": {
+                    "type": "string",
+                    "format": "uri-reference"
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "not": {
+                  "required": [
+                    "$schema"
+                  ]
+                }
+              }
+            ]
+          },
+          "metaurl": {
+            "type": "string"
           },
           "registryuri": {
             "type": "string",
@@ -283,7 +518,8 @@
               "required": [
                 "binding",
                 "endpoint"
-              ]
+              ],
+              "additionalProperties": false
             }
           },
           "relationships": {
@@ -312,20 +548,8 @@
               "required": [
                 "type",
                 "target"
-              ]
-            }
-          },
-          "versionsurl": {
-            "type": "string",
-            "format": "uri"
-          },
-          "versionscount": {
-            "type": "integer"
-          },
-          "versions": {
-            "type": "object",
-            "additionalProperties": {
-              "$ref": "#/definitions/category-schema/registryVersion"
+              ],
+              "additionalProperties": false
             }
           }
         }
@@ -343,7 +567,8 @@
           },
           "epoch": {
             "type": "integer",
-            "description": "Epoch time of the object creation"
+            "minimum": 0,
+            "description": "Optimistic concurrency update counter"
           },
           "self": {
             "type": "string",
@@ -378,14 +603,67 @@
             "format": "date-time",
             "description": "Time of the object modification"
           },
+          "shortself": {},
+          "icon": {
+            "type": "string",
+            "format": "uri"
+          },
+          "$schema": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "deprecated": {
+            "type": "object",
+            "properties": {
+              "effective": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "removal": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "alternative": {
+                "type": "string",
+                "format": "uri-reference"
+              },
+              "documentation": {
+                "type": "string",
+                "format": "uri-reference"
+              }
+            },
+            "additionalProperties": false
+          },
+          "constraints": {
+            "type": "object"
+          },
           "registries": {
             "type": "object",
             "additionalProperties": {
-              "$ref": "#/definitions/category-schema/registry"
+              "allOf": [
+                {
+                  "$ref": "#/definitions/category-schema/registry"
+                },
+                {
+                  "not": {
+                    "required": [
+                      "$schema"
+                    ]
+                  }
+                }
+              ]
             }
+          },
+          "registriesurl": {
+            "type": "string"
+          },
+          "registriescount": {
+            "type": "integer"
           }
         }
       }
     }
-  }
+  },
+  "type": "object",
+  "additionalProperties": false
 }

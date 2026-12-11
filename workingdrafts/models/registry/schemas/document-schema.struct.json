@@ -35,9 +35,10 @@
             "description": "Lower values are preferred. Absence means 0."
           },
           "parameters": {
-            "type": "object",
-            "properties": {},
-            "additionalProperties": true,
+            "type": "map",
+            "values": {
+              "type": "any"
+            },
             "description": "Binding parameters. Absence means an empty object."
           },
           "via": {
@@ -92,9 +93,10 @@
             "description": "Lower values are preferred. Absence means 0."
           },
           "parameters": {
-            "type": "object",
-            "properties": {},
-            "additionalProperties": true,
+            "type": "map",
+            "values": {
+              "type": "any"
+            },
             "description": "Binding parameters. Absence means an empty object."
           },
           "via": {
@@ -149,8 +151,8 @@
             "description": "Name of the object"
           },
           "epoch": {
-            "type": "integer",
-            "description": "Epoch of the object"
+            "type": "uint32",
+            "description": "Optimistic concurrency update counter"
           },
           "self": {
             "type": "uri",
@@ -238,8 +240,8 @@
             "description": "Name of the object"
           },
           "epoch": {
-            "type": "integer",
-            "description": "Epoch of the object"
+            "type": "uint32",
+            "description": "Optimistic concurrency update counter"
           },
           "self": {
             "type": "uri",
@@ -414,8 +416,8 @@
             "description": "Name of the object"
           },
           "epoch": {
-            "type": "integer",
-            "description": "Epoch of the object"
+            "type": "uint32",
+            "description": "Optimistic concurrency update counter"
           },
           "self": {
             "type": "uri",

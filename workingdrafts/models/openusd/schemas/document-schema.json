@@ -2,17 +2,111 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://xregistry.io/workingdrafts/models/openusd/schemas/document-schema.json",
   "properties": {
+    "name": {
+      "type": "string",
+      "description": "Name of the object"
+    },
+    "epoch": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Optimistic concurrency update counter"
+    },
+    "self": {
+      "type": "string",
+      "format": "uri-reference",
+      "description": "URL of the object"
+    },
+    "xid": {
+      "type": "string",
+      "format": "xid",
+      "description": "Relative URL of the object"
+    },
+    "description": {
+      "type": "string",
+      "description": "Description of the object"
+    },
+    "documentation": {
+      "type": "string",
+      "format": "uri-reference",
+      "description": "URI of the documentation of the object"
+    },
+    "labels": {
+      "type": "object",
+      "description": "Labels for the object"
+    },
+    "createdat": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Time of the object creation"
+    },
+    "modifiedat": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Time of the object modification"
+    },
+    "shortself": {},
+    "icon": {
+      "type": "string",
+      "format": "uri"
+    },
+    "$schema": {
+      "type": "string",
+      "format": "uri-reference"
+    },
+    "registryid": {
+      "type": "string"
+    },
+    "specversion": {
+      "type": "string"
+    },
+    "capabilities": {},
+    "model": {},
+    "modelsource": {},
     "usdassetgroups": {
       "type": "object",
       "additionalProperties": {
-        "$ref": "#/definitions/usdassetgroup-schema/usdassetgroup"
+        "allOf": [
+          {
+            "$ref": "#/definitions/usdassetgroup-schema/usdassetgroup"
+          },
+          {
+            "not": {
+              "required": [
+                "$schema"
+              ]
+            }
+          }
+        ]
       }
+    },
+    "usdassetgroupsurl": {
+      "type": "string"
+    },
+    "usdassetgroupscount": {
+      "type": "integer"
     },
     "usdschemaplugingroups": {
       "type": "object",
       "additionalProperties": {
-        "$ref": "#/definitions/usdschemaplugingroup-schema/usdschemaplugingroup"
+        "allOf": [
+          {
+            "$ref": "#/definitions/usdschemaplugingroup-schema/usdschemaplugingroup"
+          },
+          {
+            "not": {
+              "required": [
+                "$schema"
+              ]
+            }
+          }
+        ]
       }
+    },
+    "usdschemaplugingroupsurl": {
+      "type": "string"
+    },
+    "usdschemaplugingroupscount": {
+      "type": "integer"
     }
   },
   "definitions": {
@@ -21,8 +115,7 @@
         "type": "object",
         "properties": {
           "versionid": {
-            "type": "string",
-            "description": "ID of the usdasset version"
+            "type": "string"
           },
           "usdassetid": {
             "type": "string",
@@ -34,7 +127,8 @@
           },
           "epoch": {
             "type": "integer",
-            "description": "Epoch time of the object creation"
+            "minimum": 0,
+            "description": "Optimistic concurrency update counter"
           },
           "self": {
             "type": "string",
@@ -69,14 +163,44 @@
             "format": "date-time",
             "description": "Time of the object modification"
           },
-          "documenturl": {
+          "shortself": {},
+          "icon": {
             "type": "string",
-            "format": "uri-reference",
-            "description": "URI of the usdasset document, as served by this registry or the linked usdasseturl"
+            "format": "uri"
+          },
+          "$schema": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "ancestorid": {
+            "type": "string"
+          },
+          "isdefault": {
+            "type": "boolean"
+          },
+          "contenttype": {
+            "type": "string"
           },
           "format": {
             "type": "string",
             "description": "The document format of this artifact. Orthogonal to assetkind, which records the artifact's role in the closure"
+          },
+          "formatvalidated": {
+            "type": "boolean"
+          },
+          "formatvalidatedreason": {
+            "type": "string"
+          },
+          "compatibilityvalidated": {
+            "type": "boolean"
+          },
+          "compatibilityvalidatedreason": {
+            "type": "string"
+          },
+          "documenturl": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URI of the usdasset document, as served by this registry or the linked usdasseturl"
           },
           "assetidentifier": {
             "type": "string",
@@ -84,6 +208,19 @@
           },
           "assetkind": {
             "type": "string",
+            "enum": [
+              "RootLayer",
+              "SubLayer",
+              "Reference",
+              "Payload",
+              "Texture",
+              "Package",
+              "MaterialX",
+              "Volume",
+              "SchemaPlugin",
+              "GeneratedSchema",
+              "Manifest"
+            ],
             "description": "The role this artifact plays in its container's composition closure. Exactly one usdasset in an asset container has the value RootLayer"
           },
           "dependson": {
@@ -99,8 +236,16 @@
           },
           "digestalg": {
             "type": "string",
+            "enum": [
+              "Sha256",
+              "Sha384",
+              "Sha512"
+            ],
             "description": "The algorithm used to compute digest. REQUIRED when digest is present"
-          }
+          },
+          "usdasset": {},
+          "usdassetbase64": {},
+          "usdasseturl": {}
         },
         "oneOf": [
           {
@@ -186,7 +331,8 @@
           },
           "epoch": {
             "type": "integer",
-            "description": "Epoch time of the object creation"
+            "minimum": 0,
+            "description": "Optimistic concurrency update counter"
           },
           "self": {
             "type": "string",
@@ -221,14 +367,136 @@
             "format": "date-time",
             "description": "Time of the object modification"
           },
+          "shortself": {},
+          "icon": {
+            "type": "string",
+            "format": "uri"
+          },
+          "$schema": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "versionid": {
+            "type": "string"
+          },
+          "ancestorid": {
+            "type": "string"
+          },
+          "isdefault": {
+            "type": "boolean"
+          },
+          "contenttype": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string",
+            "description": "The document format of this artifact. Orthogonal to assetkind, which records the artifact's role in the closure"
+          },
+          "formatvalidated": {
+            "type": "boolean"
+          },
+          "formatvalidatedreason": {
+            "type": "string"
+          },
+          "compatibilityvalidated": {
+            "type": "boolean"
+          },
+          "compatibilityvalidatedreason": {
+            "type": "string"
+          },
           "documenturl": {
             "type": "string",
             "format": "uri-reference",
             "description": "URI of the usdasset document, as served by this registry or the linked usdasseturl"
           },
-          "format": {
+          "usdasset": {},
+          "usdassetbase64": {},
+          "usdasseturl": {},
+          "versionsurl": {
             "type": "string",
-            "description": "The document format of this artifact. Orthogonal to assetkind, which records the artifact's role in the closure"
+            "format": "uri"
+          },
+          "versionscount": {
+            "type": "integer"
+          },
+          "versions": {
+            "type": "object",
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/definitions/usdassetgroup-schema/usdassetVersion"
+                },
+                {
+                  "not": {
+                    "required": [
+                      "$schema"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "meta": {
+            "allOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "self": {
+                    "type": "string",
+                    "format": "uri-reference",
+                    "description": "URL of the object"
+                  },
+                  "xid": {
+                    "type": "string",
+                    "format": "xid",
+                    "description": "Relative URL of the object"
+                  },
+                  "epoch": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Optimistic concurrency update counter"
+                  },
+                  "labels": {
+                    "type": "object",
+                    "description": "Labels for the object"
+                  },
+                  "createdat": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "Time of the object creation"
+                  },
+                  "modifiedat": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "Time of the object modification"
+                  },
+                  "usdassetid": {},
+                  "shortself": {},
+                  "xref": {},
+                  "readonly": {},
+                  "compatibility": {},
+                  "deprecated": {},
+                  "defaultversionid": {},
+                  "defaultversionurl": {},
+                  "defaultversionsticky": {},
+                  "$schema": {
+                    "type": "string",
+                    "format": "uri-reference"
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "not": {
+                  "required": [
+                    "$schema"
+                  ]
+                }
+              }
+            ]
+          },
+          "metaurl": {
+            "type": "string"
           },
           "assetidentifier": {
             "type": "string",
@@ -236,6 +504,19 @@
           },
           "assetkind": {
             "type": "string",
+            "enum": [
+              "RootLayer",
+              "SubLayer",
+              "Reference",
+              "Payload",
+              "Texture",
+              "Package",
+              "MaterialX",
+              "Volume",
+              "SchemaPlugin",
+              "GeneratedSchema",
+              "Manifest"
+            ],
             "description": "The role this artifact plays in its container's composition closure. Exactly one usdasset in an asset container has the value RootLayer"
           },
           "dependson": {
@@ -251,20 +532,12 @@
           },
           "digestalg": {
             "type": "string",
+            "enum": [
+              "Sha256",
+              "Sha384",
+              "Sha512"
+            ],
             "description": "The algorithm used to compute digest. REQUIRED when digest is present"
-          },
-          "versionsurl": {
-            "type": "string",
-            "format": "uri"
-          },
-          "versionscount": {
-            "type": "integer"
-          },
-          "versions": {
-            "type": "object",
-            "additionalProperties": {
-              "$ref": "#/definitions/usdassetgroup-schema/usdassetVersion"
-            }
           }
         }
       },
@@ -281,7 +554,8 @@
           },
           "epoch": {
             "type": "integer",
-            "description": "Epoch time of the object creation"
+            "minimum": 0,
+            "description": "Optimistic concurrency update counter"
           },
           "self": {
             "type": "string",
@@ -316,15 +590,66 @@
             "format": "date-time",
             "description": "Time of the object modification"
           },
-          "rootlayer": {
+          "shortself": {},
+          "icon": {
             "type": "string",
-            "description": "The assetidentifier of this container's single RootLayer usdasset, so a Consumer finds the composition entry point without scanning the collection"
+            "format": "uri"
+          },
+          "$schema": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "deprecated": {
+            "type": "object",
+            "properties": {
+              "effective": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "removal": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "alternative": {
+                "type": "string",
+                "format": "uri-reference"
+              },
+              "documentation": {
+                "type": "string",
+                "format": "uri-reference"
+              }
+            },
+            "additionalProperties": false
+          },
+          "constraints": {
+            "type": "object"
           },
           "usdassets": {
             "type": "object",
             "additionalProperties": {
-              "$ref": "#/definitions/usdassetgroup-schema/usdasset"
+              "allOf": [
+                {
+                  "$ref": "#/definitions/usdassetgroup-schema/usdasset"
+                },
+                {
+                  "not": {
+                    "required": [
+                      "$schema"
+                    ]
+                  }
+                }
+              ]
             }
+          },
+          "usdassetsurl": {
+            "type": "string"
+          },
+          "usdassetscount": {
+            "type": "integer"
+          },
+          "rootlayer": {
+            "type": "string",
+            "description": "The assetidentifier of this container's single RootLayer usdasset, so a Consumer finds the composition entry point without scanning the collection"
           }
         }
       }
@@ -343,7 +668,8 @@
           },
           "epoch": {
             "type": "integer",
-            "description": "Epoch time of the object creation"
+            "minimum": 0,
+            "description": "Optimistic concurrency update counter"
           },
           "self": {
             "type": "string",
@@ -378,14 +704,67 @@
             "format": "date-time",
             "description": "Time of the object modification"
           },
+          "shortself": {},
+          "icon": {
+            "type": "string",
+            "format": "uri"
+          },
+          "$schema": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "deprecated": {
+            "type": "object",
+            "properties": {
+              "effective": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "removal": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "alternative": {
+                "type": "string",
+                "format": "uri-reference"
+              },
+              "documentation": {
+                "type": "string",
+                "format": "uri-reference"
+              }
+            },
+            "additionalProperties": false
+          },
+          "constraints": {
+            "type": "object"
+          },
           "usdassets": {
             "type": "object",
             "additionalProperties": {
-              "$ref": "#/definitions/usdassetgroup-schema/usdasset"
+              "allOf": [
+                {
+                  "$ref": "#/definitions/usdassetgroup-schema/usdasset"
+                },
+                {
+                  "not": {
+                    "required": [
+                      "$schema"
+                    ]
+                  }
+                }
+              ]
             }
+          },
+          "usdassetsurl": {
+            "type": "string"
+          },
+          "usdassetscount": {
+            "type": "integer"
           }
         }
       }
     }
-  }
+  },
+  "type": "object",
+  "additionalProperties": false
 }
