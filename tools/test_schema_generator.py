@@ -41,14 +41,17 @@ class TestSchemaGenerator:
         """Path to the schema model.json."""
         return tools_dir.parent / "schema" / "model.json"
 
-    def generate_schema(self, model_path: Path, schema_type: str, tools_dir: Path) -> dict:
+    def generate_schema(
+        self, model_path: Path, schema_type: str, tools_dir: Path, *options: str
+    ) -> dict:
         """Generate a schema using schema-generator.py."""
         with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as tmp:
             tmp_path = tmp.name
 
         try:
             result = subprocess.run(
-                ['python', 'schema-generator.py', '--type', schema_type, str(model_path), '--output', tmp_path],
+                ['python', 'schema-generator.py', '--type', schema_type,
+                 *options, str(model_path), '--output', tmp_path],
                 cwd=str(tools_dir),
                 capture_output=True,
                 text=True,
@@ -503,6 +506,109 @@ class TestSchemaGenerator:
             content = responses['200']['content']
             assert set(content) == {'application/json'}
             assert '303' not in responses
+
+    @pytest.fixture(params=[False, True], ids=['shared-import', 'scoped-import'])
+    def descriptor_model(self, tools_dir, tmp_path, request):
+        descriptor_dir = tools_dir.parent / 'workingdrafts' / 'models' / 'descriptor'
+        model = json.loads((descriptor_dir / 'model.json').read_text(encoding='utf-8'))
+        model['groups']['readergroups'] = {
+            'singular': 'readergroup', 'ximportresources': ['/descriptorgroups/descriptors']
+        }
+        if request.param:
+            model['groups']['readergroups']['constraints'] = {
+                'descriptors.entityid': {'default': 'urn:example:device:pump'}
+            }
+        model_path = tmp_path / 'model.json'
+        model_path.write_text(json.dumps(model), encoding='utf-8')
+        return model_path, descriptor_dir / 'schema-constraints.json', request.param
+
+    def test_descriptor_identity_constraints(self, descriptor_model, tools_dir):
+        model, constraints, _ = descriptor_model
+        schema = self.generate_schema(
+            model, 'json-schema', tools_dir, '--json-schema-constraints', str(constraints)
+        )
+        validator = jsonschema.Draft7Validator(
+            schema, format_checker=jsonschema.Draft7Validator.FORMAT_CHECKER
+        )
+        cases = (
+            ({}, True),
+            ({'entityid': 'urn:example:device:pump',
+              'entitytype': 'https://example.com/types#Pump'}, True),
+            ({'entitytype': 'https://example.com/types#Pump'}, False),
+            ({'entityid': 'https://example.com/pump#fragment'}, False),
+            ({'entityid': 'relative/pump'}, False),
+            ({'entityid': 'urn:example:device:pump', 'entitytype': 'relative/type'}, False),
+        )
+        for groups, groupid in (
+            ('descriptorgroups', 'descriptorgroupid'), ('readergroups', 'readergroupid')
+        ):
+            for fields, accepted in cases:
+                for retained_version in (False, True):
+                    descriptor = {'descriptorid': 'pump', 'versionid': '1'}
+                    if retained_version:
+                        descriptor['versions'] = {'1': {**descriptor, **fields}}
+                    else:
+                        descriptor.update(fields)
+                    document = {groups: {'g': {groupid: 'g', 'descriptors': {'pump': descriptor}}}}
+                    assert validator.is_valid(document) == accepted, (groups, fields, retained_version)
+
+    def test_descriptor_avro_optional_fields_are_nullable(self, descriptor_model, tools_dir):
+        model, _, _ = descriptor_model
+        schema = self.generate_schema(model, 'avro-schema', tools_dir, '--avro-nullable-optionals')
+        registry = avro.schema.parse(json.dumps(schema))
+        group = registry.fields_dict['descriptorgroups'].type.values
+        resource = group.fields_dict['descriptors'].type.values
+        version = resource.fields_dict['versions'].type.schemas[1].values
+        for record in (resource, version):
+            for name in ('entityid', 'entitytype'):
+                field = record.fields_dict[name]
+                assert field.has_default and field.default is None
+                assert field.type.validate(None) is not None
+                assert field.type.validate('urn:example:device:pump') is not None
+                assert field.type.validate(123) is None
+            assert record.fields_dict['descriptorid'].type.validate(None) is None
+
+    def test_descriptor_openapi_metadata_operations_keep_doc_view(self, descriptor_model, tools_dir):
+        model, _, scoped_import = descriptor_model
+        schema = self.generate_schema(model, 'openapi', tools_dir, '--openapi-metadata-operations')
+        validate_spec(schema)
+        for group in ('descriptorgroups', 'readergroups'):
+            resource = 'readergroup.descriptor' if group == 'readergroups' and scoped_import else 'descriptor'
+            resource_path = f'/{group}/{{groupid}}/descriptors/{{resourceid}}'
+            for suffix, target in (('', resource), ('/versions/{versionid}', resource + 'Version')):
+                path = resource_path + suffix
+                assert path + '$details' not in schema['paths']
+                item = schema['paths'][path]
+                assert {'get', 'put', 'patch'} <= item.keys()
+                for method in ('get', 'put', 'patch'):
+                    operation = item[method]
+                    parameters = [
+                        resolve_pointer(schema, p['$ref'][1:]) if '$ref' in p else p
+                        for p in item['parameters'] + operation.get('parameters', [])
+                    ]
+                    assert 'doc' in {p['name'] for p in parameters}
+                    assert 'meta' not in {p['name'] for p in parameters}
+                    assert 'xRegistry-epoch' not in {p['name'] for p in parameters}
+                    content = operation['responses']['200']['content']
+                    assert set(content) == {'application/json'}
+                    response = content['application/json']['schema']['$ref']
+                    assert response == f'#/components/schemas/{target}'
+                    assert 'entityid' in resolve_pointer(schema, response[1:])['properties']
+                    if method != 'get':
+                        request = operation['requestBody']
+                        assert request['required']
+                        role = 'WriteInput' if method == 'put' else 'PatchInput'
+                        assert request['content'] == {'application/json': {'schema': {
+                            '$ref': f'#/components/schemas/{target}{role}'
+                        }}}
+                if not suffix:
+                    request = item['post']['requestBody']
+                    assert request['content'] == {'application/json': {'schema': {
+                        '$ref': f'#/components/schemas/{resource}ResourceVersionWriteInput'
+                    }}}
+                    content = item['post']['responses']['201']['content']
+                    assert set(content) == {'application/json'}
+                    assert content['application/json']['schema']['$ref'] == f'#/components/schemas/{resource}Version'
 
     @pytest.mark.parametrize('hasdocument', [True, False])
     def test_openapi_resource_put_creation_representation(

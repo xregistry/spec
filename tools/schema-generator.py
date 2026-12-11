@@ -411,9 +411,9 @@ def scoped_resource_name(group, resource):
 def resource_schema_entries(group, model_definition, constraints):
     for plural, owner, resource in group_resources(group, model_definition):
         if owner is group:
-            yield resource["singular"], resource, {}
+            yield resource["singular"], owner, resource, {}
         if plural in constraints:
-            yield scoped_resource_name(group, resource), resource, constraints[plural]
+            yield scoped_resource_name(group, resource), owner, resource, constraints[plural]
 
 
 def _constraint_path(dotted, where):
@@ -502,7 +502,7 @@ def apply_constraint_overlays(schema, overlays, response=False):
 
 
 
-def generate_openapi(model_definition):
+def generate_openapi(model_definition, metadata_operations=False):
     model_definition = model_with_names(model_definition)
 
     scalar_header_types = {
@@ -599,10 +599,51 @@ def generate_openapi(model_definition):
         components[key] = definition
         return {"$ref": f"#/components/{section}/{key}"}
 
-    def document_path_template(template, resource):
+    def metadata_path_template(path_item, resource, version):
+        target = "Version" if version else "Resource"
+
+        def without_meta_parameter(parameters):
+            return [
+                parameter for parameter in parameters
+                if parameter.get("name") != "meta"
+            ]
+
+        path_item["parameters"] = without_meta_parameter(path_item.get("parameters", []))
+        get = path_item["get"]
+        get["description"] = f"Retrieves the {target} metadata."
+        get["responses"]["200"]["description"] = f"The {target} metadata."
+
+        put = copy.deepcopy(resourceid_template["put"] if version else path_item["put"])
+        if version:
+            put["operationId"] += "Version"
+            put["tags"] = copy.deepcopy(get["tags"])
+            put["responses"]["200"] = copy.deepcopy(get["responses"]["200"])
+        patch = copy.deepcopy(put)
+        patch["operationId"] = "patch" + put["operationId"][3:]
+        path_item["put"] = put
+        path_item["patch"] = patch
+        put["description"] = f"Creates or replaces the {target} metadata."
+        patch["description"] = (
+            f"Applies a Core metadata PATCH to the {target}. Omit unchanged "
+            "attributes; use null to remove or reset an attribute where Core permits."
+        )
+        if "post" in path_item:
+            post = path_item["post"]
+            post["description"] = "Creates a Version using the supplied metadata."
+            replace_refs(post, "{%-resourceTypeReference-%}",
+                         f"#/components/schemas/{resource['singular']}Version")
+        for method in ("put", "patch", "post"):
+            if method not in path_item:
+                continue
+            operation = path_item[method]
+            operation["parameters"] = without_meta_parameter(operation.get("parameters", []))
+            operation["requestBody"]["required"] = True
+        return path_item
+
+    def document_path_template(template, resource, version=False):
         path_item = copy.deepcopy(template)
         if not resource.get("hasdocument", True):
-            return path_item
+            return metadata_path_template(path_item, resource, version) if metadata_operations else path_item
         if "get" in path_item:
             path_item["get"]["responses"]["303"] = {
                 "description": "Redirect to the URI of the external document.",
@@ -786,6 +827,8 @@ def generate_openapi(model_definition):
         for _, group in model_definition.get("groups", {}).items():
             for _, resource in group.get("resources", {}).items():
                 resource = resolve_resource(group, resource)
+                if metadata_operations and not resource.get("hasdocument", True):
+                    continue
                 details_template_copy = copy.deepcopy(details_template)
                 replace_refs(details_template_copy, "{%-resourceVersionTypeReference-%}", version_type_reference(resource))
                 replace_refs(details_template_copy, "{%-resourceTypeReference-%}", f"#/components/schemas/{resource['singular']}")
@@ -798,6 +841,8 @@ def generate_openapi(model_definition):
                 source_resource = resolve_resource(
                     source_group, source_group["resources"][xid_resource_plural]
                 )
+                if metadata_operations and not source_resource.get("hasdocument", True):
+                    continue
                 xid_resource_singular = source_resource["singular"]
                 xid_group_singular = source_group["singular"]
                 details_template_copy = copy.deepcopy(details_template)
@@ -857,7 +902,7 @@ def generate_openapi(model_definition):
         for _, group in model_definition.get("groups", {}).items():
             for _, resource in group.get("resources", {}).items():
                 resource = resolve_resource(group, resource)
-                versionid_template_copy = document_path_template(versionid_template, resource)
+                versionid_template_copy = document_path_template(versionid_template, resource, version=True)
                 replace_refs(versionid_template_copy, "{%-resourceTypeReference-%}", f"#/components/schemas/{resource['singular']}Version")
                 replace_refs(versionid_template_copy, "{%-groupTypeReference-%}", f"#/components/schemas/{group['singular']}")
                 replace_ops(versionid_template_copy, "{%-resourceNameSingular-%}", f"{pascal(group['singular'])}{pascal(resource['singular'])}")
@@ -868,7 +913,7 @@ def generate_openapi(model_definition):
                 xid_group_singular = model_definition["groups"][xid_group_plural]["singular"]
                 source_group = model_definition["groups"][xid_group_plural]
                 source_resource = resolve_resource(source_group, source_group["resources"][xid_resource_plural])
-                versionid_template_copy = document_path_template(versionid_template, source_resource)
+                versionid_template_copy = document_path_template(versionid_template, source_resource, version=True)
                 replace_refs(versionid_template_copy, "{%-resourceTypeReference-%}", f"#/components/schemas/{xid_resource_singular}Version")
                 replace_refs(versionid_template_copy, "{%-groupTypeReference-%}", f"#/components/schemas/{xid_group_singular}")
                 replace_ops(versionid_template_copy, "{%-resourceNameSingular-%}", f"{pascal(group['singular'])}{pascal(xid_resource_plural)}")
@@ -990,12 +1035,19 @@ def generate_openapi(model_definition):
                 name = resource["singular"]
                 collection_path = f"{group_path}/{plural}"
                 resource_path = f"{collection_path}/{{resourceid}}"
+                version_path = resource_path + "/versions/{versionid}"
+                has_document = resource.get("hasdocument", True)
+                resource_paths = [resource_path]
+                if has_document or not metadata_operations:
+                    resource_paths.append(resource_path + "$details")
+                # Core treats the suffix as absent for metadata-only types.
+                metadata_paths = resource_paths[1:] if has_document else resource_paths
                 scoped = scoped_resource_name(group, resource)
                 schema_name = scoped if scoped in openapi["components"]["schemas"] else name
                 if schema_name != name:
                     for path in (
-                        collection_path, resource_path, resource_path + "$details",
-                        resource_path + "/versions", resource_path + "/versions/{versionid}",
+                        collection_path, *resource_paths,
+                        resource_path + "/versions", version_path,
                     ):
                         for suffix in ("", "Version"):
                             replace_refs(
@@ -1013,19 +1065,21 @@ def generate_openapi(model_definition):
                     operation[method]["requestBody"]["content"]["application/json"]["schema"] = {
                         "$ref": f"#/components/schemas/{name}Meta{suffix}"
                     }
-                has_document = resource.get("hasdocument", True)
-                metadata_paths = [resource_path + "$details"]
-                if not has_document:
-                    # Core treats the suffix as absent for metadata-only types.
-                    metadata_paths.append(resource_path)
+                def set_request_schema(path, method, suffix):
+                    operation = openapi["paths"][path][method]
+                    operation["requestBody"]["content"]["application/json"]["schema"] = {
+                        "$ref": f"#/components/schemas/{schema_name}{suffix}"
+                    }
+
                 for metadata_path in metadata_paths:
-                    metadata_operations = openapi["paths"][metadata_path]
                     for method, role_suffix in (
                         ("put", "WriteInput"), ("post", "ResourceVersionWriteInput"),
                     ):
-                        metadata_operations[method]["requestBody"]["content"]["application/json"]["schema"] = {
-                            "$ref": f"#/components/schemas/{schema_name}{role_suffix}"
-                        }
+                        set_request_schema(metadata_path, method, role_suffix)
+                if metadata_operations and not has_document:
+                    set_request_schema(resource_path, "patch", "PatchInput")
+                    set_request_schema(version_path, "put", "VersionWriteInput")
+                    set_request_schema(version_path, "patch", "VersionPatchInput")
                 if has_document:
                     document_body(openapi["paths"][resource_path], name)
                 versions = openapi["paths"][resource_path + "/versions"]["post"]
@@ -1093,7 +1147,7 @@ def _ifvalue_guard(type_name, value):
 
 
 def generate_json_schema(
-    model_definition, for_openapi=False, schema_id='', meta_template=None
+    model_definition, for_openapi=False, schema_id='', constraints=None, meta_template=None
 ) -> dict:
     """
     Generate a JSON schema for the given model definition.
@@ -1102,6 +1156,7 @@ def generate_json_schema(
         model_definition (dict): The model definition to generate the schema for.
         for_openapi (bool, optional): Whether the schema is being generated for OpenAPI. Defaults to False.
         schema_id (str, optional): The URI to use for the schema's $id. Defaults to ''.
+        constraints (dict, optional): Additional JSON Schemas keyed by Resource type path.
 
     Returns:
         dict: The generated JSON schema.
@@ -1565,6 +1620,8 @@ def generate_json_schema(
         return result
 
     ## body of the core function starts here
+    json_schema_constraints = constraints or {}
+    unused_json_schema_constraints = set(json_schema_constraints)
     schema_group_names = []
     for k in model_definition.get("groups", {}).keys():
         schema_group_names.append(k.lower())
@@ -1642,7 +1699,7 @@ def generate_json_schema(
         ))
         resource_collection_properties = {}
 
-        for schema_name, resource, resource_overlays in resource_schema_entries(
+        for schema_name, owner, resource, resource_overlays in resource_schema_entries(
             group, model_definition, group_constraints
         ):
             resource_name = resource["singular"]
@@ -1733,6 +1790,13 @@ def generate_json_schema(
                 }
             })
 
+            constraint_path = f"/{owner['plural']}/{resource['plural']}"
+            constraint = json_schema_constraints.get(constraint_path)
+            unused_json_schema_constraints.discard(constraint_path)
+            if constraint is not None:
+                for projection in (resource_schema, resource_version_schema):
+                    projection.setdefault("allOf", []).append(constraint)
+
             # For OpenAPI: flat keys, for JSON Schema: nested structure
             if for_openapi:
                 schema_definitions[f"{schema_name}Version"] = resource_version_schema
@@ -1808,6 +1872,10 @@ def generate_json_schema(
             if f"{group_name}-schema" not in schema_definitions:
                 schema_definitions[f"{group_name}-schema"] = {}
             schema_definitions[f"{group_name}-schema"][group_name] = group_schema
+    if unused_json_schema_constraints:
+        raise ValueError("No Resource type for JSON Schema constraints: " + ", ".join(
+            path for path in json_schema_constraints if path in unused_json_schema_constraints
+        ))
     handle_attributes(
         root_schema, model_definition.get("attributes", {}), closed=True, role=output_role
     )
@@ -1820,7 +1888,7 @@ def generate_json_schema(
             with open(path, encoding="utf-8") as source:
                 meta_template = json.load(source)["components"]["schemas"]["Meta"]
         for key, group in model_definition.get("groups", {}).items():
-            for schema_name, resource, resource_overlays in resource_schema_entries(
+            for schema_name, _, resource, resource_overlays in resource_schema_entries(
                 group, model_definition, constraints[key]
             ):
                 name = resource["singular"]
@@ -2314,7 +2382,7 @@ def generate_json_structure(model_definition, schema_id='', schema_name='') -> d
     }
 
 
-def generate_avro_schema(model_definition) -> dict:
+def generate_avro_schema(model_definition, nullable_optionals=False) -> dict:
     """
     Generates an Avro schema based on the given model definition.
 
@@ -2456,7 +2524,12 @@ def generate_avro_schema(model_definition) -> dict:
     def handle_attributes(resource_schema, attributes, namespace="io.xregistry"):
         nonlocal avro_generic_record_emitted
 
-        def emit(field):
+        def emit(field, definition):
+            if nullable_optionals and not definition.get("required", False):
+                field_type = field["type"]
+                branches = field_type if isinstance(field_type, list) else [field_type]
+                field["type"] = ["null", *(branch for branch in branches if branch != "null")]
+                field["default"] = None
             for index, existing in enumerate(resource_schema["fields"]):
                 if existing["name"] == field["name"]:
                     resource_schema["fields"][index] = field
@@ -2523,7 +2596,7 @@ def generate_avro_schema(model_definition) -> dict:
                     }
                     if "description" in attr_props:
                         field_schema["doc"] = attr_props["description"]
-                    emit(field_schema)
+                    emit(field_schema, attr_props)
             else:
                 if attr_name == "*":
                     values_type = attr_schema["type"]
@@ -2542,13 +2615,10 @@ def generate_avro_schema(model_definition) -> dict:
                              }}
                     if "description" in attr_props:
                         field_schema["doc"] = attr_props["description"]
-                    emit(field_schema)
+                    emit(field_schema, attr_props)
                 else:
                     attr_schema["name"] = camel(pascal_attr_name)
-                    # if the attribute is not required, union the type with null
-                    #if not "required" in attr_props or attr_props["required"] == False:
-                    #    attr_schema = ["null", attr_schema]
-                    emit(attr_schema)
+                    emit(attr_schema, attr_props)
 
 
 
@@ -2855,9 +2925,26 @@ def main():
     parser.add_argument('--output', type=str, help='Path for output file', default='', required=False)
     parser.add_argument('--schema-id', type=str, help='URI for the $id field in the schema', default='', required=False)
     parser.add_argument('--schema-name', type=str, help='Root type name for JSON Structure output', default='', required=False)
+    parser.add_argument('--json-schema-constraints', help='JSON file mapping Resource type paths to additional JSON Schemas')
+    parser.add_argument('--avro-nullable-optionals', action='store_true', help='Encode absent optional model attributes as Avro nulls')
+    parser.add_argument('--openapi-metadata-operations', action='store_true', help='Generate metadata-only operations for Resources with no document')
     parser.add_argument('input_files', type=str, help='Path to input files', nargs='+')
 
     args = parser.parse_args()
+    for option, value, schema_type in (
+        ("--json-schema-constraints", args.json_schema_constraints, "json-schema"),
+        ("--avro-nullable-optionals", args.avro_nullable_optionals, "avro-schema"),
+        ("--openapi-metadata-operations", args.openapi_metadata_operations, "openapi"),
+    ):
+        if value and args.type != schema_type:
+            parser.error(f"{option} requires --type {schema_type}")
+
+    constraints = None
+    if args.json_schema_constraints:
+        with open(args.json_schema_constraints, encoding='utf-8') as file:
+            constraints = json.load(file)
+        if not isinstance(constraints, dict) or not all(isinstance(value, dict) for value in constraints.values()):
+            parser.error("--json-schema-constraints expects an object mapping Resource type paths to schema objects")
 
     json_schema = None
     model_definition = { "groups": {} }
@@ -2876,7 +2963,7 @@ def main():
                     if group_name not in model_definition["groups"]:
                         model_definition["groups"][group_name] = group_definition
     if (args.type == 'json-schema'):
-        json_schema = generate_json_schema(model_definition, schema_id=args.schema_id)
+        json_schema = generate_json_schema(model_definition, schema_id=args.schema_id, constraints=constraints)
         if args.output:
             with open(args.output, 'w', encoding='utf-8', newline='\n') as of:
                 json.dump(json_schema, of, indent=2)
@@ -2895,14 +2982,14 @@ def main():
         else:
             print(json.dumps(json_structure, indent=2))
     elif (args.type == 'avro-schema'):
-        avro_schema = generate_avro_schema(model_definition)
+        avro_schema = generate_avro_schema(model_definition, nullable_optionals=args.avro_nullable_optionals)
         if args.output:
             with open(args.output, 'w', encoding='utf-8', newline='\n') as of:
                 json.dump(avro_schema, of, indent=2)
         else:
             print(json.dumps(avro_schema, indent=2))
     elif (args.type == 'openapi'):
-        openapi = generate_openapi(model_definition)
+        openapi = generate_openapi(model_definition, metadata_operations=args.openapi_metadata_operations)
         if args.output:
             with open(args.output, 'w', encoding='utf-8', newline='\n') as of:
                 json.dump(openapi, of, indent=2)
