@@ -479,6 +479,35 @@ class TestSchemaGenerator:
             assert '303' not in responses
 
     @pytest.mark.parametrize('hasdocument', [True, False])
+    def test_openapi_resource_put_creation_representation(
+        self, schema_model, tools_dir, tmp_path, hasdocument
+    ):
+        model = json.loads(schema_model.read_text(encoding='utf-8'))
+        model['groups']['schemagroups']['resources']['schemas']['hasdocument'] = hasdocument
+        model_path = tmp_path / 'model.json'
+        model_path.write_text(json.dumps(model), encoding='utf-8')
+
+        api = self.generate_schema(model_path, 'openapi', tools_dir)
+        path = '/schemagroups/{groupid}/schemas/{resourceid}'
+        responses = api['paths'][path]['put']['responses']
+        created = responses['201']
+        assert 'Location' not in responses['200'].get('headers', {})
+        assert created['headers']['Location']['required'] is True
+        assert '303' not in responses
+        if hasdocument:
+            assert created['headers']['xRegistry-schemaid'] == responses['200']['headers']['xRegistry-schemaid']
+            assert created['content']['application/octet-stream']['schema']['format'] == 'binary'
+            validator = jsonschema.Draft7Validator(created['content']['application/json']['schema'])
+            assert validator.is_valid({'domain': 'document'})
+        else:
+            assert created['content'] == responses['200']['content']
+            for status in ('200', '201'):
+                assert not any(
+                    name.lower().startswith('xregistry-')
+                    for name in responses[status].get('headers', {})
+                )
+
+    @pytest.mark.parametrize('hasdocument', [True, False])
     def test_documenturl_and_detailsurl_follow_hasdocument(
         self, schema_model, tools_dir, tmp_path, hasdocument
     ):
