@@ -3137,11 +3137,6 @@ and the following Meta-level attributes:
   relationship between the Resource's Versions and the server MUST NOT perform
   any `compatibility` checking.
 
-  A stored value is a compatibility claim, not a statement that the server has
-  verified it. The per-Version
-  [`compatibilityvalidated`](#compatibilityvalidated-attribute) attribute
-  reports whether the applicable checks were performed successfully.
-
 - Constraints:
   - OPTIONAL.
   - If present, MUST be a case-insensitive non-empty string.
@@ -3157,11 +3152,12 @@ and the following Meta-level attributes:
     When `validatecompatibility` is `false`, the server MUST NOT perform
     compatibility checks, and `compatibilityvalidated` and
     `compatibilityvalidatedreason` MUST be absent.
-  - When changing this attribute, the new claim applies to all Versions of
-    the Resource. Its enabled checks MUST be evaluated for all applicable
-    Versions, not only changed Versions. An actual failed check MUST generate
-    an error ([compatibility_violation](#compatibility_violation)) and reject
-    the entire operation, regardless of `strictvalidation`.
+  - When an operation changes this attribute, the server MUST revalidate every
+    Version of the Resource to which compatibility validation applies against
+    the new value, including Versions the operation does not otherwise modify.
+    If any Version fails validation, the server MUST reject the entire
+    operation with a [`compatibility_violation`](#compatibility_violation)
+    error, leaving `compatibility` unchanged, regardless of `strictvalidation`.
 
 #### `defaultversionid` Attribute
 - Type: String
