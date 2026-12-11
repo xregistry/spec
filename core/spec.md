@@ -851,8 +851,10 @@ mandates that all Messages in that Endpoint use that same `envelope` value.
 One of those Messages might have a `basemessage` value that points to a
 Message that breaks that rule. For a variety of reasons (e.g. authorization
 constraints), server implementations might not be able to verify this
-constraint. Likewise, the same situation might occur via the use of `xref`.
-Clients need to be aware of these possibilities.
+constraint. Likewise, writes to an `xref` target need not be checked against
+the constraints of referencing Groups. See
+[Group constraints](./model.md#groupsstringconstraints) for checks required
+when creating an alias or changing its `xref` target.
 
 ### Attributes and Extensions
 
