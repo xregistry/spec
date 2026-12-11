@@ -655,6 +655,12 @@ the core xRegistry Resource
   `protocoloptions.headers`, that array replaces the base array, even if the
   replacement is empty. If it omits `headers`, it inherits the base array.
 
+  A member present in a definition as retrieved from the Registry MUST be
+  treated as present in the merge, even if the Registry supplied it by
+  applying a Core default. For example, if the Registry supplies
+  `required: false` for a derived CloudEvents `subject` declaration, that
+  value replaces the base declaration's `required: true`.
+
   When a property declaration exists in the result and a member is still
   absent after the merge, the client MUST apply any default defined for that
   member. An explicitly permitted literal `null` is present and does not
