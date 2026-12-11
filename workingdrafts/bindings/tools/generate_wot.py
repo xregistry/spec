@@ -54,6 +54,7 @@ DOMAIN_PROJECTIONS = {
 }
 TYPES = {
     "any": {}, "var": {}, "boolean": {"type": "boolean"}, "string": STRING,
+    "stringtemplate": STRING,
     "integer": {"type": "integer"}, "decimal": {"type": "number"}, "uinteger": UINT,
     "object": {"type": "object"}, "map": {"type": "object"}, "array": {"type": "array"},
     "binary": {**BASE64, "contentEncoding": "base64"}, "xid": XID,
