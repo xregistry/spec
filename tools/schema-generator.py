@@ -248,6 +248,17 @@ def generate_openapi(model_definition):
         path_item = copy.deepcopy(template)
         if not resource.get("hasdocument", True):
             return path_item
+        if "get" in path_item:
+            path_item["get"]["responses"]["303"] = {
+                "description": "Redirect to the URI of the external document.",
+                "headers": {
+                    "Location": {
+                        "description": "The URI of the external document.",
+                        "required": True,
+                        "schema": {"type": "string", "format": "uri-reference"},
+                    },
+                },
+            }
         for method in ("get", "put", "post"):
             operation = path_item.get(method)
             if operation is None:
@@ -478,7 +489,7 @@ def generate_openapi(model_definition):
                         fields, families = document_header_fields(resource, response_level)
                         reference_header_processing(operation, families)
                         for status, response in operation["responses"].items():
-                            if status.startswith("2"):
+                            if status.startswith("2") or (method == "get" and status == "303"):
                                 response.setdefault("headers", {}).update({
                                     name: header_component("headers", name, header)
                                     for name, header in fields.items()
