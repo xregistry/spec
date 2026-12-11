@@ -267,6 +267,13 @@ def generate_openapi(model_definition):
             operation = path_item.get(method)
             if operation is None:
                 continue
+            if method == "put" and "201" in operation["responses"]:
+                operation["responses"]["201"]["content"] = {
+                    "application/octet-stream": {
+                        "schema": {"type": "string", "format": "binary"}
+                    },
+                    "application/json": {"schema": {}},
+                }
             messages = [
                 response for status, response in operation["responses"].items()
                 if method in ("get", "post") and status.startswith("2")
@@ -492,12 +499,14 @@ def generate_openapi(model_definition):
                         response_level = "version" if method == "post" else level
                         fields, families = document_header_fields(resource, response_level)
                         reference_header_processing(operation, families)
-                        for status, response in operation["responses"].items():
-                            if status.startswith("2") or (method == "get" and status == "303"):
-                                response.setdefault("headers", {}).update({
-                                    name: header_component("headers", name, header)
-                                    for name, header in fields.items()
-                                })
+                        if not (method == "put" and level == "resource"
+                                and not resource.get("hasdocument", True)):
+                            for status, response in operation["responses"].items():
+                                if status.startswith("2") or (method == "get" and status == "303"):
+                                    response.setdefault("headers", {}).update({
+                                        name: header_component("headers", name, header)
+                                        for name, header in fields.items()
+                                    })
                         if method in ("put", "post"):
                             request_fields, _ = document_header_fields(resource, "version", True)
                             operation.setdefault("parameters", []).extend(

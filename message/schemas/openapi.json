@@ -1380,97 +1380,25 @@
                   "$ref": "#/components/schemas/message"
                 }
               }
-            },
+            }
+          },
+          "201": {
+            "description": "The created resource.",
             "headers": {
-              "xRegistry-messageid": {
-                "$ref": "#/components/headers/xRegistry-messageid"
-              },
-              "xRegistry-versionid": {
-                "$ref": "#/components/headers/xRegistry-versionid"
-              },
-              "xRegistry-name": {
-                "$ref": "#/components/headers/xRegistry-name"
-              },
-              "xRegistry-description": {
-                "$ref": "#/components/headers/xRegistry-description"
-              },
-              "xRegistry-ancestorid": {
-                "$ref": "#/components/headers/xRegistry-ancestorid"
-              },
-              "xRegistry-format": {
-                "$ref": "#/components/headers/xRegistry-format"
-              },
-              "xRegistry-formatvalidatedreason": {
-                "$ref": "#/components/headers/xRegistry-formatvalidatedreason"
-              },
-              "xRegistry-compatibilityvalidatedreason": {
-                "$ref": "#/components/headers/xRegistry-compatibilityvalidatedreason"
-              },
-              "xRegistry-self": {
-                "$ref": "#/components/headers/xRegistry-self"
-              },
-              "xRegistry-shortself": {
-                "$ref": "#/components/headers/xRegistry-shortself"
-              },
-              "xRegistry-documentation": {
-                "$ref": "#/components/headers/xRegistry-documentation"
-              },
-              "xRegistry-icon": {
-                "$ref": "#/components/headers/xRegistry-icon"
-              },
-              "xRegistry-xid": {
-                "$ref": "#/components/headers/xRegistry-xid"
-              },
-              "xRegistry-epoch": {
-                "$ref": "#/components/headers/xRegistry-epoch"
-              },
-              "xRegistry-isdefault": {
-                "$ref": "#/components/headers/xRegistry-isdefault"
-              },
-              "xRegistry-createdat": {
-                "$ref": "#/components/headers/xRegistry-createdat"
-              },
-              "xRegistry-modifiedat": {
-                "$ref": "#/components/headers/xRegistry-modifiedat"
-              },
-              "xRegistry-formatvalidated": {
-                "$ref": "#/components/headers/xRegistry-formatvalidated"
-              },
-              "xRegistry-compatibilityvalidated": {
-                "$ref": "#/components/headers/xRegistry-compatibilityvalidated"
-              },
-              "xRegistry-basemessage": {
-                "$ref": "#/components/headers/xRegistry-basemessage"
-              },
-              "xRegistry-envelope": {
-                "$ref": "#/components/headers/xRegistry-envelope"
-              },
-              "xRegistry-protocol": {
-                "$ref": "#/components/headers/xRegistry-protocol"
-              },
-              "xRegistry-dataschemaformat": {
-                "$ref": "#/components/headers/xRegistry-dataschemaformat"
-              },
-              "xRegistry-dataschemauri": {
-                "$ref": "#/components/headers/xRegistry-dataschemauri"
-              },
-              "xRegistry-dataschemaxid": {
-                "$ref": "#/components/headers/xRegistry-dataschemaxid"
-              },
-              "xRegistry-datacontenttype": {
-                "$ref": "#/components/headers/xRegistry-datacontenttype"
-              },
-              "xRegistry-messageurl": {
-                "$ref": "#/components/headers/xRegistry-messageurl"
-              },
-              "xRegistry-metaurl": {
-                "$ref": "#/components/headers/xRegistry-metaurl"
-              },
-              "xRegistry-versionsurl": {
-                "$ref": "#/components/headers/xRegistry-versionsurl"
-              },
-              "xRegistry-versionscount": {
-                "$ref": "#/components/headers/xRegistry-versionscount"
+              "Location": {
+                "description": "The self URL of the newly created resource.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/message"
+                }
               }
             }
           },
