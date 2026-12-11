@@ -981,9 +981,9 @@ When publishing an event from a message definition:
   [`datacontenttype`](#datacontenttype) also describes the event data, the
   values MUST agree. If the declaration's `value` is absent and the explicit
   top-level `datacontenttype` describes the event data, the publisher MUST use
-  that content type. Neither
-  [`dataschemaformat`](#dataschemaformat) nor the envelope's media type
-  MUST be used to infer the event data content type.
+  that content type. The publisher MUST NOT infer the event data content
+  type from [`dataschemaformat`](#dataschemaformat) or the envelope's media
+  type.
 - If `envelopemetadata.dataschema.value` is present, the publisher MUST use
   its value after any template substitution. If
   [`dataschemauri`](#dataschemauri) is also present, both MUST identify the
