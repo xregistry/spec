@@ -1162,6 +1162,11 @@ As in AMQP, all sections and properties are OPTIONAL.
 Values of `string`, `stringtemplate`, `uri`, and `uritemplate` properties
 MAY contain placeholders as described under [`value`](#value).
 
+The custom `application-properties`, `message-annotations`,
+`delivery-annotations`, and `footer` maps support `stringtemplate` for
+text templates and `uritemplate` for URI templates. Both produce AMQP
+string values; the declaration type controls template expansion.
+
 Example for an AMQP 1.0 message type that declares a fixed `subject` (analogous
 to CloudEvents' `type`), a custom property, and a `content-type` of
 `application/json` without declaring a schema reference in the message

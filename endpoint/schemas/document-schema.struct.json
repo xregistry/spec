@@ -39,6 +39,7 @@
             "enum": [
               "string",
               "stringtemplate",
+              "uritemplate",
               "integer",
               "decimal",
               "number",
@@ -68,6 +69,7 @@
             "enum": [
               "string",
               "stringtemplate",
+              "uritemplate",
               "integer",
               "decimal",
               "number",
@@ -97,6 +99,7 @@
             "enum": [
               "string",
               "stringtemplate",
+              "uritemplate",
               "integer",
               "decimal",
               "number",
@@ -126,6 +129,7 @@
             "enum": [
               "string",
               "stringtemplate",
+              "uritemplate",
               "integer",
               "decimal",
               "number",
@@ -155,6 +159,7 @@
             "enum": [
               "string",
               "stringtemplate",
+              "uritemplate",
               "integer",
               "decimal",
               "number",
@@ -184,6 +189,7 @@
             "enum": [
               "string",
               "stringtemplate",
+              "uritemplate",
               "integer",
               "decimal",
               "number",
@@ -213,6 +219,7 @@
             "enum": [
               "string",
               "stringtemplate",
+              "uritemplate",
               "integer",
               "decimal",
               "number",
@@ -242,6 +249,7 @@
             "enum": [
               "string",
               "stringtemplate",
+              "uritemplate",
               "integer",
               "decimal",
               "number",
