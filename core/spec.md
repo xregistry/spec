@@ -853,8 +853,8 @@ Message that breaks that rule. For a variety of reasons (e.g. authorization
 constraints), server implementations might not be able to verify this
 constraint. Likewise, writes to an `xref` target need not be checked against
 the constraints of referencing Groups. See
-[Group constraints](./model.md#groupsstringconstraints) for checks required
-when creating an alias or changing its `xref` target.
+[Group constraints](./model.md#groupsstringconstraints) for how the server
+checks an alias when it is created or its `xref` target changes.
 
 ### Attributes and Extensions
 
