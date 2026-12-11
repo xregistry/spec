@@ -5,6 +5,7 @@ import math
 import os
 import re
 from functools import lru_cache
+from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 from jsonpointer import EndOfList, JsonPointerException, resolve_pointer
@@ -210,6 +211,31 @@ def _selector_spelling(value):
     return str(value)
 
 
+@lru_cache(maxsize=1)
+def _selector_casefold():
+    # Same Unicode release as the Core specification; see tools/unicode/LICENSE.txt.
+    path = Path(__file__).with_name("unicode") / "CaseFolding-17.0.0.txt"
+    mappings = {}
+    with path.open(encoding="utf-8") as data:
+        for line in data:
+            entry = line.partition("#")[0].strip()
+            if not entry:
+                continue
+            codepoint, status, mapping, _ = entry.split(";")
+            if status.strip() in ("C", "F"):
+                mappings[chr(int(codepoint, 16))] = "".join(
+                    chr(int(part, 16)) for part in mapping.split()
+                )
+    return mappings
+
+
+def _selector_key(value):
+    if value.isascii():
+        return True, tuple(value.lower())
+    mappings = _selector_casefold()
+    return False, tuple(mappings.get(character, character) for character in value)
+
+
 def effective_enum(definition):
     """The value set a Core scalar attribute actually restricts, if any.
 
@@ -249,9 +275,9 @@ def validate_scalar_enum_aspects(name, definition, kind="attribute"):
             f"default {definition['default']!r} of {kind} {name!r} is not one "
             "of its strict enum values"
         )
-    spellings = {_selector_spelling(value).casefold() for value in values}
+    spellings = {_selector_key(_selector_spelling(value)) for value in values}
     for selector in definition.get("ifvalues", {}):
-        if selector.casefold() not in spellings:
+        if _selector_key(selector) not in spellings:
             raise ValueError(
                 f"ifvalues selector {selector!r} of {kind} {name!r} is not one "
                 "of its strict enum values"
@@ -1051,24 +1077,27 @@ def generate_openapi(model_definition):
 @lru_cache(maxsize=1)
 def _selector_case_variants():
     variants = {}
-    for codepoint in range(0x110000):
-        character = chr(codepoint)
-        folded = character.casefold()
-        if folded != character:
-            variants.setdefault(folded, set()).add(character)
+    for character, folded in _selector_casefold().items():
+        variants.setdefault(folded, set()).add(character)
     return variants
 
 
 def _ifvalue_guard(type_name, value):
     scalar_type = json_type_mapping[type_name].get("type")
     if scalar_type == "string":
-        variants = _selector_case_variants()
+        ascii_only = value.isascii()
+        if not ascii_only:
+            mappings = _selector_casefold()
+            variants = _selector_case_variants()
         parts = []
         for character in value:
-            folded = character.casefold()
-            spellings = {character} | variants.get(folded, set())
-            if len(folded) == 1:
-                spellings.add(folded)
+            if ascii_only:
+                spellings = {character.lower(), character.upper()}
+            else:
+                folded = mappings.get(character, character)
+                spellings = {character} | variants.get(folded, set())
+                if len(folded) == 1:
+                    spellings.add(folded)
             alternatives = [
                 re.sub(r"([\\^$.|?*+(){}\[\]])", r"\\\1", spelling)
                 for spelling in sorted(spellings)
@@ -1078,7 +1107,8 @@ def _ifvalue_guard(type_name, value):
                 else "(?:" + "|".join(alternatives) + ")"
             )
         # Unlike $, this end assertion cannot match before a final newline.
-        return {"type": "string", "pattern": "^" + "".join(parts) + r"(?![\s\S])"}
+        non_ascii = "" if ascii_only else r"(?=[\s\S]*[^\x00-\x7f])"
+        return {"type": "string", "pattern": "^" + non_ascii + "".join(parts) + r"(?![\s\S])"}
     if scalar_type == "boolean" and value.lower() in ("true", "false"):
         return {"enum": [value.lower() == "true"]}
     if scalar_type == "integer" and re.fullmatch(r"-?(?:0|[1-9][0-9]*)", value):
@@ -1262,7 +1292,7 @@ def generate_json_schema(
             if request_role:
                 seen_values = set()
                 for key, condition in attr_props.get("ifvalues", {}).items():
-                    folded = tuple(character.casefold() for character in key)
+                    folded = _selector_key(key)
                     if folded in seen_values:
                         raise ValueError(f"Duplicate case-insensitive ifvalues key: {key!r}")
                     seen_values.add(folded)
@@ -1322,7 +1352,7 @@ def generate_json_schema(
                 guards = []
                 seen_values = set()
                 for condition_value, condition_props in attr_props["ifvalues"].items():
-                    folded_value = tuple(character.casefold() for character in condition_value)
+                    folded_value = _selector_key(condition_value)
                     if folded_value in seen_values:
                         raise ValueError(f"Duplicate case-insensitive ifvalues key: {condition_value!r}")
                     seen_values.add(folded_value)
