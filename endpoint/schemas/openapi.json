@@ -2016,7 +2016,7 @@
         "description": "Gets the resource (default version). Supports $details view via the 'doc' query parameter. (See spec: Retrieving a Resource and Retrieving a Resource as Metadata)",
         "responses": {
           "200": {
-            "description": "The resource (or a redirect if a RESOURCEurl is set).",
+            "description": "The resource.",
             "headers": {
               "Content-Location": {
                 "description": "Permalink location of the returned version.",
@@ -2275,7 +2275,7 @@
         "description": "Gets the resource (default version). Supports $details view via the 'doc' query parameter. (See spec: Retrieving a Resource and Retrieving a Resource as Metadata)",
         "responses": {
           "200": {
-            "description": "The resource (or a redirect if a RESOURCEurl is set).",
+            "description": "The resource.",
             "headers": {
               "Content-Location": {
                 "description": "Permalink location of the returned version.",
@@ -3931,6 +3931,7 @@
                             "type": "string",
                             "enum": [
                               "uritemplate",
+                              "uri",
                               "string"
                             ],
                             "default": "uritemplate"
@@ -3965,9 +3966,10 @@
                             "type": "string",
                             "enum": [
                               "uritemplate",
+                              "uri",
                               "string"
                             ],
-                            "default": "uritemplate"
+                            "default": "string"
                           },
                           "value": {
                             "type": "string",
@@ -5556,6 +5558,7 @@
                             "type": "string",
                             "enum": [
                               "uritemplate",
+                              "uri",
                               "string"
                             ],
                             "default": "uritemplate"
@@ -5590,9 +5593,10 @@
                             "type": "string",
                             "enum": [
                               "uritemplate",
+                              "uri",
                               "string"
                             ],
-                            "default": "uritemplate"
+                            "default": "string"
                           },
                           "value": {
                             "type": "string",
@@ -8797,6 +8801,7 @@
                             "type": "string",
                             "enum": [
                               "uritemplate",
+                              "uri",
                               "string",
                               null
                             ],
@@ -8834,10 +8839,11 @@
                             "type": "string",
                             "enum": [
                               "uritemplate",
+                              "uri",
                               "string",
                               null
                             ],
-                            "default": "uritemplate",
+                            "default": "string",
                             "nullable": true
                           },
                           "value": {
@@ -10693,6 +10699,7 @@
                                 "type": "string",
                                 "enum": [
                                   "uritemplate",
+                                  "uri",
                                   "string",
                                   null
                                 ],
@@ -10730,10 +10737,11 @@
                                 "type": "string",
                                 "enum": [
                                   "uritemplate",
+                                  "uri",
                                   "string",
                                   null
                                 ],
-                                "default": "uritemplate",
+                                "default": "string",
                                 "nullable": true
                               },
                               "value": {
@@ -12495,6 +12503,7 @@
                             "type": "string",
                             "enum": [
                               "uritemplate",
+                              "uri",
                               "string",
                               null
                             ],
@@ -12532,10 +12541,11 @@
                             "type": "string",
                             "enum": [
                               "uritemplate",
+                              "uri",
                               "string",
                               null
                             ],
-                            "default": "uritemplate",
+                            "default": "string",
                             "nullable": true
                           },
                           "value": {
@@ -14391,6 +14401,7 @@
                                 "type": "string",
                                 "enum": [
                                   "uritemplate",
+                                  "uri",
                                   "string",
                                   null
                                 ],
@@ -14428,10 +14439,11 @@
                                 "type": "string",
                                 "enum": [
                                   "uritemplate",
+                                  "uri",
                                   "string",
                                   null
                                 ],
-                                "default": "uritemplate",
+                                "default": "string",
                                 "nullable": true
                               },
                               "value": {
@@ -16224,6 +16236,7 @@
                             "type": "string",
                             "enum": [
                               "uritemplate",
+                              "uri",
                               "string",
                               null
                             ],
@@ -16261,10 +16274,11 @@
                             "type": "string",
                             "enum": [
                               "uritemplate",
+                              "uri",
                               "string",
                               null
                             ],
-                            "default": "uritemplate",
+                            "default": "string",
                             "nullable": true
                           },
                           "value": {
@@ -18120,6 +18134,7 @@
                                 "type": "string",
                                 "enum": [
                                   "uritemplate",
+                                  "uri",
                                   "string",
                                   null
                                 ],
@@ -18157,10 +18172,11 @@
                                 "type": "string",
                                 "enum": [
                                   "uritemplate",
+                                  "uri",
                                   "string",
                                   null
                                 ],
-                                "default": "uritemplate",
+                                "default": "string",
                                 "nullable": true
                               },
                               "value": {
@@ -19939,6 +19955,7 @@
                             "type": "string",
                             "enum": [
                               "uritemplate",
+                              "uri",
                               "string",
                               null
                             ],
@@ -19974,6 +19991,7 @@
                             "type": "string",
                             "enum": [
                               "uritemplate",
+                              "uri",
                               "string",
                               null
                             ],
@@ -21778,6 +21796,7 @@
                                 "type": "string",
                                 "enum": [
                                   "uritemplate",
+                                  "uri",
                                   "string",
                                   null
                                 ],
@@ -21813,6 +21832,7 @@
                                 "type": "string",
                                 "enum": [
                                   "uritemplate",
+                                  "uri",
                                   "string",
                                   null
                                 ],
@@ -23554,6 +23574,7 @@
                             "type": "string",
                             "enum": [
                               "uritemplate",
+                              "uri",
                               "string",
                               null
                             ],
@@ -23589,6 +23610,7 @@
                             "type": "string",
                             "enum": [
                               "uritemplate",
+                              "uri",
                               "string",
                               null
                             ],
@@ -25393,6 +25415,7 @@
                                 "type": "string",
                                 "enum": [
                                   "uritemplate",
+                                  "uri",
                                   "string",
                                   null
                                 ],
@@ -25428,6 +25451,7 @@
                                 "type": "string",
                                 "enum": [
                                   "uritemplate",
+                                  "uri",
                                   "string",
                                   null
                                 ],
