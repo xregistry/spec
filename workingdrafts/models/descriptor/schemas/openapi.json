@@ -73,6 +73,9 @@
           },
           {
             "$ref": "#/components/parameters/specversion"
+          },
+          {
+            "$ref": "#/components/parameters/ignore"
           }
         ],
         "requestBody": {
@@ -80,7 +83,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RegistryEntity"
+                "$ref": "#/components/schemas/RegistryWriteInput"
               }
             }
           }
@@ -125,6 +128,9 @@
           },
           {
             "$ref": "#/components/parameters/specversion"
+          },
+          {
+            "$ref": "#/components/parameters/ignore"
           }
         ],
         "requestBody": {
@@ -132,7 +138,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RegistryEntity"
+                "$ref": "#/components/schemas/RegistryPatchInput"
               }
             }
           }
@@ -166,17 +172,8 @@
         "tags": [
           "Capabilities"
         ],
-        "description": "Retrieves the registry capabilities. Query parameter 'offered' may be used to return the offered values. (See spec: Registry Capabilities)",
+        "description": "When supported, retrieves the currently enabled registry capabilities. Offered values are retrieved separately from /capabilitiesoffered. Availability and mutability remain subject to the server's advertised capabilities.",
         "parameters": [
-          {
-            "in": "query",
-            "name": "offered",
-            "description": "If true, returns the offered values (enumeration, min, max, etc.) for each capability.",
-            "required": false,
-            "schema": {
-              "type": "boolean"
-            }
-          },
           {
             "$ref": "#/components/parameters/specversion"
           }
@@ -187,7 +184,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RegistryCapabilities"
+                  "$ref": "#/components/schemas/RegistryCapabilitiesResponse"
                 }
               }
             }
@@ -208,14 +205,18 @@
         "tags": [
           "Capabilities"
         ],
-        "description": "Updates the registry capabilities. (See spec: Registry Capabilities, Updating the Capabilities of a Server)",
+        "description": "When capability updates are supported, replaces the capabilities map. Missing capabilities reset to their default values; unsupported changes are rejected without applying partial changes.",
         "parameters": [
           {
             "$ref": "#/components/parameters/specversion"
+          },
+          {
+            "$ref": "#/components/parameters/ignore"
           }
         ],
         "requestBody": {
           "description": "The full capabilities map to update.",
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
@@ -230,7 +231,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RegistryCapabilities"
+                  "$ref": "#/components/schemas/RegistryCapabilitiesResponse"
                 }
               }
             }
@@ -251,14 +252,18 @@
         "tags": [
           "Capabilities"
         ],
-        "description": "Patches one or more capabilities. (See spec: Updating the Capabilities of a Server)",
+        "description": "When capability updates are supported, replaces each included capability as a whole. This is not a recursive merge of nested capability values; omitted capabilities are unchanged.",
         "parameters": [
           {
             "$ref": "#/components/parameters/specversion"
+          },
+          {
+            "$ref": "#/components/parameters/ignore"
           }
         ],
         "requestBody": {
           "description": "A partial capabilities map.",
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
@@ -273,7 +278,42 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RegistryCapabilities"
+                  "$ref": "#/components/schemas/RegistryCapabilitiesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/capabilitiesoffered": {
+      "get": {
+        "operationId": "getCapabilitiesOffered",
+        "tags": [
+          "Capabilities"
+        ],
+        "description": "When supported, retrieves capability definitions describing the values the server offers to authorized clients. These definitions are distinct from the currently enabled capability values.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/specversion"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The offered capability definition map.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistryCapabilitiesOffered"
                 }
               }
             }
@@ -296,17 +336,8 @@
         "tags": [
           "Model"
         ],
-        "description": "Retrieves the full registry model. Query parameter 'schema' may be used to request a specific model schema format. (See spec: Retrieving the Registry Model)",
+        "description": "Retrieves the full registry model, including automatically added specification-defined metadata. This API is read-only; model updates use /modelsource when supported.",
         "parameters": [
-          {
-            "in": "query",
-            "name": "schema",
-            "description": "The model schema format (e.g. xRegistry-json/1.0-rc4).",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
           {
             "$ref": "#/components/parameters/specversion"
           }
@@ -332,31 +363,23 @@
             "$ref": "#/components/responses/InternalServerError"
           }
         }
-      },
-      "put": {
-        "operationId": "putRegistryModel",
+      }
+    },
+    "/modelsource": {
+      "get": {
+        "operationId": "getRegistryModelSource",
         "tags": [
           "Model"
         ],
-        "description": "Updates the registry model. (See spec: Updating the Registry Model)",
+        "description": "This optional API retrieves only the client-provided model source, without automatically added specification metadata. If no model source has been provided, the response is {} rather than an empty body.",
         "parameters": [
           {
             "$ref": "#/components/parameters/specversion"
           }
         ],
-        "requestBody": {
-          "description": "The complete updated registry model.",
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
-            "description": "The updated registry model.",
+            "description": "The stored client-provided model source.",
             "content": {
               "application/json": {
                 "schema": {
@@ -376,19 +399,23 @@
           }
         }
       },
-      "patch": {
-        "operationId": "patchRegistryModel",
+      "put": {
+        "operationId": "putRegistryModelSource",
         "tags": [
           "Model"
         ],
-        "description": "Patches the registry model. (PATCH is only supported on the /model endpoint.) (See spec: Updating the Registry Model)",
+        "description": "This optional API replaces the client-provided model source when available.modelsource.mutable is true. The server validates the model and rejects invalid updates atomically; the completed model is retrieved through /model.",
         "parameters": [
           {
             "$ref": "#/components/parameters/specversion"
+          },
+          {
+            "$ref": "#/components/parameters/ignore"
           }
         ],
         "requestBody": {
-          "description": "The partial registry model update.",
+          "description": "The complete model source as a JSON object. Use {} for an empty model; an absent body is invalid.",
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
@@ -399,7 +426,7 @@
         },
         "responses": {
           "200": {
-            "description": "The patched registry model.",
+            "description": "The stored client-provided model source after the update.",
             "content": {
               "application/json": {
                 "schema": {
@@ -426,7 +453,7 @@
         "tags": [
           "Export"
         ],
-        "description": "Exports the entire registry as a single document (alias for GET /?doc&inline=*,model,capabilities). (See spec: Exporting)",
+        "description": "When supported, exports the registry as a single document (alias for GET /?doc&inline=*,capabilities,modelsource). An explicit inline flag can override the default expansion. This path is read-only.",
         "parameters": [
           {
             "$ref": "#/components/parameters/doc"
@@ -531,6 +558,9 @@
           },
           {
             "$ref": "#/components/parameters/specversion"
+          },
+          {
+            "$ref": "#/components/parameters/ignore"
           }
         ],
         "requestBody": {
@@ -541,7 +571,18 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": {
-                  "$ref": "#/components/schemas/descriptorgroup"
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/descriptorgroupWriteInput"
+                    },
+                    {
+                      "not": {
+                        "required": [
+                          "$schema"
+                        ]
+                      }
+                    }
+                  ]
                 }
               }
             }
@@ -633,18 +674,8 @@
         "tags": [
           "ResourceGroup"
         ],
-        "description": "Creates or updates a resource group. Supports query parameters for epoch checking and response configuration. (See spec: Creating or Updating Entities and Deleting Entities in a Registry Collection)",
+        "description": "Creates or updates a resource group. An update epoch guard belongs in the Group's JSON metadata, not a query parameter. A supplied non-null epoch must equal the current value; null or absence disables the check, and creation ignores it.",
         "parameters": [
-          {
-            "in": "query",
-            "name": "epoch",
-            "description": "The current epoch of the group for optimistic concurrency (see spec: Mismatched Epoch).",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            }
-          },
           {
             "$ref": "#/components/parameters/inline"
           },
@@ -656,6 +687,9 @@
           },
           {
             "$ref": "#/components/parameters/specversion"
+          },
+          {
+            "$ref": "#/components/parameters/ignore"
           }
         ],
         "requestBody": {
@@ -663,7 +697,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/descriptorgroup"
+                "$ref": "#/components/schemas/descriptorgroupWriteInput"
               }
             }
           }
@@ -701,17 +735,21 @@
         "tags": [
           "ResourceGroup"
         ],
-        "description": "Deletes a resource group. Supports an optional epoch guard. (See spec: Deleting Entities in a Registry Collection)",
+        "description": "Deletes a resource group. An optional epoch query guard checks equality with the Group's current epoch; unguarded deletion is allowed by the base API.",
         "parameters": [
           {
             "in": "query",
             "name": "epoch",
-            "description": "The current epoch of the group.",
+            "description": "Optional Group epoch guard; a supplied value must equal the current Group epoch.",
             "required": false,
             "schema": {
               "type": "integer",
+              "minimum": 0,
               "format": "int64"
             }
+          },
+          {
+            "$ref": "#/components/parameters/ignore"
           }
         ],
         "responses": {
@@ -823,6 +861,9 @@
           },
           {
             "$ref": "#/components/parameters/doc"
+          },
+          {
+            "$ref": "#/components/parameters/ignore"
           }
         ],
         "requestBody": {
@@ -833,7 +874,18 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": {
-                  "$ref": "#/components/schemas/descriptor"
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/descriptorWriteInput"
+                    },
+                    {
+                      "not": {
+                        "required": [
+                          "$schema"
+                        ]
+                      }
+                    }
+                  ]
                 }
               }
             }
@@ -890,16 +942,6 @@
         },
         {
           "$ref": "#/components/parameters/doc"
-        },
-        {
-          "in": "query",
-          "name": "epoch",
-          "description": "The current epoch of the resource metadata (meta sub-object). (See spec: Resource Attributes)",
-          "required": false,
-          "schema": {
-            "type": "integer",
-            "format": "int64"
-          }
         }
       ],
       "get": {
@@ -914,7 +956,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Meta"
+                  "$ref": "#/components/schemas/descriptorMeta"
                 }
               }
             }
@@ -944,7 +986,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Meta"
+                "$ref": "#/components/schemas/descriptorMetaWriteInput"
               }
             }
           }
@@ -955,7 +997,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Meta"
+                  "$ref": "#/components/schemas/descriptorMeta"
                 }
               }
             }
@@ -972,7 +1014,12 @@
           "500": {
             "$ref": "#/components/responses/InternalServerError"
           }
-        }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ignore"
+          }
+        ]
       },
       "patch": {
         "operationId": "patchDescriptorgroupDescriptorMeta",
@@ -985,7 +1032,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Meta"
+                "$ref": "#/components/schemas/descriptorMetaPatchInput"
               }
             }
           }
@@ -996,7 +1043,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Meta"
+                  "$ref": "#/components/schemas/descriptorMeta"
                 }
               }
             }
@@ -1013,7 +1060,12 @@
           "500": {
             "$ref": "#/components/responses/InternalServerError"
           }
-        }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ignore"
+          }
+        ]
       }
     },
     "/descriptorgroups/{groupid}/descriptors/{resourceid}": {
@@ -1026,42 +1078,6 @@
         },
         {
           "$ref": "#/components/parameters/specversion"
-        },
-        {
-          "in": "query",
-          "name": "noepoch",
-          "description": "If true, epoch validation is ignored. (See spec: Creating or Updating Entities)",
-          "required": false,
-          "schema": {
-            "type": "boolean"
-          }
-        },
-        {
-          "in": "query",
-          "name": "nodefaultversionid",
-          "description": "If true, any provided defaultversionid is ignored. (See spec: Default Version of a Resource)",
-          "required": false,
-          "schema": {
-            "type": "boolean"
-          }
-        },
-        {
-          "in": "query",
-          "name": "nodefaultversionsticky",
-          "description": "If true, any provided defaultversionsticky value is ignored. (See spec: Default Version of a Resource)",
-          "required": false,
-          "schema": {
-            "type": "boolean"
-          }
-        },
-        {
-          "in": "query",
-          "name": "noreadonly",
-          "description": "If true, attempts to update readonly attributes are silently ignored. (See spec: Resource Attributes)",
-          "required": false,
-          "schema": {
-            "type": "boolean"
-          }
         },
         {
           "in": "query",
@@ -1130,16 +1146,6 @@
         "description": "Creates or replaces the Resource metadata.",
         "parameters": [
           {
-            "in": "query",
-            "name": "epoch",
-            "description": "The current epoch value for concurrency control. (See spec: Mismatched Epoch)",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            }
-          },
-          {
             "$ref": "#/components/parameters/inline"
           },
           {
@@ -1150,17 +1156,21 @@
           },
           {
             "$ref": "#/components/parameters/specversion"
+          },
+          {
+            "$ref": "#/components/parameters/ignore"
           }
         ],
         "requestBody": {
-          "required": true,
+          "description": "The resource document or xRegistry metadata (depending on URL suffix $details).",
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$ref": "#/components/schemas/descriptorWriteInput"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "200": {
@@ -1238,17 +1248,21 @@
           },
           {
             "$ref": "#/components/parameters/specversion"
+          },
+          {
+            "$ref": "#/components/parameters/ignore"
           }
         ],
         "requestBody": {
-          "required": true,
+          "description": "The new resource version document or xRegistry metadata.",
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$ref": "#/components/schemas/descriptorResourceVersionWriteInput"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "201": {
@@ -1280,7 +1294,7 @@
       },
       "delete": {
         "summary": "Delete resource",
-        "description": "Deletes the resource and all of its versions. Supports an optional epoch guard. (See spec: Deleting Resources)",
+        "description": "Deletes the resource and all of its versions. An optional epoch query guard checks the Resource Meta epoch, not the default Version's epoch; unguarded deletion is allowed by the base API.",
         "operationId": "deleteDescriptorgroupDescriptor",
         "tags": [
           "Resource"
@@ -1289,15 +1303,19 @@
           {
             "in": "query",
             "name": "epoch",
-            "description": "The current epoch of the resource.",
+            "description": "Optional Resource Meta epoch guard; a supplied value must equal the current meta.epoch, not the default Version epoch.",
             "required": false,
             "schema": {
               "type": "integer",
+              "minimum": 0,
               "format": "int64"
             }
           },
           {
             "$ref": "#/components/parameters/specversion"
+          },
+          {
+            "$ref": "#/components/parameters/ignore"
           }
         ],
         "responses": {
@@ -1329,16 +1347,6 @@
         "description": "Applies a Core metadata PATCH to the Resource. Omit unchanged attributes; use null to remove or reset an attribute where Core permits.",
         "parameters": [
           {
-            "in": "query",
-            "name": "epoch",
-            "description": "The current epoch value for concurrency control. (See spec: Mismatched Epoch)",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            }
-          },
-          {
             "$ref": "#/components/parameters/inline"
           },
           {
@@ -1349,17 +1357,21 @@
           },
           {
             "$ref": "#/components/parameters/specversion"
+          },
+          {
+            "$ref": "#/components/parameters/ignore"
           }
         ],
         "requestBody": {
-          "required": true,
+          "description": "The resource document or xRegistry metadata (depending on URL suffix $details).",
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$ref": "#/components/schemas/descriptorPatchInput"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "200": {
@@ -1512,6 +1524,9 @@
           },
           {
             "$ref": "#/components/parameters/specversion"
+          },
+          {
+            "$ref": "#/components/parameters/ignore"
           }
         ],
         "requestBody": {
@@ -1521,7 +1536,18 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": {
-                  "$ref": "#/components/schemas/descriptorVersion"
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/descriptorVersionWriteInput"
+                    },
+                    {
+                      "not": {
+                        "required": [
+                          "$schema"
+                        ]
+                      }
+                    }
+                  ]
                 }
               }
             }
@@ -1619,17 +1645,21 @@
         "tags": [
           "ResourceVersion"
         ],
-        "description": "Deletes a specific version of a resource. Supports an optional epoch guard. (See spec: Deleting a Version)",
+        "description": "Deletes a specific Version. An optional epoch query guard checks that Version's current epoch; unguarded deletion is allowed by the base API.",
         "parameters": [
           {
             "in": "query",
             "name": "epoch",
-            "description": "The current epoch of the version.",
+            "description": "Optional Version epoch guard; a supplied value must equal the current Version epoch.",
             "required": false,
             "schema": {
               "type": "integer",
+              "minimum": 0,
               "format": "int64"
             }
+          },
+          {
+            "$ref": "#/components/parameters/ignore"
           }
         ],
         "responses": {
@@ -1661,16 +1691,6 @@
         "description": "Creates or replaces the Version metadata.",
         "parameters": [
           {
-            "in": "query",
-            "name": "epoch",
-            "description": "The current epoch value for concurrency control. (See spec: Mismatched Epoch)",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            }
-          },
-          {
             "$ref": "#/components/parameters/inline"
           },
           {
@@ -1681,17 +1701,21 @@
           },
           {
             "$ref": "#/components/parameters/specversion"
+          },
+          {
+            "$ref": "#/components/parameters/ignore"
           }
         ],
         "requestBody": {
-          "required": true,
+          "description": "The resource document or xRegistry metadata (depending on URL suffix $details).",
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$ref": "#/components/schemas/descriptorVersionWriteInput"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "200": {
@@ -1749,16 +1773,6 @@
         "description": "Applies a Core metadata PATCH to the Version. Omit unchanged attributes; use null to remove or reset an attribute where Core permits.",
         "parameters": [
           {
-            "in": "query",
-            "name": "epoch",
-            "description": "The current epoch value for concurrency control. (See spec: Mismatched Epoch)",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            }
-          },
-          {
             "$ref": "#/components/parameters/inline"
           },
           {
@@ -1769,17 +1783,21 @@
           },
           {
             "$ref": "#/components/parameters/specversion"
+          },
+          {
+            "$ref": "#/components/parameters/ignore"
           }
         ],
         "requestBody": {
-          "required": true,
+          "description": "The resource document or xRegistry metadata (depending on URL suffix $details).",
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$ref": "#/components/schemas/descriptorVersionPatchInput"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "200": {
@@ -1867,6 +1885,41 @@
         },
         "description": "The unique identifier of the resource version."
       },
+      "ignore": {
+        "name": "ignore",
+        "in": "query",
+        "required": false,
+        "allowEmptyValue": true,
+        "style": "form",
+        "explode": true,
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "description": "Supported aspects to ignore on a write, such as epoch, id, readonly, capabilities, modelsource, defaultversionid or defaultversionsticky. Values can be comma-separated or supplied using repeated ignore parameters. A bare flag, empty value or * means all supported aspects; invalid or unsupported values are rejected."
+      },
+      "version-epoch": {
+        "name": "xRegistry-epoch",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "string",
+              "enum": [
+                "null"
+              ]
+            }
+          ]
+        },
+        "description": "Document-view Version epoch guard. An ordinary Resource write guards the default Version, not the Resource Meta; a POST naming a Version guards that Version instead. A supplied non-null value must equal the current Version epoch. An absent header or literal null disables the check; a create ignores it. Metadata-view writes carry epoch in JSON instead."
+      },
       "specversion": {
         "name": "specversion",
         "in": "query",
@@ -1903,10 +1956,14 @@
         "name": "doc",
         "in": "query",
         "required": false,
+        "allowEmptyValue": true,
         "schema": {
-          "type": "boolean"
+          "type": "string",
+          "enum": [
+            ""
+          ]
         },
-        "description": "If true, returns the document view (with relative URLs and default version data removed). See spec: Doc."
+        "description": "Boolean presence flag: serialize as bare ?doc, not ?doc=true or ?doc=false. Omit it to disable document view. OpenAPI's empty-value representation does not mandate whether '=' is emitted; clients must preserve the bare wire form required by the HTTP binding."
       }
     },
     "responses": {
@@ -1941,7 +1998,7 @@
         }
       },
       "Conflict": {
-        "description": "Conflict - epoch not greater.",
+        "description": "Conflict - a supplied non-null epoch is not equal to the current epoch of the entity being updated or deleted.",
         "content": {
           "application/json": {
             "schema": {
@@ -1966,7 +2023,6 @@
         "type": "object",
         "required": [
           "type",
-          "instance",
           "title"
         ],
         "properties": {
@@ -1992,11 +2048,36 @@
       },
       "RegistryCapabilities": {
         "type": "object",
+        "description": "A complete or partial capability update. Supported extension capabilities are allowed; capability support, mandatory values and authorization are checked by the server.",
         "properties": {
-          "enforcecompatibility": {
-            "type": "boolean",
-            "default": false,
-            "description": "Indicates whether the server will enforce the compatibility rules."
+          "available": {
+            "type": "object",
+            "description": "Case-insensitive metadata names mapped to availability details. Supported responses include capabilities, entities and model; model is read-only. Optional APIs must not be inferred merely from this OpenAPI description.",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AvailableMetadata"
+            },
+            "default": {
+              "capabilities": {
+                "mutable": false
+              },
+              "entities": {
+                "mutable": true
+              },
+              "model": {
+                "mutable": false
+              }
+            }
+          },
+          "compatibilities": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "default": {},
+            "description": "Supported compatibility rules for each case-insensitive format or format pattern."
           },
           "flags": {
             "type": "array",
@@ -2007,7 +2088,15 @@
             "default": [],
             "description": "List of supported flags (query parameters)."
           },
-          "ignore": {
+          "formats": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [],
+            "description": "Case-insensitive Version formats that can be validated."
+          },
+          "ignores": {
             "type": "array",
             "items": {
               "type": "string",
@@ -2020,8 +2109,7 @@
             "type": "array",
             "items": {
               "type": "string",
-              "pattern": "^(?i:(capabilities|entities|model))$",
-              "description": "Supported mutable items are 'capabilities', 'entities', or 'model'."
+              "description": "A mutable metadata item such as capabilities, entities or modelsource."
             },
             "default": [],
             "description": "List of Registry items that can be edited by the client."
@@ -2030,17 +2118,6 @@
             "type": "boolean",
             "default": false,
             "description": "Indicates whether the server supports pagination."
-          },
-          "schemas": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "description": "A schema document format name, e.g. 'jsonSchema/2020-12' or 'xRegistry-json/1.0-rc4'."
-            },
-            "default": [
-              "xRegistry-json/1.0-rc4"
-            ],
-            "description": "List of schema formats supported by the server."
           },
           "shortself": {
             "type": "boolean",
@@ -2058,12 +2135,105 @@
             ],
             "description": "List of xRegistry specification versions supported by the server."
           },
-          "sticky": {
-            "type": "boolean",
-            "default": true,
-            "description": "Indicates whether the server supports clients choosing which version is the default."
+          "versionmodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Supported case-insensitive Version ordering algorithms, including extension algorithms."
           }
         },
+        "additionalProperties": true
+      },
+      "RegistryCapabilitiesResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/RegistryCapabilities"
+          },
+          {
+            "type": "object",
+            "required": [
+              "available"
+            ]
+          }
+        ],
+        "description": "Currently enabled capabilities. All supported capabilities are included, including supported default or empty values; the server's capability rules still apply."
+      },
+      "AvailableMetadata": {
+        "type": "object",
+        "required": [
+          "mutable"
+        ],
+        "properties": {
+          "mutable": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": true
+      },
+      "RegistryCapabilitiesOffered": {
+        "type": "object",
+        "additionalProperties": {
+          "$ref": "#/components/schemas/CapabilityDefinition"
+        },
+        "description": "Capability names mapped to recursive definitions, not current values. Supported capabilities are described even when their values cannot vary."
+      },
+      "CapabilityDefinition": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "minLength": 1,
+            "description": "A Core data type. The offering's semantic type, enum and numeric bound constraints remain governed by Core."
+          },
+          "enum": {
+            "type": "array",
+            "items": {}
+          },
+          "min": {
+            "type": "number"
+          },
+          "max": {
+            "type": "number"
+          },
+          "documentation": {
+            "type": "string",
+            "format": "uri"
+          },
+          "attributes": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/CapabilityDefinition"
+            }
+          },
+          "item": {
+            "$ref": "#/components/schemas/CapabilityDefinition"
+          }
+        },
+        "oneOf": [
+          {
+            "properties": {
+              "type": {
+                "pattern": "^(?:[aA][rR][rR][aA][yY]|[mM][aA][pP])(?![\\s\\S])"
+              }
+            },
+            "required": [
+              "item"
+            ]
+          },
+          {
+            "properties": {
+              "type": {
+                "not": {
+                  "pattern": "^(?:[aA][rR][rR][aA][yY]|[mM][aA][pP])(?![\\s\\S])"
+                }
+              }
+            }
+          }
+        ],
         "additionalProperties": true
       },
       "RegistryEntity": {
@@ -2169,46 +2339,548 @@
             "type": "object",
             "description": "A map of descriptorgroups in the registry, keyed by descriptorgroup identifier. Present only if inlined.",
             "additionalProperties": {
-              "$ref": "#/components/schemas/descriptorgroup"
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/descriptorgroup"
+                },
+                {
+                  "not": {
+                    "required": [
+                      "$schema"
+                    ]
+                  }
+                }
+              ]
             },
             "nullable": true
           }
-        }
+        },
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/document"
+          }
+        ]
       },
-      "Meta": {
+      "document": {
         "type": "object",
-        "required": [
-          "self",
-          "xid",
-          "epoch",
-          "createdat",
-          "modifiedat"
-        ],
         "properties": {
-          "RESOURCEid": {
+          "name": {
             "type": "string",
-            "description": "The resource identifier for the meta sub-object; usually the same as the resource id."
+            "description": "Name of the object"
+          },
+          "epoch": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Optimistic concurrency update counter"
           },
           "self": {
             "type": "string",
-            "format": "uri",
-            "description": "The absolute URL of the meta sub-object."
+            "format": "uri-reference",
+            "description": "URL of the object"
+          },
+          "xid": {
+            "type": "string",
+            "format": "xid",
+            "description": "Relative URL of the object"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description of the object"
+          },
+          "documentation": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URI of the documentation of the object"
+          },
+          "labels": {
+            "type": "object",
+            "description": "Labels for the object"
+          },
+          "createdat": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the object creation"
+          },
+          "modifiedat": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the object modification"
+          },
+          "shortself": {},
+          "icon": {
+            "type": "string",
+            "format": "uri"
+          },
+          "$schema": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "registryid": {
+            "type": "string"
+          },
+          "specversion": {
+            "type": "string"
+          },
+          "capabilities": {},
+          "model": {},
+          "modelsource": {},
+          "descriptorgroups": {
+            "type": "object",
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/descriptorgroup"
+                },
+                {
+                  "not": {
+                    "required": [
+                      "$schema"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "descriptorgroupsurl": {
+            "type": "string"
+          },
+          "descriptorgroupscount": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false
+      },
+      "descriptorVersion": {
+        "type": "object",
+        "properties": {
+          "versionid": {
+            "type": "string"
+          },
+          "descriptorid": {
+            "type": "string",
+            "description": "ID of the descriptor object"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the object"
+          },
+          "epoch": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Optimistic concurrency update counter"
+          },
+          "self": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URL of the object"
+          },
+          "xid": {
+            "type": "string",
+            "format": "xid",
+            "description": "Relative URL of the object"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description of the object"
+          },
+          "documentation": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URI of the documentation of the object"
+          },
+          "labels": {
+            "type": "object",
+            "description": "Labels for the object"
+          },
+          "createdat": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the object creation"
+          },
+          "modifiedat": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the object modification"
+          },
+          "shortself": {},
+          "icon": {
+            "type": "string",
+            "format": "uri"
+          },
+          "$schema": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "ancestorid": {
+            "type": "string"
+          },
+          "isdefault": {
+            "type": "boolean"
+          },
+          "contenttype": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string"
+          },
+          "formatvalidated": {
+            "type": "boolean"
+          },
+          "formatvalidatedreason": {
+            "type": "string"
+          },
+          "compatibilityvalidated": {
+            "type": "boolean"
+          },
+          "compatibilityvalidatedreason": {
+            "type": "string"
+          },
+          "entityid": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "Absolute fragment-free identity URI of the described entity; stable across retained Versions"
+          },
+          "entitytype": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "Type URI with a scheme; ontology fragments permitted; requires entityid"
+          }
+        }
+      },
+      "descriptor": {
+        "type": "object",
+        "properties": {
+          "descriptorid": {
+            "type": "string",
+            "description": "ID of the descriptor object"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the object"
+          },
+          "epoch": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Optimistic concurrency update counter"
+          },
+          "self": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URL of the object"
+          },
+          "xid": {
+            "type": "string",
+            "format": "xid",
+            "description": "Relative URL of the object"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description of the object"
+          },
+          "documentation": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URI of the documentation of the object"
+          },
+          "labels": {
+            "type": "object",
+            "description": "Labels for the object"
+          },
+          "createdat": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the object creation"
+          },
+          "modifiedat": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the object modification"
+          },
+          "shortself": {},
+          "icon": {
+            "type": "string",
+            "format": "uri"
+          },
+          "$schema": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "versionid": {
+            "type": "string"
+          },
+          "ancestorid": {
+            "type": "string"
+          },
+          "isdefault": {
+            "type": "boolean"
+          },
+          "contenttype": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string"
+          },
+          "formatvalidated": {
+            "type": "boolean"
+          },
+          "formatvalidatedreason": {
+            "type": "string"
+          },
+          "compatibilityvalidated": {
+            "type": "boolean"
+          },
+          "compatibilityvalidatedreason": {
+            "type": "string"
+          },
+          "versionsurl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "versionscount": {
+            "type": "integer"
+          },
+          "versions": {
+            "type": "object",
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/descriptorVersion"
+                },
+                {
+                  "not": {
+                    "required": [
+                      "$schema"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "meta": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/descriptorMeta"
+              },
+              {
+                "not": {
+                  "required": [
+                    "$schema"
+                  ]
+                }
+              }
+            ]
+          },
+          "metaurl": {
+            "type": "string"
+          },
+          "entityid": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "Absolute fragment-free identity URI of the described entity; stable across retained Versions"
+          },
+          "entitytype": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "Type URI with a scheme; ontology fragments permitted; requires entityid"
+          }
+        },
+        "anyOf": [
+          {
+            "not": {
+              "properties": {
+                "meta": {
+                  "properties": {
+                    "descriptorid": {},
+                    "self": {},
+                    "shortself": {},
+                    "xid": {},
+                    "xref": {},
+                    "$schema": {}
+                  },
+                  "required": [
+                    "descriptorid",
+                    "self",
+                    "xid",
+                    "xref"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "meta"
+              ]
+            }
+          },
+          {
+            "properties": {
+              "descriptorid": {},
+              "self": {},
+              "shortself": {},
+              "xid": {},
+              "metaurl": {},
+              "$schema": {},
+              "meta": {
+                "properties": {
+                  "descriptorid": {},
+                  "self": {},
+                  "shortself": {},
+                  "xid": {},
+                  "xref": {},
+                  "$schema": {}
+                },
+                "required": [
+                  "descriptorid",
+                  "self",
+                  "xid",
+                  "xref"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "descriptorid",
+              "self",
+              "xid",
+              "metaurl",
+              "meta"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "descriptorgroup": {
+        "type": "object",
+        "properties": {
+          "descriptorgroupid": {
+            "type": "string",
+            "description": "ID of the descriptorgroup object"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the object"
+          },
+          "epoch": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Optimistic concurrency update counter"
+          },
+          "self": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URL of the object"
+          },
+          "xid": {
+            "type": "string",
+            "format": "xid",
+            "description": "Relative URL of the object"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description of the object"
+          },
+          "documentation": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URI of the documentation of the object"
+          },
+          "labels": {
+            "type": "object",
+            "description": "Labels for the object"
+          },
+          "createdat": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the object creation"
+          },
+          "modifiedat": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the object modification"
+          },
+          "shortself": {},
+          "icon": {
+            "type": "string",
+            "format": "uri"
+          },
+          "$schema": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "deprecated": {
+            "type": "object",
+            "properties": {
+              "effective": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "removal": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "alternative": {
+                "type": "string",
+                "format": "uri-reference"
+              },
+              "documentation": {
+                "type": "string",
+                "format": "uri-reference"
+              }
+            },
+            "additionalProperties": false
+          },
+          "constraints": {
+            "type": "object"
+          },
+          "descriptors": {
+            "type": "object",
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/descriptor"
+                },
+                {
+                  "not": {
+                    "required": [
+                      "$schema"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "descriptorsurl": {
+            "type": "string"
+          },
+          "descriptorscount": {
+            "type": "integer"
+          }
+        }
+      },
+      "descriptorMeta": {
+        "type": "object",
+        "properties": {
+          "self": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "Meta URL, including a relative document-view reference."
           },
           "shortself": {
             "type": "string",
-            "format": "uri",
+            "format": "uri-reference",
             "description": "A shorter alternative URL for the meta sub-object.",
             "nullable": true
           },
           "xid": {
             "type": "string",
-            "description": "The relative URL (xid) for the meta sub-object."
+            "description": "The relative URL (xid) for the meta sub-object.",
+            "format": "uri-reference",
+            "pattern": "^/(?!/)"
           },
           "xref": {
             "type": "string",
-            "format": "uri",
-            "description": "A pointer to a linked resource, if applicable.",
-            "nullable": true
+            "format": "uri-reference",
+            "description": "Registry-relative Resource XID. The server validates the effective model, same Resource type, visibility and target resolution.",
+            "pattern": "^/[^/?#]+/[^/?#]+/[^/?#]+/[^/?#]+$"
           },
           "epoch": {
             "type": "integer",
@@ -2249,219 +2921,1739 @@
           },
           "defaultversionurl": {
             "type": "string",
-            "format": "uri",
+            "format": "uri-reference",
             "description": "The URL of the default version of the resource."
           },
           "defaultversionsticky": {
             "type": "boolean",
             "description": "Indicates whether the default version is sticky.",
             "default": false
-          }
-        }
-      },
-      "document": {
-        "type": "object",
-        "properties": {
-          "descriptorgroups": {
+          },
+          "descriptorid": {
+            "type": "string",
+            "description": "The resource identifier for the meta sub-object; usually the same as the resource id."
+          },
+          "$schema": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "deprecated": {
             "type": "object",
-            "additionalProperties": {
-              "$ref": "#/components/schemas/descriptorgroup"
-            }
+            "properties": {
+              "effective": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "removal": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "alternative": {
+                "type": "string",
+                "format": "uri-reference"
+              },
+              "documentation": {
+                "type": "string",
+                "format": "uri-reference"
+              }
+            },
+            "additionalProperties": false
           }
-        }
+        },
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "required": [
+              "self",
+              "xid",
+              "epoch",
+              "createdat",
+              "modifiedat",
+              "descriptorid",
+              "readonly",
+              "defaultversionid",
+              "defaultversionurl",
+              "defaultversionsticky"
+            ]
+          },
+          {
+            "properties": {
+              "descriptorid": {},
+              "self": {},
+              "shortself": {},
+              "xid": {},
+              "xref": {},
+              "$schema": {}
+            },
+            "required": [
+              "descriptorid",
+              "self",
+              "xid",
+              "xref"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "description": "Completed Meta response, or the Core identity-only alias representation used for document views and inaccessible targets."
       },
-      "descriptorVersion": {
+      "descriptorMetaWriteInput": {
+        "type": "object",
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "self": {
+                "description": "Server-controlled; ignored in requests."
+              },
+              "shortself": {
+                "description": "Server-controlled; ignored in requests."
+              },
+              "xid": {
+                "description": "Server-controlled; ignored in requests."
+              },
+              "xref": {
+                "type": "string",
+                "format": "uri-reference",
+                "description": "Registry-relative Resource XID. The server validates the effective model, same Resource type, visibility and target resolution.",
+                "pattern": "^/[^/?#]+/[^/?#]+/[^/?#]+/[^/?#]+$",
+                "nullable": true
+              },
+              "epoch": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "The epoch value for the meta sub-object.",
+                "nullable": true
+              },
+              "labels": {
+                "type": "object",
+                "description": "A map of label key/value pairs.",
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "nullable": true
+              },
+              "createdat": {
+                "type": "string",
+                "format": "date-time",
+                "description": "The creation timestamp for the meta sub-object.",
+                "nullable": true
+              },
+              "modifiedat": {
+                "type": "string",
+                "format": "date-time",
+                "description": "The last modification timestamp for the meta sub-object.",
+                "nullable": true
+              },
+              "readonly": {
+                "type": "boolean",
+                "description": "Indicates whether the resource is readonly.",
+                "default": false,
+                "nullable": true
+              },
+              "compatibility": {
+                "type": "string",
+                "description": "The compatibility level of the resource.",
+                "default": "none",
+                "nullable": true
+              },
+              "defaultversionid": {
+                "type": "string",
+                "description": "The version id of the default version of the resource.",
+                "nullable": true
+              },
+              "defaultversionurl": {
+                "description": "Server-controlled; ignored in requests."
+              },
+              "defaultversionsticky": {
+                "type": "boolean",
+                "description": "Indicates whether the default version is sticky.",
+                "default": false,
+                "nullable": true
+              },
+              "descriptorid": {
+                "type": "string",
+                "description": "The resource identifier for the meta sub-object; usually the same as the resource id."
+              },
+              "$schema": {
+                "type": "string",
+                "format": "uri-reference"
+              },
+              "deprecated": {
+                "type": "object",
+                "properties": {
+                  "effective": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "removal": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "alternative": {
+                    "type": "string",
+                    "format": "uri-reference"
+                  },
+                  "documentation": {
+                    "type": "string",
+                    "format": "uri-reference"
+                  }
+                },
+                "additionalProperties": false,
+                "nullable": true
+              }
+            },
+            "description": "Structural request input. The server applies defaults, retained state, conditional model constraints and final creation validation.",
+            "additionalProperties": false,
+            "allOf": [
+              {
+                "not": {
+                  "properties": {
+                    "xref": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "xref"
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "descriptorid": {
+                "type": "string",
+                "description": "The resource identifier for the meta sub-object; usually the same as the resource id."
+              },
+              "xref": {
+                "type": "string",
+                "format": "uri-reference",
+                "description": "Registry-relative Resource XID. The server validates the effective model, same Resource type, visibility and target resolution.",
+                "pattern": "^/[^/?#]+/[^/?#]+/[^/?#]+/[^/?#]+$"
+              },
+              "epoch": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "The epoch value for the meta sub-object.",
+                "nullable": true
+              },
+              "$schema": {
+                "type": "string",
+                "format": "uri-reference"
+              }
+            },
+            "required": [
+              "xref"
+            ],
+            "additionalProperties": false,
+            "description": "Alias creation/update accepts only the Resource ID, xref and an applicable Meta epoch. Graph and transition checks are server-side."
+          }
+        ],
+        "description": "Structural request input. The server applies defaults, retained state, conditional model constraints and final creation validation."
+      },
+      "descriptorMetaPatchInput": {
+        "type": "object",
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "self": {
+                "description": "Server-controlled; ignored in requests."
+              },
+              "shortself": {
+                "description": "Server-controlled; ignored in requests."
+              },
+              "xid": {
+                "description": "Server-controlled; ignored in requests."
+              },
+              "xref": {
+                "type": "string",
+                "format": "uri-reference",
+                "description": "Registry-relative Resource XID. The server validates the effective model, same Resource type, visibility and target resolution.",
+                "pattern": "^/[^/?#]+/[^/?#]+/[^/?#]+/[^/?#]+$",
+                "nullable": true
+              },
+              "epoch": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "The epoch value for the meta sub-object.",
+                "nullable": true
+              },
+              "labels": {
+                "type": "object",
+                "description": "A map of label key/value pairs.",
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "nullable": true
+              },
+              "createdat": {
+                "type": "string",
+                "format": "date-time",
+                "description": "The creation timestamp for the meta sub-object.",
+                "nullable": true
+              },
+              "modifiedat": {
+                "type": "string",
+                "format": "date-time",
+                "description": "The last modification timestamp for the meta sub-object.",
+                "nullable": true
+              },
+              "readonly": {
+                "type": "boolean",
+                "description": "Indicates whether the resource is readonly.",
+                "default": false,
+                "nullable": true
+              },
+              "compatibility": {
+                "type": "string",
+                "description": "The compatibility level of the resource.",
+                "default": "none",
+                "nullable": true
+              },
+              "defaultversionid": {
+                "type": "string",
+                "description": "The version id of the default version of the resource.",
+                "nullable": true
+              },
+              "defaultversionurl": {
+                "description": "Server-controlled; ignored in requests."
+              },
+              "defaultversionsticky": {
+                "type": "boolean",
+                "description": "Indicates whether the default version is sticky.",
+                "default": false,
+                "nullable": true
+              },
+              "descriptorid": {
+                "type": "string",
+                "description": "The resource identifier for the meta sub-object; usually the same as the resource id."
+              },
+              "$schema": {
+                "type": "string",
+                "format": "uri-reference"
+              },
+              "deprecated": {
+                "type": "object",
+                "properties": {
+                  "effective": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "removal": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "alternative": {
+                    "type": "string",
+                    "format": "uri-reference"
+                  },
+                  "documentation": {
+                    "type": "string",
+                    "format": "uri-reference"
+                  }
+                },
+                "additionalProperties": false,
+                "nullable": true
+              }
+            },
+            "description": "Structural request input. The server applies defaults, retained state, conditional model constraints and final creation validation.",
+            "additionalProperties": false,
+            "allOf": [
+              {
+                "not": {
+                  "properties": {
+                    "xref": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "xref"
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "descriptorid": {
+                "type": "string",
+                "description": "The resource identifier for the meta sub-object; usually the same as the resource id."
+              },
+              "xref": {
+                "type": "string",
+                "format": "uri-reference",
+                "description": "Registry-relative Resource XID. The server validates the effective model, same Resource type, visibility and target resolution.",
+                "pattern": "^/[^/?#]+/[^/?#]+/[^/?#]+/[^/?#]+$"
+              },
+              "epoch": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "The epoch value for the meta sub-object.",
+                "nullable": true
+              },
+              "$schema": {
+                "type": "string",
+                "format": "uri-reference"
+              }
+            },
+            "required": [
+              "xref"
+            ],
+            "additionalProperties": false,
+            "description": "Alias creation/update accepts only the Resource ID, xref and an applicable Meta epoch. Graph and transition checks are server-side."
+          }
+        ],
+        "description": "Structural request input. The server applies defaults, retained state, conditional model constraints and final creation validation."
+      },
+      "descriptorVersionWriteInput": {
         "type": "object",
         "properties": {
+          "descriptorid": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the object",
+            "nullable": true
+          },
+          "epoch": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Optimistic concurrency update counter",
+            "nullable": true
+          },
+          "self": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "xid": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "description": {
+            "type": "string",
+            "description": "Description of the object",
+            "nullable": true
+          },
+          "documentation": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URI of the documentation of the object",
+            "nullable": true
+          },
+          "labels": {
+            "type": "object",
+            "description": "Labels for the object",
+            "nullable": true
+          },
+          "createdat": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the object creation",
+            "nullable": true
+          },
+          "modifiedat": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the object modification",
+            "nullable": true
+          },
+          "shortself": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "icon": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true
+          },
+          "$schema": {
+            "type": "string",
+            "format": "uri-reference"
+          },
           "versionid": {
+            "type": "string"
+          },
+          "ancestorid": {
+            "type": "string"
+          },
+          "isdefault": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "contenttype": {
             "type": "string",
-            "description": "ID of the descriptor version"
+            "nullable": true
           },
-          "descriptorid": {
+          "format": {
             "type": "string",
-            "description": "ID of the descriptor object"
+            "nullable": true
           },
-          "name": {
-            "type": "string",
-            "description": "Name of the object"
+          "formatvalidated": {
+            "description": "Server-controlled; ignored in requests."
           },
-          "epoch": {
-            "type": "integer",
-            "description": "Epoch time of the object creation"
+          "formatvalidatedreason": {
+            "description": "Server-controlled; ignored in requests."
           },
-          "self": {
-            "type": "string",
-            "format": "uri-reference",
-            "description": "URL of the object"
+          "compatibilityvalidated": {
+            "description": "Server-controlled; ignored in requests."
           },
-          "xid": {
-            "type": "string",
-            "format": "xid",
-            "description": "Relative URL of the object"
-          },
-          "description": {
-            "type": "string",
-            "description": "Description of the object"
-          },
-          "documentation": {
-            "type": "string",
-            "format": "uri-reference",
-            "description": "URI of the documentation of the object"
-          },
-          "labels": {
-            "type": "object",
-            "description": "Labels for the object"
-          },
-          "createdat": {
-            "type": "string",
-            "format": "date-time",
-            "description": "Time of the object creation"
-          },
-          "modifiedat": {
-            "type": "string",
-            "format": "date-time",
-            "description": "Time of the object modification"
+          "compatibilityvalidatedreason": {
+            "description": "Server-controlled; ignored in requests."
           },
           "entityid": {
             "type": "string",
             "format": "uri-reference",
-            "description": "Absolute fragment-free identity URI of the described entity; stable across retained Versions"
+            "description": "Absolute fragment-free identity URI of the described entity; stable across retained Versions",
+            "nullable": true
           },
           "entitytype": {
             "type": "string",
             "format": "uri-reference",
-            "description": "Type URI with a scheme; ontology fragments permitted; requires entityid"
+            "description": "Type URI with a scheme; ontology fragments permitted; requires entityid",
+            "nullable": true
           }
+        },
+        "description": "Structural request input. The server applies defaults, retained state, conditional model constraints and final creation validation.",
+        "additionalProperties": {
+          "nullable": true
         }
       },
-      "descriptor": {
+      "descriptorResourceVersionWriteInput": {
         "type": "object",
         "properties": {
           "descriptorid": {
-            "type": "string",
-            "description": "ID of the descriptor object"
+            "type": "string"
           },
           "name": {
             "type": "string",
-            "description": "Name of the object"
+            "description": "Name of the object",
+            "nullable": true
           },
           "epoch": {
             "type": "integer",
-            "description": "Epoch time of the object creation"
+            "minimum": 0,
+            "description": "Optimistic concurrency update counter",
+            "nullable": true
           },
           "self": {
-            "type": "string",
-            "format": "uri-reference",
-            "description": "URL of the object"
+            "description": "Server-controlled; ignored in requests."
           },
           "xid": {
-            "type": "string",
-            "format": "xid",
-            "description": "Relative URL of the object"
+            "description": "Server-controlled; ignored in requests."
           },
           "description": {
             "type": "string",
-            "description": "Description of the object"
+            "description": "Description of the object",
+            "nullable": true
           },
           "documentation": {
             "type": "string",
             "format": "uri-reference",
-            "description": "URI of the documentation of the object"
+            "description": "URI of the documentation of the object",
+            "nullable": true
           },
           "labels": {
             "type": "object",
-            "description": "Labels for the object"
+            "description": "Labels for the object",
+            "nullable": true
           },
           "createdat": {
             "type": "string",
             "format": "date-time",
-            "description": "Time of the object creation"
+            "description": "Time of the object creation",
+            "nullable": true
           },
           "modifiedat": {
             "type": "string",
             "format": "date-time",
-            "description": "Time of the object modification"
+            "description": "Time of the object modification",
+            "nullable": true
           },
-          "entityid": {
-            "type": "string",
-            "format": "uri-reference",
-            "description": "Absolute fragment-free identity URI of the described entity; stable across retained Versions"
+          "shortself": {
+            "description": "Server-controlled; ignored in requests."
           },
-          "entitytype": {
+          "icon": {
             "type": "string",
-            "format": "uri-reference",
-            "description": "Type URI with a scheme; ontology fragments permitted; requires entityid"
+            "format": "uri",
+            "nullable": true
+          },
+          "$schema": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "versionid": {
+            "type": "string"
+          },
+          "ancestorid": {
+            "type": "string"
+          },
+          "isdefault": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "contenttype": {
+            "type": "string",
+            "nullable": true
+          },
+          "format": {
+            "type": "string",
+            "nullable": true
+          },
+          "formatvalidated": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "formatvalidatedreason": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "compatibilityvalidated": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "compatibilityvalidatedreason": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "metaurl": {
+            "description": "Server-controlled; ignored in requests."
           },
           "versionsurl": {
-            "type": "string",
-            "format": "uri"
+            "description": "Server-controlled; ignored in requests."
           },
           "versionscount": {
-            "type": "integer"
+            "description": "Server-controlled; ignored in requests."
+          },
+          "entityid": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "Absolute fragment-free identity URI of the described entity; stable across retained Versions",
+            "nullable": true
+          },
+          "entitytype": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "Type URI with a scheme; ontology fragments permitted; requires entityid",
+            "nullable": true
+          }
+        },
+        "description": "Version input for a POST directed at the Resource. Resource-level read-only attributes MAY be supplied and are ignored; Resource-only mutable members are not part of this body.",
+        "additionalProperties": {
+          "nullable": true
+        }
+      },
+      "descriptorWriteInput": {
+        "type": "object",
+        "properties": {
+          "descriptorid": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the object",
+            "nullable": true
+          },
+          "epoch": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Optimistic concurrency update counter",
+            "nullable": true
+          },
+          "self": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "xid": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "description": {
+            "type": "string",
+            "description": "Description of the object",
+            "nullable": true
+          },
+          "documentation": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URI of the documentation of the object",
+            "nullable": true
+          },
+          "labels": {
+            "type": "object",
+            "description": "Labels for the object",
+            "nullable": true
+          },
+          "createdat": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the object creation",
+            "nullable": true
+          },
+          "modifiedat": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the object modification",
+            "nullable": true
+          },
+          "shortself": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "icon": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true
+          },
+          "$schema": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "versionid": {
+            "type": "string"
+          },
+          "ancestorid": {
+            "type": "string"
+          },
+          "isdefault": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "contenttype": {
+            "type": "string",
+            "nullable": true
+          },
+          "format": {
+            "type": "string",
+            "nullable": true
+          },
+          "formatvalidated": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "formatvalidatedreason": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "compatibilityvalidated": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "compatibilityvalidatedreason": {
+            "description": "Server-controlled; ignored in requests."
           },
           "versions": {
             "type": "object",
             "additionalProperties": {
-              "$ref": "#/components/schemas/descriptorVersion"
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/descriptorVersionWriteInput"
+                },
+                {
+                  "not": {
+                    "required": [
+                      "$schema"
+                    ]
+                  }
+                }
+              ]
             }
+          },
+          "versionsurl": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "versionscount": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "metaurl": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "meta": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/descriptorMetaWriteInput"
+              },
+              {
+                "not": {
+                  "required": [
+                    "$schema"
+                  ]
+                }
+              }
+            ]
+          },
+          "entityid": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "Absolute fragment-free identity URI of the described entity; stable across retained Versions",
+            "nullable": true
+          },
+          "entitytype": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "Type URI with a scheme; ontology fragments permitted; requires entityid",
+            "nullable": true
           }
-        }
+        },
+        "description": "Structural request input. The server applies defaults, retained state, conditional model constraints and final creation validation.",
+        "additionalProperties": {
+          "nullable": true
+        },
+        "allOf": [
+          {
+            "anyOf": [
+              {
+                "not": {
+                  "properties": {
+                    "meta": {
+                      "properties": {
+                        "xref": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "xref"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "meta"
+                  ]
+                }
+              },
+              {
+                "properties": {
+                  "descriptorid": {},
+                  "meta": {},
+                  "$schema": {}
+                },
+                "additionalProperties": false
+              }
+            ]
+          }
+        ]
       },
-      "descriptorgroup": {
+      "descriptorVersionPatchInput": {
         "type": "object",
         "properties": {
-          "descriptorgroupid": {
-            "type": "string",
-            "description": "ID of the descriptorgroup object"
+          "descriptorid": {
+            "type": "string"
           },
           "name": {
             "type": "string",
-            "description": "Name of the object"
+            "description": "Name of the object",
+            "nullable": true
           },
           "epoch": {
             "type": "integer",
-            "description": "Epoch time of the object creation"
+            "minimum": 0,
+            "description": "Optimistic concurrency update counter",
+            "nullable": true
           },
           "self": {
-            "type": "string",
-            "format": "uri-reference",
-            "description": "URL of the object"
+            "description": "Server-controlled; ignored in requests."
           },
           "xid": {
-            "type": "string",
-            "format": "xid",
-            "description": "Relative URL of the object"
+            "description": "Server-controlled; ignored in requests."
           },
           "description": {
             "type": "string",
-            "description": "Description of the object"
+            "description": "Description of the object",
+            "nullable": true
           },
           "documentation": {
             "type": "string",
             "format": "uri-reference",
-            "description": "URI of the documentation of the object"
+            "description": "URI of the documentation of the object",
+            "nullable": true
           },
           "labels": {
             "type": "object",
-            "description": "Labels for the object"
+            "description": "Labels for the object",
+            "nullable": true
           },
           "createdat": {
             "type": "string",
             "format": "date-time",
-            "description": "Time of the object creation"
+            "description": "Time of the object creation",
+            "nullable": true
           },
           "modifiedat": {
             "type": "string",
             "format": "date-time",
-            "description": "Time of the object modification"
+            "description": "Time of the object modification",
+            "nullable": true
+          },
+          "shortself": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "icon": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true
+          },
+          "$schema": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "versionid": {
+            "type": "string"
+          },
+          "ancestorid": {
+            "type": "string"
+          },
+          "isdefault": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "contenttype": {
+            "type": "string",
+            "nullable": true
+          },
+          "format": {
+            "type": "string",
+            "nullable": true
+          },
+          "formatvalidated": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "formatvalidatedreason": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "compatibilityvalidated": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "compatibilityvalidatedreason": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "entityid": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "Absolute fragment-free identity URI of the described entity; stable across retained Versions",
+            "nullable": true
+          },
+          "entitytype": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "Type URI with a scheme; ontology fragments permitted; requires entityid",
+            "nullable": true
+          }
+        },
+        "description": "Structural request input. The server applies defaults, retained state, conditional model constraints and final creation validation.",
+        "additionalProperties": {
+          "nullable": true
+        }
+      },
+      "descriptorPatchInput": {
+        "type": "object",
+        "properties": {
+          "descriptorid": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the object",
+            "nullable": true
+          },
+          "epoch": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Optimistic concurrency update counter",
+            "nullable": true
+          },
+          "self": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "xid": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "description": {
+            "type": "string",
+            "description": "Description of the object",
+            "nullable": true
+          },
+          "documentation": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URI of the documentation of the object",
+            "nullable": true
+          },
+          "labels": {
+            "type": "object",
+            "description": "Labels for the object",
+            "nullable": true
+          },
+          "createdat": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the object creation",
+            "nullable": true
+          },
+          "modifiedat": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the object modification",
+            "nullable": true
+          },
+          "shortself": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "icon": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true
+          },
+          "$schema": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "versionid": {
+            "type": "string"
+          },
+          "ancestorid": {
+            "type": "string"
+          },
+          "isdefault": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "contenttype": {
+            "type": "string",
+            "nullable": true
+          },
+          "format": {
+            "type": "string",
+            "nullable": true
+          },
+          "formatvalidated": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "formatvalidatedreason": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "compatibilityvalidated": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "compatibilityvalidatedreason": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "versions": {
+            "type": "object",
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/descriptorVersionPatchInput"
+                },
+                {
+                  "not": {
+                    "required": [
+                      "$schema"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "versionsurl": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "versionscount": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "metaurl": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "meta": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/descriptorMetaPatchInput"
+              },
+              {
+                "not": {
+                  "required": [
+                    "$schema"
+                  ]
+                }
+              }
+            ]
+          },
+          "entityid": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "Absolute fragment-free identity URI of the described entity; stable across retained Versions",
+            "nullable": true
+          },
+          "entitytype": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "Type URI with a scheme; ontology fragments permitted; requires entityid",
+            "nullable": true
+          }
+        },
+        "description": "Structural request input. The server applies defaults, retained state, conditional model constraints and final creation validation.",
+        "additionalProperties": {
+          "nullable": true
+        },
+        "allOf": [
+          {
+            "anyOf": [
+              {
+                "not": {
+                  "properties": {
+                    "meta": {
+                      "properties": {
+                        "xref": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "xref"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "meta"
+                  ]
+                }
+              },
+              {
+                "properties": {
+                  "descriptorid": {},
+                  "meta": {},
+                  "$schema": {}
+                },
+                "additionalProperties": false
+              }
+            ]
+          }
+        ]
+      },
+      "descriptorgroupWriteInput": {
+        "type": "object",
+        "properties": {
+          "descriptorgroupid": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the object",
+            "nullable": true
+          },
+          "epoch": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Optimistic concurrency update counter",
+            "nullable": true
+          },
+          "self": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "xid": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "description": {
+            "type": "string",
+            "description": "Description of the object",
+            "nullable": true
+          },
+          "documentation": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URI of the documentation of the object",
+            "nullable": true
+          },
+          "labels": {
+            "type": "object",
+            "description": "Labels for the object",
+            "nullable": true
+          },
+          "createdat": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the object creation",
+            "nullable": true
+          },
+          "modifiedat": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the object modification",
+            "nullable": true
+          },
+          "shortself": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "icon": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true
+          },
+          "$schema": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "deprecated": {
+            "type": "object",
+            "properties": {
+              "effective": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "removal": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "alternative": {
+                "type": "string",
+                "format": "uri-reference"
+              },
+              "documentation": {
+                "type": "string",
+                "format": "uri-reference"
+              }
+            },
+            "additionalProperties": false,
+            "nullable": true
+          },
+          "constraints": {
+            "type": "object",
+            "nullable": true
           },
           "descriptors": {
             "type": "object",
             "additionalProperties": {
-              "$ref": "#/components/schemas/descriptor"
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/descriptorWriteInput"
+                },
+                {
+                  "not": {
+                    "required": [
+                      "$schema"
+                    ]
+                  }
+                }
+              ]
             }
+          },
+          "descriptorsurl": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "descriptorscount": {
+            "description": "Server-controlled; ignored in requests."
           }
+        },
+        "description": "Structural request input. The server applies defaults, retained state, conditional model constraints and final creation validation.",
+        "additionalProperties": {
+          "nullable": true
         }
+      },
+      "descriptorgroupPatchInput": {
+        "type": "object",
+        "properties": {
+          "descriptorgroupid": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the object",
+            "nullable": true
+          },
+          "epoch": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Optimistic concurrency update counter",
+            "nullable": true
+          },
+          "self": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "xid": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "description": {
+            "type": "string",
+            "description": "Description of the object",
+            "nullable": true
+          },
+          "documentation": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URI of the documentation of the object",
+            "nullable": true
+          },
+          "labels": {
+            "type": "object",
+            "description": "Labels for the object",
+            "nullable": true
+          },
+          "createdat": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the object creation",
+            "nullable": true
+          },
+          "modifiedat": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the object modification",
+            "nullable": true
+          },
+          "shortself": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "icon": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true
+          },
+          "$schema": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "deprecated": {
+            "type": "object",
+            "properties": {
+              "effective": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "removal": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "alternative": {
+                "type": "string",
+                "format": "uri-reference"
+              },
+              "documentation": {
+                "type": "string",
+                "format": "uri-reference"
+              }
+            },
+            "additionalProperties": false,
+            "nullable": true
+          },
+          "constraints": {
+            "type": "object",
+            "nullable": true
+          },
+          "descriptors": {
+            "type": "object",
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/descriptorPatchInput"
+                },
+                {
+                  "not": {
+                    "required": [
+                      "$schema"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "descriptorsurl": {
+            "description": "Server-controlled; ignored in requests."
+          },
+          "descriptorscount": {
+            "description": "Server-controlled; ignored in requests."
+          }
+        },
+        "description": "Structural request input. The server applies defaults, retained state, conditional model constraints and final creation validation.",
+        "additionalProperties": {
+          "nullable": true
+        }
+      },
+      "RegistryWriteInput": {
+        "type": "object",
+        "description": "Structural request input. The server applies defaults, retained state, conditional model constraints and final creation validation.",
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "registryid": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string",
+                "description": "Name of the object",
+                "nullable": true
+              },
+              "epoch": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Optimistic concurrency update counter",
+                "nullable": true
+              },
+              "self": {
+                "description": "Server-controlled; ignored in requests."
+              },
+              "xid": {
+                "description": "Server-controlled; ignored in requests."
+              },
+              "description": {
+                "type": "string",
+                "description": "Description of the object",
+                "nullable": true
+              },
+              "documentation": {
+                "type": "string",
+                "format": "uri-reference",
+                "description": "URI of the documentation of the object",
+                "nullable": true
+              },
+              "labels": {
+                "type": "object",
+                "description": "Labels for the object",
+                "nullable": true
+              },
+              "createdat": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Time of the object creation",
+                "nullable": true
+              },
+              "modifiedat": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Time of the object modification",
+                "nullable": true
+              },
+              "shortself": {
+                "description": "Server-controlled; ignored in requests."
+              },
+              "icon": {
+                "type": "string",
+                "format": "uri",
+                "nullable": true
+              },
+              "$schema": {
+                "type": "string",
+                "format": "uri-reference"
+              },
+              "specversion": {
+                "description": "Server-controlled; ignored in requests."
+              },
+              "model": {
+                "description": "Server-controlled; ignored in requests."
+              },
+              "modelsource": {
+                "type": "object",
+                "nullable": true
+              },
+              "capabilities": {
+                "type": "object",
+                "nullable": true
+              },
+              "descriptorgroups": {
+                "type": "object",
+                "additionalProperties": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/descriptorgroupWriteInput"
+                    },
+                    {
+                      "not": {
+                        "required": [
+                          "$schema"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              "descriptorgroupsurl": {
+                "description": "Server-controlled; ignored in requests."
+              },
+              "descriptorgroupscount": {
+                "description": "Server-controlled; ignored in requests."
+              }
+            },
+            "description": "Structural request input. The server applies defaults, retained state, conditional model constraints and final creation validation.",
+            "additionalProperties": false,
+            "allOf": [
+              {
+                "not": {
+                  "required": [
+                    "modelsource"
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "registryid": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string",
+                "description": "Name of the object",
+                "nullable": true
+              },
+              "epoch": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Optimistic concurrency update counter",
+                "nullable": true
+              },
+              "self": {
+                "description": "Server-controlled; ignored in requests."
+              },
+              "xid": {
+                "description": "Server-controlled; ignored in requests."
+              },
+              "description": {
+                "type": "string",
+                "description": "Description of the object",
+                "nullable": true
+              },
+              "documentation": {
+                "type": "string",
+                "format": "uri-reference",
+                "description": "URI of the documentation of the object",
+                "nullable": true
+              },
+              "labels": {
+                "type": "object",
+                "description": "Labels for the object",
+                "nullable": true
+              },
+              "createdat": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Time of the object creation",
+                "nullable": true
+              },
+              "modifiedat": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Time of the object modification",
+                "nullable": true
+              },
+              "shortself": {
+                "description": "Server-controlled; ignored in requests."
+              },
+              "icon": {
+                "type": "string",
+                "format": "uri",
+                "nullable": true
+              },
+              "$schema": {
+                "type": "string",
+                "format": "uri-reference"
+              },
+              "specversion": {
+                "description": "Server-controlled; ignored in requests."
+              },
+              "model": {
+                "description": "Server-controlled; ignored in requests."
+              },
+              "modelsource": {
+                "type": "object",
+                "nullable": true
+              },
+              "capabilities": {
+                "type": "object",
+                "nullable": true
+              }
+            },
+            "required": [
+              "modelsource"
+            ],
+            "description": "The request changes or resets the model. The server validates all model-dependent data against the resulting model; the old generated model is not authoritative."
+          }
+        ]
+      },
+      "RegistryPatchInput": {
+        "type": "object",
+        "description": "Structural request input. The server applies defaults, retained state, conditional model constraints and final creation validation.",
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "registryid": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string",
+                "description": "Name of the object",
+                "nullable": true
+              },
+              "epoch": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Optimistic concurrency update counter",
+                "nullable": true
+              },
+              "self": {
+                "description": "Server-controlled; ignored in requests."
+              },
+              "xid": {
+                "description": "Server-controlled; ignored in requests."
+              },
+              "description": {
+                "type": "string",
+                "description": "Description of the object",
+                "nullable": true
+              },
+              "documentation": {
+                "type": "string",
+                "format": "uri-reference",
+                "description": "URI of the documentation of the object",
+                "nullable": true
+              },
+              "labels": {
+                "type": "object",
+                "description": "Labels for the object",
+                "nullable": true
+              },
+              "createdat": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Time of the object creation",
+                "nullable": true
+              },
+              "modifiedat": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Time of the object modification",
+                "nullable": true
+              },
+              "shortself": {
+                "description": "Server-controlled; ignored in requests."
+              },
+              "icon": {
+                "type": "string",
+                "format": "uri",
+                "nullable": true
+              },
+              "$schema": {
+                "type": "string",
+                "format": "uri-reference"
+              },
+              "specversion": {
+                "description": "Server-controlled; ignored in requests."
+              },
+              "model": {
+                "description": "Server-controlled; ignored in requests."
+              },
+              "modelsource": {
+                "type": "object",
+                "nullable": true
+              },
+              "capabilities": {
+                "type": "object",
+                "nullable": true
+              },
+              "descriptorgroups": {
+                "type": "object",
+                "additionalProperties": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/descriptorgroupPatchInput"
+                    },
+                    {
+                      "not": {
+                        "required": [
+                          "$schema"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              "descriptorgroupsurl": {
+                "description": "Server-controlled; ignored in requests."
+              },
+              "descriptorgroupscount": {
+                "description": "Server-controlled; ignored in requests."
+              }
+            },
+            "description": "Structural request input. The server applies defaults, retained state, conditional model constraints and final creation validation.",
+            "additionalProperties": false,
+            "allOf": [
+              {
+                "not": {
+                  "required": [
+                    "modelsource"
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "registryid": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string",
+                "description": "Name of the object",
+                "nullable": true
+              },
+              "epoch": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Optimistic concurrency update counter",
+                "nullable": true
+              },
+              "self": {
+                "description": "Server-controlled; ignored in requests."
+              },
+              "xid": {
+                "description": "Server-controlled; ignored in requests."
+              },
+              "description": {
+                "type": "string",
+                "description": "Description of the object",
+                "nullable": true
+              },
+              "documentation": {
+                "type": "string",
+                "format": "uri-reference",
+                "description": "URI of the documentation of the object",
+                "nullable": true
+              },
+              "labels": {
+                "type": "object",
+                "description": "Labels for the object",
+                "nullable": true
+              },
+              "createdat": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Time of the object creation",
+                "nullable": true
+              },
+              "modifiedat": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Time of the object modification",
+                "nullable": true
+              },
+              "shortself": {
+                "description": "Server-controlled; ignored in requests."
+              },
+              "icon": {
+                "type": "string",
+                "format": "uri",
+                "nullable": true
+              },
+              "$schema": {
+                "type": "string",
+                "format": "uri-reference"
+              },
+              "specversion": {
+                "description": "Server-controlled; ignored in requests."
+              },
+              "model": {
+                "description": "Server-controlled; ignored in requests."
+              },
+              "modelsource": {
+                "type": "object",
+                "nullable": true
+              },
+              "capabilities": {
+                "type": "object",
+                "nullable": true
+              }
+            },
+            "required": [
+              "modelsource"
+            ],
+            "description": "The request changes or resets the model. The server validates all model-dependent data against the resulting model; the old generated model is not authoritative."
+          }
+        ]
       }
     }
   }
