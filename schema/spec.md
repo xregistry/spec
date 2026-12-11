@@ -272,10 +272,10 @@ this form:
           "compatibilityvalidated": <BOOLEAN>, ?
           "compatibilityvalidatedreason": "<STRING>", ?
 
-          "schemaurl": "<URL>", ?
+          "schemaurl": "<URI>", ?
           "schema": <ANY> ?
           "schemabase64": "<STRING>", ?
-          "documenturl": "<URL>",
+          "documenturl": "<URI>",
           #  End of default Version's attributes
 
           "metaurl": "<URL>",                      # Resource level attrs

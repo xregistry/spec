@@ -168,6 +168,7 @@
                               "default": "uritemplate",
                               "enum": [
                                 "uritemplate",
+                                "uri",
                                 "string"
                               ]
                             },
@@ -201,8 +202,10 @@
                               "name": "type",
                               "type": "string",
                               "required": true,
-                              "default": "stringtemplate",
+                              "default": "string",
                               "enum": [
+                                "uritemplate",
+                                "uri",
                                 "stringtemplate",
                                 "string"
                               ]

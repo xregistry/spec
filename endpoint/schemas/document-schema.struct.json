@@ -435,6 +435,7 @@
                     "type": "string",
                     "enum": [
                       "uritemplate",
+                      "uri",
                       "string"
                     ]
                   },
@@ -462,6 +463,8 @@
                   "type": {
                     "type": "string",
                     "enum": [
+                      "uritemplate",
+                      "uri",
                       "stringtemplate",
                       "string"
                     ]
@@ -1203,6 +1206,7 @@
                     "type": "string",
                     "enum": [
                       "uritemplate",
+                      "uri",
                       "string"
                     ]
                   },
@@ -1230,6 +1234,8 @@
                   "type": {
                     "type": "string",
                     "enum": [
+                      "uritemplate",
+                      "uri",
                       "stringtemplate",
                       "string"
                     ]
