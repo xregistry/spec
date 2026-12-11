@@ -195,7 +195,7 @@
                             "description": "Source URI template for the reservation event"
                         },
                         "subject": {
-                            "type": "uritemplate",
+                            "type": "stringtemplate",
                             "value": "{reservationId}",
                             "required": true,
                             "description": "Subject template for the reservation event"
@@ -231,7 +231,7 @@
                             "description": "Source URI template for the cancellation event"
                         },
                         "subject": {
-                            "type": "uritemplate",
+                            "type": "stringtemplate",
                             "value": "{reservationId}",
                             "required": true,
                             "description": "Subject template for the reservation cancellation event"
@@ -267,7 +267,7 @@
                             "description": "Source URI template for the refund event"
                         },
                         "subject": {
-                            "type": "uritemplate",
+                            "type": "stringtemplate",
                             "value": "{reservationId}",
                             "required": true,
                             "description": "Subject template for the reservation refund event"
@@ -309,7 +309,7 @@
                             "description": "Source URI template for the payment event"
                         },
                         "subject": {
-                            "type": "uritemplate",
+                            "type": "stringtemplate",
                             "value": "{paymentId}",
                             "required": true,
                             "description": "Subject template for the payment event"
@@ -351,7 +351,7 @@
                             "description": "Source URI template for the shipment event"
                         },
                         "subject": {
-                            "type": "uritemplate",
+                            "type": "stringtemplate",
                             "value": "{shipmentId}",
                             "required": true,
                             "description": "Subject template for the shipment event"
@@ -387,7 +387,7 @@
                             "description": "Source URI template for the shipment event"
                         },
                         "subject": {
-                            "type": "uritemplate",
+                            "type": "stringtemplate",
                             "value": "{shipmentId}",
                             "required": true,
                             "description": "Subject template for the shipment event"
@@ -423,7 +423,7 @@
                             "description": "Source URI template for the return event"
                         },
                         "subject": {
-                            "type": "uritemplate",
+                            "type": "stringtemplate",
                             "value": "{returnId}",
                             "required": true,
                             "description": "Subject template for the return event"
@@ -465,7 +465,7 @@
                             "description": "Source URI template for the inventory update event"
                         },
                         "subject": {
-                            "type": "uritemplate",
+                            "type": "stringtemplate",
                             "value": "{inventoryId}",
                             "required": true,
                             "description": "Subject template for the inventory update event"
@@ -507,7 +507,7 @@
                             "description": "Source URI template for the product event"
                         },
                         "subject": {
-                            "type": "uritemplate",
+                            "type": "stringtemplate",
                             "value": "{productId}",
                             "required": true,
                             "description": "Subject template for the product event"
@@ -543,7 +543,7 @@
                             "description": "Source URI template for the product event"
                         },
                         "subject": {
-                            "type": "uritemplate",
+                            "type": "stringtemplate",
                             "value": "{productId}",
                             "required": true,
                             "description": "Subject template for the product event"
@@ -579,7 +579,7 @@
                             "description": "Source URI template for the product event"
                         },
                         "subject": {
-                            "type": "uritemplate",
+                            "type": "stringtemplate",
                             "value": "{productId}",
                             "required": true,
                             "description": "Subject template for the product event"
@@ -621,7 +621,7 @@
                             "description": "Source URI template for the employee event"
                         },
                         "subject": {
-                            "type": "uritemplate",
+                            "type": "stringtemplate",
                             "value": "{employeeId}",
                             "required": true,
                             "description": "Subject template for the employee event"
@@ -657,7 +657,7 @@
                             "description": "Source URI template for the employee event"
                         },
                         "subject": {
-                            "type": "uritemplate",
+                            "type": "stringtemplate",
                             "value": "{employeeId}",
                             "required": true,
                             "description": "Subject template for the employee event"
@@ -693,7 +693,7 @@
                             "description": "Source URI template for the employee event"
                         },
                         "subject": {
-                            "type": "uritemplate",
+                            "type": "stringtemplate",
                             "value": "{employeeId}",
                             "required": true,
                             "description": "Subject template for the employee event"
@@ -735,7 +735,7 @@
                             "description": "Source URI template for the purchase order event"
                         },
                         "subject": {
-                            "type": "uritemplate",
+                            "type": "stringtemplate",
                             "value": "{purchaseOrderId}",
                             "required": true,
                             "description": "Subject template for the purchase order event"
@@ -771,7 +771,7 @@
                             "description": "Source URI template for the purchase order event"
                         },
                         "subject": {
-                            "type": "uritemplate",
+                            "type": "stringtemplate",
                             "value": "{purchaseOrderId}",
                             "required": true,
                             "description": "Subject template for the purchase order event"
@@ -807,7 +807,7 @@
                             "description": "Source URI template for the purchase order event"
                         },
                         "subject": {
-                            "type": "uritemplate",
+                            "type": "stringtemplate",
                             "value": "{purchaseOrderId}",
                             "required": true,
                             "description": "Subject template for the purchase order event"

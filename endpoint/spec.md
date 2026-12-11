@@ -3,6 +3,7 @@
 <!-- words: cleanstart sessionexpiryinterval topicfilter retainhandling retainaspublished nolocal -->
 <!-- words: sharedsubscriptiongroup keyserializer valueserializer enableautocommit autooffsetreset -->
 <!-- words: serializer subjectfilter queuegroup usernames tenantid configs -->
+<!-- words: stringtemplate -->
 
 ## Abstract
 
@@ -297,7 +298,7 @@ this form:
         "receiver-settle-mode": "first" | "second" ?
 
         # "MQTT/3.1.1" protocol options
-        "topic": "<STRING>", ?
+        "topic": "<STRINGTEMPLATE>", ?
         "qos": <UINTEGER>, ?                             # Default: 0
         "retain": <BOOLEAN>, ?                           # Default: false
         "cleansession": <BOOLEAN>, ?                     # Default: true
@@ -306,7 +307,7 @@ this form:
         "willmessage": "<XID>" ?
 
         # "MQTT/5.0" protocol options
-        "topic": "<STRING>", ?
+        "topic": "<STRINGTEMPLATE>", ?
         "qos": <UINTEGER>, ?                             # Default: 0
         "retain": <BOOLEAN>, ?                           # Default: false
         "topicfilter": "<STRING>", ?
@@ -958,7 +959,7 @@ The following options are defined for MQTT 3.1.1 and MQTT 5.0 endpoints.
 
 | Name | Type | P | C | S | Description |
 |---|---|---|---|---|---|
-| `topic` | string | ✓ | - | - | Concrete publish topic name. |
+| `topic` | `stringtemplate` | ✓ | - | - | Publish topic name after placeholder substitution. |
 | `topicfilter` | string | - | - | ✓ | Subscribe topic filter. |
 | `qos` | enum: `0`, `1`, `2`, default `0` | ✓ | ✓ | ✓ | Role-relative QoS intent: publish QoS for producer, requested max QoS for subscriber, effective delivery QoS for consumer context. |
 | `retain` | boolean, default `false` | ✓ | - | - | MQTT retain flag for publish behavior. |

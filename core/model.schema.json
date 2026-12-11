@@ -411,7 +411,7 @@
         "type": {
           "type": "string",
           "enum": [
-            "boolean", "binary", "string", "integer", "uinteger", "decimal",
+            "boolean", "binary", "string", "stringtemplate", "integer", "uinteger", "decimal",
             "uri", "uriabsolute", "urirelative", "uritemplate",
             "url", "urlabsolute", "urlrelative",
             "timestamp", "xid", "xidtype",
@@ -473,7 +473,7 @@
         "type": {
           "type": "string",
           "enum": [
-            "boolean", "binary", "string", "integer", "uinteger", "decimal",
+            "boolean", "binary", "string", "stringtemplate", "integer", "uinteger", "decimal",
             "uri", "uriabsolute", "urirelative", "uritemplate",
             "url", "urlabsolute", "urlrelative",
             "timestamp", "xid", "xidtype",
@@ -660,7 +660,7 @@
         "type": {
           "type": "string",
           "enum": [
-            "boolean", "binary", "string", "integer", "uinteger", "decimal",
+            "boolean", "binary", "string", "stringtemplate", "integer", "uinteger", "decimal",
             "uri", "uriabsolute", "urirelative", "uritemplate",
             "url", "urlabsolute", "urlrelative",
             "timestamp", "xid", "xidtype",

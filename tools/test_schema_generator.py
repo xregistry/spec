@@ -235,6 +235,32 @@ class TestSchemaGenerator:
         else:
             assert usage.type == 'string'
 
+    @pytest.mark.parametrize('schema_type', ['json-schema', 'openapi'])
+    def test_message_template_formats_distinguish_uri_from_text(
+        self, message_model, tools_dir, schema_type
+    ):
+        schema = self.generate_schema(message_model, schema_type, tools_dir)
+        if schema_type == 'openapi':
+            version = schema['components']['schemas']['messageVersion']
+        else:
+            version = schema['definitions']['messagegroup-schema']['messageVersion']
+
+        def protocol_options(protocol):
+            return next(
+                properties['protocoloptions']['properties']
+                for group in version['allOf']
+                for branch in group.get('oneOf', [])
+                if 'protocoloptions' in (properties := branch.get('properties', {}))
+                and jsonschema.Draft7Validator(properties['protocol']).is_valid(protocol)
+            )
+
+        content_type = protocol_options('MQTT/5.0')['content_type']
+        assert 'format' not in content_type
+        validator = jsonschema.Draft7Validator(content_type)
+        assert validator.is_valid('text/plain; charset={encoding}')
+        assert not validator.is_valid(123)
+        assert protocol_options('HTTP')['path']['format'] == 'uri-template'
+
     def test_avro_preserves_distinct_value_sets_for_same_named_array_items(self, tools_dir, tmp_path):
         model_path = tmp_path / 'model.json'
         value_sets = {
