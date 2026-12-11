@@ -196,12 +196,12 @@ def generate_openapi(model_definition, metadata_operations=False):
             singular + "id": {"type": "string"},
             **core_header_attributes,
             **header_attributes(resource.get("attributes", {})),
-            singular + "url": {"type": "url"},
+            singular + "url": {"type": "uri"},
         }
         if resource.get("hasdocument", True):
             # HTTP-only headers that point to the document and to the
             # xRegistry metadata ($details) of the same entity
-            attributes["documenturl"] = {"type": "url"}
+            attributes["documenturl"] = {"type": "uri"}
             attributes["detailsurl"] = {"type": "url"}
         if level == "resource" and not request:
             attributes["metaurl"] = {"type": "url"}
@@ -292,6 +292,17 @@ def generate_openapi(model_definition, metadata_operations=False):
         path_item = copy.deepcopy(template)
         if not resource.get("hasdocument", True):
             return metadata_path_template(path_item, resource, version) if metadata_operations else path_item
+        if "get" in path_item:
+            path_item["get"]["responses"]["303"] = {
+                "description": "Redirect to the URI of the external document.",
+                "headers": {
+                    "Location": {
+                        "description": "The URI of the external document.",
+                        "required": True,
+                        "schema": {"type": "string", "format": "uri-reference"},
+                    },
+                },
+            }
         for method in ("get", "put", "post"):
             operation = path_item.get(method)
             if operation is None:
@@ -530,7 +541,7 @@ def generate_openapi(model_definition, metadata_operations=False):
                         fields, families = document_header_fields(resource, response_level)
                         reference_header_processing(operation, families)
                         for status, response in operation["responses"].items():
-                            if status.startswith("2"):
+                            if status.startswith("2") or (method == "get" and status == "303"):
                                 response.setdefault("headers", {}).update({
                                     name: header_component("headers", name, header)
                                     for name, header in fields.items()
@@ -812,7 +823,7 @@ def generate_json_schema(model_definition, for_openapi=False, schema_id='', cons
                 props["documenturl"] = {
                     "type": "string",
                     "format": "uri-reference",
-                    "description": f"URL of the {resource_name} document, as served by this registry or the linked {resource_name}url"
+                    "description": f"URI of the {resource_name} document, as served by this registry or the linked {resource_name}url"
                 }
                 resource_schema = {
                     "type": "object",
@@ -1154,7 +1165,7 @@ def generate_json_structure(model_definition, schema_id='', schema_name='') -> d
                 resource_schema["properties"].update({
                     "documenturl": {
                         "type": "uri",
-                        "description": f"URL of the {resource_singular} document, as served by this registry or the linked {resource_singular}url"
+                        "description": f"URI of the {resource_singular} document, as served by this registry or the linked {resource_singular}url"
                     },
                     resource_singular: {
                         "type": "any",
@@ -1166,7 +1177,7 @@ def generate_json_structure(model_definition, schema_id='', schema_name='') -> d
                     },
                     resource_singular + "url": {
                         "type": "uri",
-                        "description": f"URL of the {resource_singular} document"
+                        "description": f"URI of the {resource_singular} document"
                     }
                 })
             version_type_name = resource_type_name + "Version"
