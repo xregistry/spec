@@ -20,6 +20,7 @@ model and semantics that apply to all protocols.
 - [Notations and Terminology](#notations-and-terminology)
   - [Terminology](#terminology)
 - [HTTP Binding Overview](#http-binding-overview)
+- [Entity Views](#entity-views)
 - [Registry HTTP APIs](#registry-http-apis)
   - [Entity Processing Rules](#entity-processing-rules)
     - [Creating or Updating Entities](#creating-or-updating-entities)
@@ -194,6 +195,59 @@ as exposing the serialization of the Resource's xRegistry metadata via the
 [`$details`](#resource-metadata-vs-resource-document) suffix on the URL path.
 This can be achieved by creating a secondary, sibling, file on disk with
 `$details` at the end of its filename.
+
+## Entity Views
+
+For the HTTP protocol, the mechanism by which a client selects an
+[entity view](spec.md#design-entity-views) other than the default API view
+MUST be done by including a single `$` suffix on the `PATH` portion of the
+URL of the request.
+
+The `$` suffixes MUST be of the form:
+
+| View | `$` suffix |
+| --- | --- |
+| API (default) View | no suffix |
+| Details View | `$details` |
+| Document View | `$doc` |
+| Bare View | `$bare` (See [Bare View](#bare-view) below for more information) |
+
+Note that for all entities other than Resources that have their `hasdocument`
+aspect set to `true`, use of the `$details` suffix is OPTIONAL and MUST return
+the same result as no suffix at all.
+
+Examples:
+
+- `https://example.com/$doc`
+- `https://example.com/schemagroups/svc1$bare`
+- `https://example.com/schemagroups/svc1/schemas/created.json$details`
+- `https://example.com/schemagroups/svc1/schemas/created.json$bare`
+
+See the [Entity Views](spec.md#design-entity-views) section for more
+information about "views".
+
+Each request MUST NOT include more than one `$` suffix.
+
+### Bare View
+
+When Bare view is used, servers SHOULD serializing the pruned attributes as
+HTTP headers prefixed with `xRegistry-`. When doing so, implementations MUST
+follow the same rules as the HTTP header serialization of a Resource's
+(or Version's) metadata when its domain-specific document is in the HTTP body -
+both in terms of syntax and which attributes can appear. The difference here
+is that these headers can now appear when serializing Registries, Groups, and
+Meta sub-objects.
+
+If the `inline` flag is used, then any nested xRegistry collections (per the
+core specification) are included and their data is pruned. However, their
+pruned attributes MUST NOT appear as HTTP headers. That is reserved for the
+top-most entity. This means that using this flag on a request to an xRegistry
+collection MUST NOT have any pruned attributes as HTTP headers.
+
+While any xRegistry nested collection's `<COLLECTION>url` attribute SHOULD
+appear as an HTTP header, the corresponding `<COLLECTION>count` attribute
+might be less likely if the server does not have the complete list of
+entities prior to writing the HTTP headers.
 
 ## Registry HTTP APIs
 
@@ -787,18 +841,19 @@ Content-Type: application/json; charset=utf-8
 #### `GET /export`
 
 The `GET /export` API MUST be an alias for
-`GET /?doc&inline=*,capabilities,modelsource`. If this path is supported,
+`GET /$doc?inline=*,capabilities,modelsource`. If this path is supported,
 it MUST NOT support any HTTP update methods. This API was created:
 - As a shorthand convenience syntax for clients that need to download the
   entire [Registry](./spec.md#registry-entity) as a single document. For
   example, to then be used in an "import" type of operation for another
   Registry, or for tooling that does not need the duplication of information
-  that [Doc Flag](./spec.md#doc-flag) removes.
-- Note, the semantics of the `doc` and `inline` flags MUST still be adhered to
-  even if explicitly specifying those flags is not supported by the server.
+  that the [Document View](./spec.md#document-view) removes.
 - To allow for servers that do not support query parameters (such as
   [No-Code Servers](./spec.md#design-no-code-servers)) to expose the entire
   Registry with a single (non-query parameterized) API call.
+
+Note, the semantics of the `inline` flag MUST still be adhered to even if
+explicitly specifying that flag is not supported by the server.
 
 [Request Flags](#request-flags--query-parameters) MAY be included, if
 supported, and any [`?inline` flag](#inline-flag) specified MUST override the
@@ -1590,9 +1645,6 @@ Presence of the `$details` suffix MUST be interpreted as a request to interact
 with the xRegistry metadata of the Resource, while its absence MUST be
 interpreted as a request to interact with the Resource's domain-specific
 document.
-
-On entities other than Resources and Versions, use of `$details` MUST
-generate an error ([bad_details](./spec.md#bad_details)).
 
 For example:
 
