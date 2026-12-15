@@ -16,16 +16,13 @@
             "get": {
                 "operationId": "getRootDocument",
                 "tags": ["Root"],
-                "description": "Gets the root registry document. Query parameters 'inline', 'filter', 'doc', and 'specversion' modify the view. (See spec: Retrieving the Registry, Inline, Filter, and Doc)",
+                "description": "Gets the root registry document. Query parameters 'inline', 'filter' and 'specversion' modify the view. (See spec: Retrieving the Registry, Inline and Filter)",
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/inline"
                     },
                     {
                         "$ref": "#/components/parameters/filter"
-                    },
-                    {
-                        "$ref": "#/components/parameters/doc"
                     },
                     {
                         "$ref": "#/components/parameters/specversion"
@@ -63,9 +60,6 @@
                     },
                     {
                         "$ref": "#/components/parameters/filter"
-                    },
-                    {
-                        "$ref": "#/components/parameters/doc"
                     },
                     {
                         "$ref": "#/components/parameters/specversion"
@@ -113,9 +107,6 @@
                     },
                     {
                         "$ref": "#/components/parameters/filter"
-                    },
-                    {
-                        "$ref": "#/components/parameters/doc"
                     },
                     {
                         "$ref": "#/components/parameters/specversion"
@@ -408,11 +399,8 @@
             "get": {
                 "operationId": "exportRegistry",
                 "tags": ["Export"],
-                "description": "When supported, exports the registry as a single document (alias for GET /?doc&inline=*,capabilities,modelsource). An explicit inline flag can override the default expansion. This path is read-only.",
+                "description": "When supported, exports the registry as a single document (alias for GET /$doc?inline=*,capabilities,modelsource). An explicit inline flag can override the default expansion. This path is read-only.",
                 "parameters": [
-                    {
-                        "$ref": "#/components/parameters/doc"
-                    },
                     {
                         "$ref": "#/components/parameters/inline"
                     },
@@ -450,16 +438,13 @@
             "get": {
                 "operationId": "get{%-groupNamePlural-%}All",
                 "tags": ["ResourceGroupCollection"],
-                "description": "Gets all resource groups. Supports optional filtering ('filter'), inlining ('inline'), and document view ('doc'). (See spec: Registry Collections, Inline, and Filter)",
+                "description": "Gets all resource groups. Supports optional filtering ('filter') and inlining ('inline'). (See spec: Registry Collections, Inline, and Filter)",
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/inline"
                     },
                     {
                         "$ref": "#/components/parameters/filter"
-                    },
-                    {
-                        "$ref": "#/components/parameters/doc"
                     },
                     {
                         "$ref": "#/components/parameters/specversion"
@@ -503,9 +488,6 @@
                     },
                     {
                         "$ref": "#/components/parameters/filter"
-                    },
-                    {
-                        "$ref": "#/components/parameters/doc"
                     },
                     {
                         "$ref": "#/components/parameters/specversion"
@@ -570,9 +552,6 @@
                 },
                 {
                     "$ref": "#/components/parameters/filter"
-                },
-                {
-                    "$ref": "#/components/parameters/doc"
                 }
             ],
             "get": {
@@ -612,9 +591,6 @@
                     },
                     {
                         "$ref": "#/components/parameters/filter"
-                    },
-                    {
-                        "$ref": "#/components/parameters/doc"
                     },
                     {
                         "$ref": "#/components/parameters/specversion"
@@ -705,7 +681,7 @@
             "get": {
                 "operationId": "get{%-resourceNamePlural-%}All",
                 "tags": ["ResourceCollection"],
-                "description": "Gets an optionally filtered collection of resources in a group. Supports query parameters 'inline', 'skip', 'top', 'filter', and 'doc'. (See spec: Registry Collections, Inline, Filter, and Resource Metadata vs Resource Document)",
+                "description": "Gets an optionally filtered collection of resources in a group. Supports query parameters 'inline', 'skip', 'top' and 'filter. (See spec: Registry Collections, Inline, Filter, and Resource Metadata vs Resource Document)",
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/inline"
@@ -726,9 +702,6 @@
                     },
                     {
                         "$ref": "#/components/parameters/filter"
-                    },
-                    {
-                        "$ref": "#/components/parameters/doc"
                     }
                 ],
                 "responses": {
@@ -769,9 +742,6 @@
                     },
                     {
                         "$ref": "#/components/parameters/filter"
-                    },
-                    {
-                        "$ref": "#/components/parameters/doc"
                     }
                 ],
                 "requestBody": {
@@ -850,15 +820,12 @@
                 },
                 {
                     "$ref": "#/components/parameters/filter"
-                },
-                {
-                    "$ref": "#/components/parameters/doc"
                 }
             ],
             "get": {
                 "operationId": "get{%-resourceNameSingular-%}",
                 "tags": ["Resource"],
-                "description": "Gets the resource (default version). Supports $details view via the 'doc' query parameter. (See spec: Retrieving a Resource and Retrieving a Resource as Metadata)",
+                "description": "Gets the resource (default version). Supports $details view via the '$details' suffix. (See spec: Retrieving a Resource and Retrieving a Resource as Metadata)",
                 "responses": {
                     "200": {
                         "description": "The resource.",
@@ -903,9 +870,6 @@
                     },
                     {
                         "$ref": "#/components/parameters/filter"
-                    },
-                    {
-                        "$ref": "#/components/parameters/doc"
                     },
                     {
                         "$ref": "#/components/parameters/specversion"
@@ -985,9 +949,6 @@
                     },
                     {
                         "$ref": "#/components/parameters/filter"
-                    },
-                    {
-                        "$ref": "#/components/parameters/doc"
                     },
                     {
                         "$ref": "#/components/parameters/specversion"
@@ -1088,15 +1049,12 @@
                 },
                 {
                     "$ref": "#/components/parameters/filter"
-                },
-                {
-                    "$ref": "#/components/parameters/doc"
                 }
             ],
             "get": {
                 "operationId": "get{%-resourceNameSingular-%}Details",
                 "tags": ["Resource"],
-                "description": "Gets the resource metadata view (the $details view). (See spec: Retrieving a Resource as Metadata and Doc)",
+                "description": "Gets the resource metadata view (the $details view). (See spec: Retrieving a Resource as Metadata)",
                 "responses": {
                     "200": {
                         "description": "The resource metadata document.",
@@ -1236,9 +1194,6 @@
                 },
                 {
                     "$ref": "#/components/parameters/filter"
-                },
-                {
-                    "$ref": "#/components/parameters/doc"
                 }
             ],
             "get": {
@@ -1365,9 +1320,6 @@
                 },
                 {
                     "$ref": "#/components/parameters/filter"
-                },
-                {
-                    "$ref": "#/components/parameters/doc"
                 }
             ],
             "get": {
@@ -1435,9 +1387,6 @@
                     },
                     {
                         "$ref": "#/components/parameters/filter"
-                    },
-                    {
-                        "$ref": "#/components/parameters/doc"
                     },
                     {
                         "$ref": "#/components/parameters/specversion"
@@ -1515,9 +1464,6 @@
                 },
                 {
                     "$ref": "#/components/parameters/filter"
-                },
-                {
-                    "$ref": "#/components/parameters/doc"
                 }
             ],
             "get": {
@@ -1675,14 +1621,6 @@
                     "items": { "type": "string" }
                 },
                 "description": "Filter criterion(s) (see spec: Filter)."
-            },
-            "doc": {
-                "name": "doc",
-                "in": "query",
-                "required": false,
-                "allowEmptyValue": true,
-                "schema": { "type": "string", "enum": [""] },
-                "description": "Boolean presence flag: serialize as bare ?doc, not ?doc=true or ?doc=false. Omit it to disable document view. OpenAPI's empty-value representation does not mandate whether '=' is emitted; clients must preserve the bare wire form required by the HTTP binding."
             }
         },
         "responses": {

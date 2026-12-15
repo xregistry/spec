@@ -198,10 +198,9 @@ This can be achieved by creating a secondary, sibling, file on disk with
 
 ## Entity Views
 
-For the HTTP protocol, the mechanism by which a client selects an
-[entity view](spec.md#design-entity-views) other than the default API view
-MUST be done by including a single `$` suffix on the `PATH` portion of the
-URL of the request.
+For the HTTP protocol, the mechanism by which a client selects a specific
+[entity view](spec.md#design-entity-views) MUST be done by including a single
+`$` suffix on the `PATH` portion of the URL of the request.
 
 The `$` suffixes MUST be of the form:
 
@@ -226,23 +225,24 @@ Examples:
 See the [Entity Views](spec.md#design-entity-views) section for more
 information about "views".
 
-Each request MUST NOT include more than one `$` suffix.
-
 ### Bare View
 
-When Bare view is used, servers SHOULD serializing the pruned attributes as
-HTTP headers prefixed with `xRegistry-`. When doing so, implementations MUST
-follow the same rules as the HTTP header serialization of a Resource's
-(or Version's) metadata when its domain-specific document is in the HTTP body -
-both in terms of syntax and which attributes can appear. The difference here
-is that these headers can now appear when serializing Registries, Groups, and
-Meta sub-objects.
+When Bare view is used, servers SHOULD serialize the pruned attributes as HTTP
+headers with `xRegistry-` prefixed names. This is done as a convenience to
+allow clients access to some of the pruned metadata without interfering with
+the data in the HTTP body. See [Serializing Resource Domain-Specific
+Documents](#serializing-resource-domain-specific-documents) for more
+information on the syntax and rules for which types of attributes are eligible.
+The difference here is that these headers can now appear when serializing
+Registries, Groups, and Meta sub-objects.
 
 If the `inline` flag is used, then any nested xRegistry collections (per the
-core specification) are included and their data is pruned. However, their
-pruned attributes MUST NOT appear as HTTP headers. That is reserved for the
-top-most entity. This means that using this flag on a request to an xRegistry
-collection MUST NOT have any pruned attributes as HTTP headers.
+core specification) are included and their data is pruned per the same
+"bare view" specified in the core specification. However, those pruned
+attributes from the nested entities MUST NOT appear as HTTP headers. That is
+reserved for the top-most serialized entity. This means that using this flag
+on a request to an xRegistry collection MUST NOT have any pruned attributes as
+HTTP headers.
 
 While any xRegistry nested collection's `<COLLECTION>url` attribute SHOULD
 appear as an HTTP header, the corresponding `<COLLECTION>count` attribute
@@ -916,7 +916,7 @@ Content-Type: application/json; charset=utf-8
     "model": { "mutable": false }
   },
   "flags": [
-    "binary", "collections", "doc", "epoch", "filter", "ignore", "inline",
+    "binary", "collections", "epoch", "filter", "ignore", "inline",
     "setdefaultversionid", "sort", "specversion"
   ],
   "ignores": [ "capabilities", "defaultversionid", "defaultversionsticky",
@@ -991,7 +991,7 @@ Content-Type: application/json; charset=utf-8
     "item": {
       "type": "string"
     },
-    "enum": [ "collections", "doc", "epoch", "filter", "ignore", "inline",
+    "enum": [ "collections", "epoch", "filter", "ignore", "inline",
        "setdefaultversionid", "sort", "specversion" ]
   },
   "ignores": {
@@ -1098,7 +1098,7 @@ PATCH /capabilities
     "model": { "mutable": false }
   },
   "flags": [
-    "binary", "collections", "doc", "epoch", "filter", "ignore", "inline",
+    "binary", "collections", "epoch", "filter", "ignore", "inline",
     "setdefaultversionid", "sort", "specversion"
   ],
   "ignores": [

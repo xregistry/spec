@@ -445,6 +445,7 @@ class TestSchemaGenerator:
         # Validate with Avro library
         avro.schema.parse(json.dumps(schema_data))
 
+    @pytest.mark.published
     def test_makefile_schema_openapi(self, schema_model, tools_dir):
         """Test schema model OpenAPI generation (matches Makefile)."""
         schema_data = self.generate_schema(schema_model, 'openapi', tools_dir)
@@ -719,6 +720,7 @@ class TestSchemaGenerator:
         schema_data = self.generate_schema(message_model, 'avro-schema', tools_dir)
         avro.schema.parse(json.dumps(schema_data))
 
+    @pytest.mark.published
     def test_makefile_message_openapi(self, message_model, tools_dir):
         """Test message model OpenAPI generation (matches Makefile)."""
         schema_data = self.generate_schema(message_model, 'openapi', tools_dir)
@@ -765,6 +767,7 @@ class TestSchemaGenerator:
         schema_data = self.generate_schema(endpoint_model, 'avro-schema', tools_dir)
         avro.schema.parse(json.dumps(schema_data))
 
+    @pytest.mark.published
     def test_makefile_endpoint_openapi(self, endpoint_model, tools_dir):
         """Test endpoint model OpenAPI generation (matches Makefile)."""
         schema_data = self.generate_schema(endpoint_model, 'openapi', tools_dir)
@@ -832,6 +835,7 @@ class TestSchemaGenerator:
             if os.path.exists(tmp_path):
                 os.unlink(tmp_path)
 
+    @pytest.mark.published
     def test_makefile_cloudevents_multi_model_openapi(self, endpoint_model, message_model, schema_model, tools_dir):
         """Test CloudEvents OpenAPI generation with multiple models (matches Makefile)."""
         with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as tmp:

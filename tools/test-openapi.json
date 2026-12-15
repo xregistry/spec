@@ -18,16 +18,13 @@
         "tags": [
           "Root"
         ],
-        "description": "Gets the root registry document. Query parameters 'inline', 'filter', 'doc', and 'specversion' modify the view. (See spec: Retrieving the Registry, Inline, Filter, and Doc)",
+        "description": "Gets the root registry document. Query parameters 'inline', 'filter' and 'specversion' modify the view. (See spec: Retrieving the Registry, Inline, Filter)",
         "parameters": [
           {
             "$ref": "#/components/parameters/inline"
           },
           {
             "$ref": "#/components/parameters/filter"
-          },
-          {
-            "$ref": "#/components/parameters/doc"
           },
           {
             "$ref": "#/components/parameters/specversion"
@@ -67,9 +64,6 @@
           },
           {
             "$ref": "#/components/parameters/filter"
-          },
-          {
-            "$ref": "#/components/parameters/doc"
           },
           {
             "$ref": "#/components/parameters/specversion"
@@ -119,9 +113,6 @@
           },
           {
             "$ref": "#/components/parameters/filter"
-          },
-          {
-            "$ref": "#/components/parameters/doc"
           },
           {
             "$ref": "#/components/parameters/specversion"
@@ -426,11 +417,8 @@
         "tags": [
           "Export"
         ],
-        "description": "Exports the entire registry as a single document (alias for GET /?doc&inline=*,model,capabilities). (See spec: Exporting)",
+        "description": "Exports the entire registry as a single document (alias for GET /$doc?inline=*,model,capabilities). (See spec: Exporting)",
         "parameters": [
-          {
-            "$ref": "#/components/parameters/doc"
-          },
           {
             "$ref": "#/components/parameters/inline"
           },
@@ -477,9 +465,6 @@
         },
         {
           "$ref": "#/components/parameters/filter"
-        },
-        {
-          "$ref": "#/components/parameters/doc"
         }
       ],
       "get": {
@@ -535,9 +520,6 @@
           },
           {
             "$ref": "#/components/parameters/filter"
-          },
-          {
-            "$ref": "#/components/parameters/doc"
           },
           {
             "$ref": "#/components/parameters/specversion"
@@ -635,7 +617,7 @@
         "tags": [
           "ResourceCollection"
         ],
-        "description": "Gets an optionally filtered collection of resources in a group. Supports query parameters 'inline', 'skip', 'top', 'filter', and 'doc'. (See spec: Registry Collections, Inline, Filter, and Resource Metadata vs Resource Document)",
+        "description": "Gets an optionally filtered collection of resources in a group. Supports query parameters 'inline', 'skip', 'top' and 'filter'. (See spec: Registry Collections, Inline, Filter, and Resource Metadata vs Resource Document)",
         "parameters": [
           {
             "$ref": "#/components/parameters/inline"
@@ -660,9 +642,6 @@
           },
           {
             "$ref": "#/components/parameters/filter"
-          },
-          {
-            "$ref": "#/components/parameters/doc"
           }
         ],
         "responses": {
@@ -710,9 +689,6 @@
         },
         {
           "$ref": "#/components/parameters/filter"
-        },
-        {
-          "$ref": "#/components/parameters/doc"
         },
         {
           "in": "query",
@@ -855,9 +831,6 @@
         },
         {
           "$ref": "#/components/parameters/filter"
-        },
-        {
-          "$ref": "#/components/parameters/doc"
         }
       ],
       "get": {
@@ -962,9 +935,6 @@
         },
         {
           "$ref": "#/components/parameters/filter"
-        },
-        {
-          "$ref": "#/components/parameters/doc"
         }
       ],
       "get": {
@@ -1064,9 +1034,6 @@
             "$ref": "#/components/parameters/filter"
           },
           {
-            "$ref": "#/components/parameters/doc"
-          },
-          {
             "$ref": "#/components/parameters/specversion"
           }
         ],
@@ -1145,9 +1112,6 @@
           },
           {
             "$ref": "#/components/parameters/filter"
-          },
-          {
-            "$ref": "#/components/parameters/doc"
           },
           {
             "$ref": "#/components/parameters/specversion"
@@ -1292,9 +1256,6 @@
         },
         {
           "$ref": "#/components/parameters/filter"
-        },
-        {
-          "$ref": "#/components/parameters/doc"
         }
       ],
       "get": {
@@ -1369,9 +1330,6 @@
           },
           {
             "$ref": "#/components/parameters/filter"
-          },
-          {
-            "$ref": "#/components/parameters/doc"
           },
           {
             "$ref": "#/components/parameters/specversion"
@@ -1451,9 +1409,6 @@
         },
         {
           "$ref": "#/components/parameters/filter"
-        },
-        {
-          "$ref": "#/components/parameters/doc"
         }
       ],
       "get": {
@@ -1629,15 +1584,6 @@
           }
         },
         "description": "Filter criterion(s) (see spec: Filter)."
-      },
-      "doc": {
-        "name": "doc",
-        "in": "query",
-        "required": false,
-        "schema": {
-          "type": "boolean"
-        },
-        "description": "If true, returns the document view (with relative URLs and default version data removed). See spec: Doc."
       }
     },
     "headers": {
