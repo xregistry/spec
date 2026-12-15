@@ -189,18 +189,21 @@ pattern of the APIs:
 
 In the [core specification](./spec.md) there is a
 discussion about ["no-code servers"](./spec.md#design-no-code-servers). In the
-case of HTTP, simple file servers SHOULD support exposing Resources where the
-HTTP body response contains the Resource's domain-specific "document" as well
-as exposing the serialization of the Resource's xRegistry metadata via the
-[`$details`](#resource-metadata-vs-resource-document) suffix on the URL path.
-This can be achieved by creating a secondary, sibling, file on disk with
-`$details` at the end of its filename.
+case of HTTP, simple file servers SHOULD support exposing entities for all
+of the various ["views"](#entity-views). This can be achieved by creating
+multiple files on disk with the appropriate `$`-suffix on the filename.
+
+For example, a schema Resource might result in the following files:
+- `schema.json` has the domain-specific document.
+- `schema.json$details` has the JSON serialization of the Resource.
+- `schema.json$doc` has the Document View JSON serialization of the Resource.
+- `schema.json$bare` has the Bare View JSON serialization of the Resource.
 
 ## Entity Views
 
 For the HTTP protocol, the mechanism by which a client selects a specific
-[entity view](spec.md#design-entity-views) MUST be done by including a single
-`$` suffix on the `PATH` portion of the URL of the request.
+[entity view](spec.md#design-entity-views) MUST be done by including a "view
+indicator" (a `$` suffix) on the `PATH` portion of the URL of the request.
 
 The `$` suffixes MUST be of the form:
 
@@ -212,8 +215,8 @@ The `$` suffixes MUST be of the form:
 | Bare View | `$bare` (See [Bare View](#bare-view) below for more information) |
 
 Note that for all entities other than Resources that have their `hasdocument`
-aspect set to `true`, use of the `$details` suffix is OPTIONAL and MUST return
-the same result as no suffix at all.
+aspect set to `true`, use of the `$details` suffix on requests is OPTIONAL and
+MUST return the same result as no suffix (view indicator) at all.
 
 Examples:
 
@@ -1633,20 +1636,11 @@ HTTP/1.1 204 No Content
 
 #### Resource Metadata vs Resource Document
 
-The core specification's
-[Resource Metadata vs Resource Document](./spec.md#resource-metadata-vs-resource-document)
-section explains how Resource types might be defined to have a
-domain-specific document associated with them via their
-[`hasdocument` model aspect](./model.md#groupsstringresourcesstringhasdocument)
-being set to `true`. For HTTP, clients indicate whether they want to interact
-with the Resource's xRegistry metadata or the Resource's domain-specific
-document by the use of a `$details` suffix on the `<RESOURCE>id` in its URL.
-Presence of the `$details` suffix MUST be interpreted as a request to interact
-with the xRegistry metadata of the Resource, while its absence MUST be
-interpreted as a request to interact with the Resource's domain-specific
-document.
+See the [Entity Views](#entity-views) section for how to use "view indicators"
+to direct requests to a Resource's metadata or its domain-specific document
+(if its `hasdocument` aspect is `true`).
 
-For example:
+An example:
 
 ```yaml
 http://registry.example.com/schemagroups/mygroup/schemas/myschema$details
@@ -1660,12 +1654,6 @@ http://registry.example.com/schemagroups/mygroup/schemas/myschema
 
 references the (domain-specific) schema document associated with the
 `myschema` Resource.
-
-If a Resource type does not support domain-specific documents (i.e.
-[`hasdocument`](./model.md#groupsstringresourcesstringhasdocument)
-is set to `false`), then use of the `$details` suffix in a request URL MUST
-be treated the same as if it were absent and any URLs in server response
-messages referencing that Resource (e.g. `self`) MUST NOT include it.
 
 ##### Serializing Resource Domain-Specific Documents
 

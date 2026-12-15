@@ -310,55 +310,39 @@ specified via the
 [`hasdocument` aspect](./model.md#groupsstringresourcesstringhasdocument)
 of the Resource type's model definition.
 
+This specification does not define any requirements for the contents of this
+separate document. When the document is stored within the Registry, it
+can be managed as an opaque array of bytes and is available via the Version
+[`<RESOURCE>`](#resource-attribute) or
+[`<RESOURCE>base64`](#resourcebase64-attribute) attributes.
+
 Typically, the domain-specific document will be used when a pre-existing
 document definition already exists and an xRegistry is used as the
 mechanism to expose those documents in a consistent and interoperable way.
-For example, the [Schema Registry](../schema/spec.md) only has a few
-xRegistry Resource extension attributes defined because most of the data of
+For example, the [Schema Registry](../schema/spec.md) doesn't define any
+xRegistry Resource extension attributes because most of the data of
 interest will be in the Schema documents associated with the Resources.
-
-See [Resource Metadata vs Resource
-Document](#resource-metadata-vs-resource-document) for more information.
 
 ### Design: Entity Views
 
-Depending on the type of entity in the Registry, and how it is configured,
-there are 3 types of data that might be associated with it:
+All entities in xRegistry have metadata. Some are defined by this
+specification, e.g. [`xid`](#xid-attribute) and [`epoch`](#epoch-attribute),
+and some are defined as extensions via model definitions. And, as discussed
+[above](#document-resources-vs-metadata-only-resources),
+Resources/Versions MAY have a domain-specific document associated with them.
 
-- xRegistry specification-defined metadata
+By default, when an operation is directed to an entity, in most cases it acts
+upon the metadata of the entity, and therefore the request and response
+messages will be the full JSON serialization of that entity's metadata.
+In the case of Resources/Versions that have a domain-specific document, the
+operation will act upon that document instead. This is done because it is
+assumed that clients are interested in that document more often than they are
+about the xRegistry metadata.
 
-  Each entity has a set of metadata defined by this specification. For example,
-  [`xid`](#xid-attribute) and [`epoch`](#epoch-attribute) attributes. Some are
-  managed by the server, some are client managed, and some allow for both.
-
-- Model-specific extension metadata
-
-  Each entity (specification-defined, or user-defined via the model), allows
-  for custom extension attributes to be added. This allows for an xRegistry
-  server to be customized based on the domain in which it is being used.
-
-- A domain-specific secondary document
-
-  Resources (and therefore versions of Resources), can be configured via
-  the [`hasdocument`](model.md#groupsstringresourcesstringhasdocument) aspect,
-  to support storing a separate domain-specific document along-side of the
-  xRegistry metadata. This document can be managed and retrieved independently
-  of the xRegistry metadata.
-
-By default, when an operation is directed to an entity, the data within the
-request and response messages are in the most commonly expected format.
-In most cases, that means the full JSON serialization of the xRegistry
-metadata for that entity. Resources/Versions that have their `hasdocument`
-aspect set to `true` will instead send the domain-specific document; this is
-done because it is assumed that clients will more often care primarily about
-that document more than they would about the xRegistry metadata.
-
-Clients can request a different "view" of the entity to modify this behavior.
-The following sections define the views defined by this specification.
-
-Each protocol binding will define how a client can indicate which view to use
-for each request. See the [HTTP Entity Views](http.md#entity-views) for more
-information.
+Clients MAY choose to change this default behavior by choosing a different
+"view" of the entity. The following sections define the views defined by this
+specification. See each protocol binding for how these "view indicators" are
+specified. See the [HTTP Entity Views](http.md#entity-views) as an example.
 
 Use of more than one view indicator in a request MUST generate an error
 ([bad_request](#bad_request)).
@@ -368,42 +352,40 @@ Use of an unsupported view indicator MUST generate an error
 
 #### API View
 
-  This is the default view described above:
-  - Operations not directed to `hasdocument=true` Resources/Versions MUST
-    operate on the xRegistry metadata of the entities in question. This means
-    that the request and response message contents MUST be JSON serializations
-    of xRegistry metadata.
-  - Operations directed to `hasdocument=true` Resources/Versions MUST operate
-    on the domain-specific document of the entity. Request and response
-    message content MUST be the domain-specific document and not the
+  This is the default view when no view indicator is specified for a request,
+  as described above:
+  - Operations not directed to Resources/Versions with domain-specific
+    documents MUST operate on the xRegistry metadata of the entities in
+    question. This means that the request and response message contents MUST
+    be JSON serializations of xRegistry metadata.
+  - Operations directed to Resources/Versions with domain-specific documents
+    MUST operate on the domain-specific document of the entity. Request and
+    response message content MUST be the domain-specific document and not the
     JSON serialization of the xRegistry metadata. Protocols MAY choose to
     define how xRegistry metadata can appear in secondary locations within the
     messages (e.g. as HTTP headers).
 
-  As the name implies, this is the default serialization that an xRegistry
-  server will expose when no `view` indicator is provided in a request.
-
 #### Details View
 
-  This view is the same as "API View" except that Resources/Versions with their
-  [`hasdocument`](./model.md#groupsstringresourcesstringhasdocument) model
-  aspect set to `true` MUST operate on the full JSON representation of the
+  This view is the same as "API View" except that Resources/Versions with
+  domain-specific documents MUST operate on the full JSON representation of the
   entity's xRegistry metadata rather than the domain-specific document. The
   [`inline` flag](#inline-flag) MAY be used to have that document serialized
   within the JSON response if desired.
 
-  Note that unless otherwise stated, explicitly choosing this view for a
-  non-`hasdocument=true` entity (e.g. a Group) MUST return the same response as
-  an implied "API View".
+  Note that unless otherwise stated, explicitly choosing this view for any
+  other type of entity (e.g. the Registry root, Groups or Resources that do
+  not have domain-specific documents), MUST yield the same semantic results as
+  the default API View. And in those cases, any references to that entity in
+  responses (e.g. `self`) MUST NOT include a view indicator.
 
   This view is best suited for "export" type of situations where the output
   will be used to populate another Registry, or when all of the data for an
-  entity needs to be viewed (even for Resources/Versions with documents).
-  It's also useful to use this view when a client needs to interact with
-  all entities in a Registry (including `hasdocument=true` Resources/Versions)
-  without the need to check the `hasdocument` aspect for each and change how
-  it queries the entity. This provides a consistent interaction pattern across
-  the entire Registry.
+  entity needs to be processed at once. It's also useful to use this view when
+  a client needs to interact with all entities in a Registry without the need
+  to check the `hasdocument` aspect for each Resource/Version and change how
+  it interacts with the entity. This provides a consistent interaction pattern
+  across the entire Registry.
 
 #### Document View
 
@@ -430,21 +412,18 @@ Use of an unsupported view indicator MUST generate an error
   `#` and be followed by a
   [JSON Pointer](https://datatracker.ietf.org/doc/html/rfc6901) reference to
   the entity within the response, e.g. `#/endpoints/e1`. This means that they
-  are relative to the root of the document (response) generated, and not
-  necessarily relative to the root of the Registry. Additionally, when those
-  URLs are relative and reference a Resource or Version, any protocol-specific
-  modifications to the URLs (e.g. the HTTP `$details` suffix) MUST NOT be
-  present despite the semantics of the suffix being applied (as noted below).
+  are relative to the root of the response document generated, and not
+  necessarily relative to the root of the Registry. Additionally, these
+  relative URLs MUST NOT include any protocol-specific "view indicators".
   The definition of each of those URLs will note these requirements.
 
   When a relative URL references the root of the response, it MUST be `#`,
   which represents an empty JSON Pointer selecting the whole document, not
   `#/`, which selects an object member with an empty name.
 
-  For clarity, if a Registry has a Schema Resource at
-  `/schemagroups/g1/schemas/s1`, then this entity's `self` URL (when serialized
-  in document view) would change based on the path specified on the `GET`
-  request:
+  Looking at an example, if a Registry has a Schema Resource at
+  `/schemagroups/g1/schemas/s1`, then this entity's `self` URL would change
+  based on the path specified on the `GET` request:
 
   | GET Path | `self` URL |
   | --- | --- |
@@ -463,7 +442,7 @@ Use of an unsupported view indicator MUST generate an error
   "import" type of operations.
 
   For clarity, the serialization of a Resource (when using `?inline=meta`) in
-  document view would adhere to the following:
+  document view would look like the following:
 
 ```yaml
 {
@@ -505,9 +484,8 @@ Use of an unsupported view indicator MUST generate an error
   view on this part of the hierarchy is not valid - due to those entities not
   technically existing in document view.
 
-  If an attribute's serialization changes between "API View" and
-  "Document View", the definition of that attribute will explicitly note the
-  differences.
+  The definition of each attribute that is impacted by these changes will
+  be explicitly called out in its definition.
 
 #### Bare View
 
@@ -2855,36 +2833,6 @@ and the following Resource-level attributes:
 
 - Constraints:
   - REQUIRED.
-
-#### Resource Metadata vs Resource Document
-
-Unlike Groups, which consist entirely of xRegistry managed metadata, Resource
-Versions often have their own domain-specific data and document format that
-needs to be kept distinct from the xRegistry Version metadata. As discussed
-previously, the model definition for Resource types has a
-[`hasdocument` aspect](./model.md#groupsstringresourcesstringhasdocument)
-indicating whether a Resource type defines its own separate document or not.
-
-This specification does not define any requirements for the contents of this
-separate document, and it doesn't even need to be stored within the Registry.
-The Version MAY choose to simply store a URL reference to the externally
-managed document instead. When the document is stored within the Registry, it
-can be managed as an opaque array of bytes and is available via the Version
-[`<RESOURCE>`](#resource-attribute) or
-[`<RESOURCE>base64`](#resourcebase64-attribute) attributes.
-
-When a Resource is configured to possibly have a separate document, clients
-can choose whether they want to interact with that document or with the
-xRegistry metadata. In this sense, there are two "views" of the
-Resource/Version that client can choose from.
-
-Each xRegistry binding specification will define the mechanism by which clients
-can indicate which view of the Resource/Version they want to interact with.
-For HTTP, see the
-[Resource Metadata vs Resource Document](./http.md#resource-metadata-vs-resource-document)
-section for more information, in particular about the use of the `$details`
-URL suffix. Those specifications will also define any protocol-specific
-serialization rules when the Resource domain-specific document view is used.
 
 #### Creating or Updating Resources and Versions
 
