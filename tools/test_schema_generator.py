@@ -248,6 +248,33 @@ class TestSchemaGenerator:
         assert not validator.is_valid(123)
         assert protocol_options('HTTP')['path']['format'] == 'uri-template'
 
+    @pytest.mark.parametrize('schema_type', ['json-schema', 'openapi'])
+    def test_amqp_custom_maps_accept_uri_and_url_declarations(
+        self, message_model, tools_dir, schema_type
+    ):
+        schema = self.generate_schema(message_model, schema_type, tools_dir)
+        if schema_type == 'openapi':
+            version = schema['components']['schemas']['messageVersionWriteInput']
+            validator = OAS30WriteValidator(version)
+        else:
+            version = schema['definitions']['messagegroup-schema']['messageVersion']
+            validator = jsonschema.Draft7Validator(version)
+
+        fields = ('application-properties', 'message-annotations', 'delivery-annotations', 'footer')
+        for field in fields:
+            for kind, value in (
+                ('uri', 'urn:example:asset:pump'),
+                ('url', 'https://example.com/assets/pump'),
+            ):
+                validator.validate({
+                    'protocol': 'AMQP/1.0',
+                    'protocoloptions': {field: {'reference': {'type': kind, 'value': value}}},
+                })
+            assert not validator.is_valid({
+                'protocol': 'AMQP/1.0',
+                'protocoloptions': {field: {'reference': {'type': 'xid', 'value': '/groups/g1'}}},
+            })
+
     def test_avro_preserves_distinct_value_sets_for_same_named_array_items(self, tools_dir, tmp_path):
         model_path = tmp_path / 'model.json'
         value_sets = {
