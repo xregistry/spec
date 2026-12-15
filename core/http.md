@@ -233,7 +233,7 @@ allow clients access to some of the pruned metadata without interfering with
 the data in the HTTP body. See [Serializing Resource Domain-Specific
 Documents](#serializing-resource-domain-specific-documents) for more
 information on the syntax and rules for which types of attributes are eligible.
-The difference here is that these headers can now appear when serializing
+The difference here is that these headers can appear when serializing
 Registries, Groups, and Meta sub-objects.
 
 If the `inline` flag is used, then any nested xRegistry collections (per the
