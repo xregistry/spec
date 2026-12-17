@@ -26,7 +26,7 @@
               "description": "Server-set origin of the numeric Version ID."
             },
             "compatibilityline": {
-              "type": "uri",
+              "type": "uriabsolute",
               "immutable": true,
               "description": "The optional, authorized compatibility line fixed at creation."
             }
@@ -50,7 +50,7 @@
               "description": "Server-set origin of the numeric Version ID."
             },
             "compatibilityline": {
-              "type": "uri",
+              "type": "uriabsolute",
               "immutable": true,
               "description": "The optional, authorized compatibility line fixed at creation."
             }

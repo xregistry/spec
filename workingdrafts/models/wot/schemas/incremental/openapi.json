@@ -5770,7 +5770,11 @@
           },
           "compatibilityline": {
             "type": "string",
-            "format": "uri-reference",
+            "format": "uri",
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:",
+            "not": {
+              "pattern": "[#\\s]"
+            },
             "description": "The optional, authorized compatibility line fixed at creation."
           },
           "wotid": {
@@ -6077,7 +6081,11 @@
           },
           "compatibilityline": {
             "type": "string",
-            "format": "uri-reference",
+            "format": "uri",
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:",
+            "not": {
+              "pattern": "[#\\s]"
+            },
             "description": "The optional, authorized compatibility line fixed at creation."
           },
           "wotid": {
@@ -6438,7 +6446,11 @@
           },
           "compatibilityline": {
             "type": "string",
-            "format": "uri-reference",
+            "format": "uri",
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:",
+            "not": {
+              "pattern": "[#\\s]"
+            },
             "description": "The optional, authorized compatibility line fixed at creation."
           },
           "wotid": {
@@ -6705,7 +6717,11 @@
           },
           "compatibilityline": {
             "type": "string",
-            "format": "uri-reference",
+            "format": "uri",
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:",
+            "not": {
+              "pattern": "[#\\s]"
+            },
             "description": "The optional, authorized compatibility line fixed at creation."
           },
           "wotid": {
@@ -7482,7 +7498,11 @@
           },
           "compatibilityline": {
             "type": "string",
-            "format": "uri-reference",
+            "format": "uri",
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:",
+            "not": {
+              "pattern": "[#\\s]"
+            },
             "description": "The optional, authorized compatibility line fixed at creation.",
             "nullable": true
           },
@@ -7669,7 +7689,11 @@
           },
           "compatibilityline": {
             "type": "string",
-            "format": "uri-reference",
+            "format": "uri",
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:",
+            "not": {
+              "pattern": "[#\\s]"
+            },
             "description": "The optional, authorized compatibility line fixed at creation.",
             "nullable": true
           },
@@ -7887,7 +7911,11 @@
           },
           "compatibilityline": {
             "type": "string",
-            "format": "uri-reference",
+            "format": "uri",
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:",
+            "not": {
+              "pattern": "[#\\s]"
+            },
             "description": "The optional, authorized compatibility line fixed at creation.",
             "nullable": true
           },
@@ -8123,7 +8151,11 @@
           },
           "compatibilityline": {
             "type": "string",
-            "format": "uri-reference",
+            "format": "uri",
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:",
+            "not": {
+              "pattern": "[#\\s]"
+            },
             "description": "The optional, authorized compatibility line fixed at creation.",
             "nullable": true
           },
@@ -8337,7 +8369,11 @@
           },
           "compatibilityline": {
             "type": "string",
-            "format": "uri-reference",
+            "format": "uri",
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:",
+            "not": {
+              "pattern": "[#\\s]"
+            },
             "description": "The optional, authorized compatibility line fixed at creation.",
             "nullable": true
           },
@@ -8997,7 +9033,11 @@
           },
           "compatibilityline": {
             "type": "string",
-            "format": "uri-reference",
+            "format": "uri",
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:",
+            "not": {
+              "pattern": "[#\\s]"
+            },
             "description": "The optional, authorized compatibility line fixed at creation.",
             "nullable": true
           },
@@ -9175,7 +9215,11 @@
           },
           "compatibilityline": {
             "type": "string",
-            "format": "uri-reference",
+            "format": "uri",
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:",
+            "not": {
+              "pattern": "[#\\s]"
+            },
             "description": "The optional, authorized compatibility line fixed at creation.",
             "nullable": true
           },
@@ -9384,7 +9428,11 @@
           },
           "compatibilityline": {
             "type": "string",
-            "format": "uri-reference",
+            "format": "uri",
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:",
+            "not": {
+              "pattern": "[#\\s]"
+            },
             "description": "The optional, authorized compatibility line fixed at creation.",
             "nullable": true
           },
@@ -9611,7 +9659,11 @@
           },
           "compatibilityline": {
             "type": "string",
-            "format": "uri-reference",
+            "format": "uri",
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:",
+            "not": {
+              "pattern": "[#\\s]"
+            },
             "description": "The optional, authorized compatibility line fixed at creation.",
             "nullable": true
           },
@@ -9816,7 +9868,11 @@
           },
           "compatibilityline": {
             "type": "string",
-            "format": "uri-reference",
+            "format": "uri",
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:",
+            "not": {
+              "pattern": "[#\\s]"
+            },
             "description": "The optional, authorized compatibility line fixed at creation.",
             "nullable": true
           },

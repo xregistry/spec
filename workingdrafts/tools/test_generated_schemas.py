@@ -128,6 +128,27 @@ class TestGeneratedSchemas:
         assert data == checked
         self.assert_valid_schema(data, schema_type)
 
+    @pytest.mark.parametrize("filename", ["document-schema.json", "openapi.json"])
+    def test_incremental_wot_compatibilityline_requires_an_absolute_uri(
+        self, tools_dir, filename
+    ):
+        path = (tools_dir.parent / "workingdrafts" / "models" / "wot" /
+                "schemas" / "incremental" / filename)
+        schema = json.loads(path.read_text(encoding="utf-8"))
+        for kind in ("thingdescription", "thingmodel"):
+            version = kind + "Version"
+            if filename == "openapi.json":
+                entity = schema["components"]["schemas"][version]
+            else:
+                entity = schema["definitions"][kind + "group-schema"][version]
+            prop = entity["properties"]["compatibilityline"]
+            validator = jsonschema.Draft7Validator(
+                prop, format_checker=jsonschema.Draft7Validator.FORMAT_CHECKER
+            )
+            assert validator.is_valid("urn:example:compatibility:pump")
+            assert not validator.is_valid("relative/line")
+            assert not validator.is_valid("")
+
     @pytest.mark.parametrize("profile", ["semver", "incremental"])
     @pytest.mark.parametrize(
         "filename", ["document-schema.json", "document-schema.struct.json", "openapi.json"],
