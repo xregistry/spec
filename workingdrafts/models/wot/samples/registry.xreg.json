@@ -1,0 +1,22 @@
+{
+  "thingdescriptiongroups": {
+    "sample": {
+      "thingdescriptions": {
+        "pump": {
+          "versionid": "1.0.0",
+          "format": "JSON-LD/1.1",
+          "contenttype": "application/td+json",
+          "wotid": "urn:example:pump",
+          "thingdescription": {
+            "@context": "https://www.w3.org/2022/wot/td/v1.1",
+            "id": "urn:example:pump",
+            "title": "Pump",
+            "version": {"instance": "1.0.0"},
+            "securityDefinitions": {"nosec_sc": {"scheme": "nosec"}},
+            "security": ["nosec_sc"]
+          }
+        }
+      }
+    }
+  }
+}

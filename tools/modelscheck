@@ -2,17 +2,32 @@
 
 set -e
 
+if (( $# > 1 )) || [[ $# -eq 1 && "$1" != --lint-only ]]; then
+    echo "Usage: $0 [--lint-only]" >&2
+    exit 2
+fi
+
+find_models() {
+    find . -type f \( -name '*model.json' -o -name 'model-*.json' \) "$@"
+}
+
+echo "# Checking models and samples for redundant fields"
+find_models -exec tools/samplescheck {} +
+(
+    shopt -s nullglob
+    tools/samplescheck */samples/*json */samples/*/*json \
+        workingdrafts/models/*/samples/*.json
+)
+
+if [[ $# -eq 1 ]]; then
+    exit 0
+fi
+
 function clean() {
     set +e
     echo "# Stopping server"
     docker rm -f xrserver > /dev/null
 }
-
-badPatterns=(
-  "required.*false"
-  "hasdoc.*true"
-  "plural"
-)
 
 trap clean EXIT
 
@@ -35,39 +50,39 @@ docker run -qdti --name xrserver -p 8383:8080 $XRSERVER_IMAGE \
 while ! curl --silent --fail $XR_SERVER > /dev/null;do echo -n . && sleep .1;done
 echo ; echo
 
-# Validate all model.json files in the entire repo
-for fn in `find . -name \*model.json`; do
+# Validate standalone models and named model profiles.
+while IFS= read -r -d '' fn; do
     echo "# Model: $fn"
     echo "  # Verifying"
-    $XR model verify $fn
-
-    # Look for anti-patterns in the model
-    for pattern in "${badPatterns[@]}" ; do
-        if ( grep "$pattern" "$fn" > /dev/null ); then
-            echo Found "'$pattern'"
-            exit 1
-        fi
-    done
+    $XR model verify "$fn"
 
     echo "  # Loading"
-    $XR model update $fn
+    $XR model update "$fn"
 
-    dir=$(dirname $fn)
-    echo "  # Looking for samples (*.xreg.json) in: $dir"
-    for data in `find $dir -name \*xreg.json`; do
+    dir=$(dirname "$fn")
+    model_name=${fn##*/}
+    sample_pattern='*.xreg.json'
+    if [[ "$model_name" == model-*.json ]]; then
+        profile=${model_name#model-}
+        sample_pattern="*.xreg-${profile%.json}.json"
+    fi
+    echo "  # Looking for samples ($sample_pattern) in: $dir"
+    while IFS= read -r -d '' data; do
         echo "  # Sample: $data"
-        $XR update / -d @$data
-    done
+        $XR update / -d "@$data"
+    done < <(find "$dir" -type f -name "$sample_pattern" -print0)
 
     list=$($XR model group list | grep -v GROUP | sed "s/\/.*//g")
     list=$(echo $list)
     if [[ "$list" != "" ]]; then
         echo "  # Deleting group instances: $list"
         $XR delete $list
-        echo "  # Deleting group models: $list"
-        $XR model group delete $list
     fi
 
+    # Replace the Registry to clear its attribute values as well as its model.
+    echo "  # Resetting Registry metadata and model"
+    $XR update / --replace -d '{"modelsource":{}}'
+
 echo
-done
+done < <(find_models -print0)
 

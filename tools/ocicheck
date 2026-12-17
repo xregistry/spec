@@ -1,0 +1,45 @@
+#!/bin/bash
+set -euo pipefail
+
+# Docker Official Image for CNCF Distribution 3.1.2 (Linux amd64).
+image='docker.io/library/registry@sha256:1290056e2357eceb0c047cb60ae9abb370305a218e2df650eb8d3ea021b1c151'
+engine=${CONTAINER_ENGINE:-docker}
+scratch=
+registry=
+
+cleanup() {
+    local status=$?
+    if [[ -n "$registry" ]]; then
+        "$engine" rm -f -v "$registry" >/dev/null || status=1
+    fi
+    if [[ -n "$scratch" ]]; then
+        rm -f -- "$scratch/oras" "$scratch/oras.tar.gz" || status=1
+        rmdir -- "$scratch" || status=1
+    fi
+    exit "$status"
+}
+trap cleanup EXIT
+
+if ! oras version 2>/dev/null | grep '^Version:[[:space:]]*1\.3\.0$' >/dev/null; then
+    if [[ $(uname -s) != Linux || $(uname -m) != x86_64 ]]; then
+        echo "Install ORAS 1.3.0 on PATH to run the OCI check on this host." >&2
+        exit 1
+    fi
+    scratch=$(mktemp -d)
+    archive="$scratch/oras.tar.gz"
+    curl -fsSL https://github.com/oras-project/oras/releases/download/v1.3.0/oras_1.3.0_linux_amd64.tar.gz -o "$archive"
+    printf '%s  %s\n' '6cdc692f929100feb08aa8de584d02f7bcc30ec7d88bc2adc2054d782db57c64' "$archive" | sha256sum --check
+    tar -xzf "$archive" -C "$scratch" oras
+    export PATH="$scratch:$PATH"
+fi
+
+if ! "$engine" image inspect "$image" >/dev/null 2>&1; then
+    "$engine" pull "$image"
+fi
+registry=$("$engine" run --pull=never --detach --publish 127.0.0.1::5000 "$image")
+address=$("$engine" port "$registry" 5000/tcp)
+curl --fail --silent --show-error --retry 15 --retry-delay 1 \
+    --retry-connrefused --max-time 2 --noproxy '*' "http://$address/v2/" >/dev/null
+
+XREGISTRY_TEST_REGISTRY="$address/test/catalog" python -B -m pytest -q \
+    workingdrafts/federation/tools/test_generate_examples.py::test_oras_registry_roundtrip_preserves_digest_closure_and_survives_moved_tag
