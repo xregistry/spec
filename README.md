@@ -70,11 +70,8 @@ and OpenAPI (`openapi.json`) in the `schemas/` subdirectory of each domain spec
 `modelsource` document, and the event payload has one at
 [core/events.json](core/events.json).
 
-`$include` and `$includes` are
-[model source directives](core/model.md#includes-in-the-xregistry-model-data).
-The generator resolves them before producing the document schemas. The JSON
-Structure output describes registry instances using the resulting model
-definitions; it does not describe the model source or contain its directives.
+See [Schema generation](docs/schema-generation.md) for what each schema
+validates.
 
 Generated request, response and JSON Structure types changed, so consumers
 should regenerate any bindings built from these schemas.
