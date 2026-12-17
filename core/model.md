@@ -729,7 +729,13 @@ If the Group attribute is not defined at part of the the model, then an error
 
 Note that this feature has similar results to setting the Resource attribute's
 `matchversions` aspect to `true`.
-`matchversions` aspect to `true`.
+
+The server MUST use the equality comparison rules in the
+[Filter Flag](spec.md#filter-flag) section, where defined for the attribute
+type. In particular, strings compare case-insensitively and timestamps are
+compared as strings after normalization to UTC. The Group attribute's value
+is used literally, without interpreting wildcards or escapes. For scalar
+types without a filter comparison rule, the values MUST match exactly.
 
 ### `groups.<STRING>.resources`
 - Type: Map where the key MUST be the plural name (`groups.resources.plural`)
