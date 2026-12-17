@@ -117,9 +117,18 @@ with the Registry, or due to some other (possibly internal) processing of
 the Registry data.
 
 If an entity is created in an interaction, and then modified due to some other
-processing within the same interaction, just a single `created` event MUST be
-generated, not an additional `updated` event. For example, creating a Resource
-with multiple Versions via a single `PUT` yields just one event (`created`).
+processing within the same interaction, a single `created` event MUST be
+generated for that entity, not an additional `updated` event. This does not
+suppress a `deprecated` event for that entity when its trigger is met. For
+example, creating a Resource with multiple Versions via a single `PUT` yields
+a Resource `created` event, not a Resource `updated` event for each Version.
+
+For example, creating a Group with `deprecated` set generates Group
+`created` and `deprecated` events. Creating a Resource with `meta.deprecated`
+set generates Resource `created` and `deprecated` events. Neither generates
+an `updated` event for the newly created entity. Changing deprecation on an
+existing Group or Resource generates `updated` and `deprecated` events for
+that entity. Events for other entities in those interactions are unchanged.
 
 The following sections specify the payload attributes defined for xRegistry
 events. Implementations MAY define additional attributes.
@@ -396,15 +405,16 @@ events.
     specific Resources were impacted, the `io.xregistry.resource.created` and
     `io.xregistry.resource.deleted` events would need to be examined.
 
-    This MUST include any updates to the `deprecated` sub-object, even
-    though a `io.xregistry.group.deprecated` event is also generated.
+  - MUST also be generated when the `deprecated` sub-object of an existing
+    Group is changed.
 
 - Action: `deprecated`
   - MUST be generated when a Group's `deprecated` sub-object is set, deleted or
     any of its attributes are updated. Note, deleting the `deprecated`
     sub-object in a production environment is discouraged.
 
-  - An `io.xregistry.group.updated` event MUST also be generated.
+  - If the Group is not created in the same interaction, an
+    `io.xregistry.group.updated` event MUST also be generated.
 
 - Action: `deleted`
   - MUST be generated when a Group is deleted.
@@ -435,8 +445,8 @@ events.
 
     - A Resource's `meta` sub-object is update.
 
-      This MUST include any updates to the `deprecated` sub-object, even though
-      a `io.xregistry.resource.deprecated` event is also generated.
+      For an existing Resource, this includes changes to the `deprecated`
+      sub-object.
 
       Note that a `io.xregistry.version.updated` event MUST NOT be generated
       for either the prior or new default Version due to the default Version
@@ -455,7 +465,8 @@ events.
     deleted, or when any of its attributes are updated. Note, deleting the
     `meta.deprecated` sub-object in a production environment is discouraged.
 
-  - An `io.xregistry.resource.updated` event MUST also be generated.
+  - If the Resource is not created in the same interaction, an
+    `io.xregistry.resource.updated` event MUST also be generated.
 
 - Action: `deleted`
   - MUST be generated when a Resource is deleted.

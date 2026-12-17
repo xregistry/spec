@@ -3,6 +3,7 @@
 <!-- words: compat validatecompatibility validateformat strictvalidation -->
 <!-- words: compatibilityvalidated formatvalidated -->
 <!-- words: validators matchversions -->
+<!-- words: casefolding ucd -->
 
 ## Abstract
 
@@ -481,15 +482,24 @@ The following describes the attributes of the Registry model:
 - OPTIONAL.
 - This map can be used to conditionally include additional
   attribute definitions based on the runtime value of the current attribute.
-  If the string serialization of the runtime value of this attribute matches
-  the `ifvalues` key (case-insensitive), then the `siblingattributes` MUST be
-  included in the model as siblings to this attribute.
+  If the string serialization of the runtime value matches an `ifvalues`
+  key under the following rules, its `siblingattributes` MUST be included
+  in the model as siblings to this attribute:
+  - If both strings contain only ASCII characters, fold `A` through `Z`
+    to `a` through `z` and compare the results. An ASCII string never
+    matches a non-ASCII string. For example, `KAFKA` matches `kafka`, not
+    `\u212AAFKA` (with U+212A KELVIN SIGN as its first character).
+  - Otherwise, compare corresponding Unicode code points using Default
+    Case Folding (the `C` and `F` mappings in the
+    [Unicode 17.0.0 case-folding data](https://www.unicode.org/Public/17.0.0/ucd/CaseFolding.txt)).
+    Both inputs MUST have the same number of code points, and each
+    corresponding pair MUST have equal folded forms. Do not normalize
+    either string or concatenate the results of folding different code
+    points.
 
-  While maps will automatically prevent two entries
-  with the same key, they will not prevent two entries that only differ
-  in case. Therefore, during a model update, servers MUST ensure that no
-  two entries are the same irrespective of case, otherwise an
-  error ([model_error](./spec.md#model_error)) MUST be generated.
+  During a model update, the server MUST reject two keys in the same
+  `ifvalues` map that match under these rules, even if they are spelled
+  differently, with a [`model_error`](./spec.md#model_error).
 
   If attribute's `enum` aspect is not empty and its `strict` aspect is `true`
   then this map MUST NOT contain any value that is not specified in the `enum`
@@ -692,41 +702,40 @@ any `default` value specified in the attribute itself MUST be part of the
 
 ### `groups.<STRING>.constraints.<RESOURCES>.<PATH>.equals`
 
-This aspect constrains a Version attribute to have the same value as an
-attribute in its Group instance. When specified as an empty string, the
-`equals` aspect MUST be treated as absent.
+Use of this aspect within a constraint MAY be used to ensure that the specified
+attribute in all Versions of all Resources within a Group instance is present
+with the same value as the specified `equals` attribute in the Group instance.
 
-When present and non-empty, this aspect MUST contain a
-[dot (`.`) notation](spec.md#xregistry-dot--notation) path to a statically
-defined Group attribute. It MUST NOT reference an attribute defined by
-`ifvalues` or a `*` extension definition, or an attribute within an array.
-If the referenced Group attribute is not defined in the model or does not
-have the same scalar `type` as the Version attribute, the server MUST
-generate a [`model_error`](./spec.md#model_error).
+When specified with an empty string, it MUST be treated as if it were not
+specified at all.
 
-The server MUST use the attribute values after applying normal update and
-default rules. If the Group attribute has no value, the server MUST skip the
-`equals` check. If the Group attribute has a value, including an empty
-string, the Version attribute MUST have a value that compares equal.
+When present, this aspect MUST contain the
+[dot (`.`) notation](spec.md#xregistry-dot--notation) path in the
+Group instance that the referenced Resource attribute MUST match.
 
-The server MUST compare values of the declared scalar type, not their
-serialized representations, and MUST NOT coerce between types:
+If the Group and Resource attributes are not of the same scalar `type` then
+an error ([model_error])(./spec.md#model_error) MUST be generated.
 
-- Two `string` values are equal only if their sequences of Unicode
-  characters match exactly, including case. The case-insensitive rules for
-  filters and [`matchversions`](#attributesstringmatchversions) do not apply.
-- Two numeric values of the same scalar type are equal if they represent the
-  same number. Two `timestamp` values are equal if they represent the same
-  instant.
-- Two `binary` values are equal if they contain the same sequence of octets.
-- For other scalar types, the server MUST use equality rules defined by the
-  type, if any. Otherwise, the values MUST match exactly, without
-  normalization.
+If the referenced Group attribute does not have a value at runtime, then the
+`equals` constraint enforcement for the Resource attribute MUST be silently
+ignored.
 
-For example, `OpenAPI/3.0` and `openapi/3.0` do not match as `string` values.
-The JSON numbers `1` and `1.0` match as `decimal` values.
-`2026-01-01T00:00:00Z` and `2025-12-31T19:00:00-05:00` match as `timestamp`
-values.
+This attribute MUST reference a statically defined Group attribute. In other
+words, it can not reference an attribute defined by an `ifvalues` clause or a
+`*` extension definition. Nor can it reference an attribute within an array.
+
+If the Group attribute is not defined at part of the the model, then an error
+([model_error])(./spec.md#model_error) MUST be generated.
+
+Note that this feature has similar results to setting the Resource attribute's
+`matchversions` aspect to `true`.
+
+The server MUST use the equality comparison rules in the
+[Filter Flag](spec.md#filter-flag) section, where defined for the attribute
+type. In particular, strings compare case-insensitively and timestamps are
+compared as strings after normalization to UTC. The Group attribute's value
+is used literally, without interpreting wildcards or escapes. For scalar
+types without a filter comparison rule, the values MUST match exactly.
 
 ### `groups.<STRING>.resources`
 - Type: Map where the key MUST be the plural name (`groups.resources.plural`)
