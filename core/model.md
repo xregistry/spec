@@ -3,6 +3,7 @@
 <!-- words: compat validatecompatibility validateformat strictvalidation -->
 <!-- words: compatibilityvalidated formatvalidated -->
 <!-- words: validators matchversions -->
+<!-- words: casefolding ucd -->
 
 ## Abstract
 
@@ -481,15 +482,24 @@ The following describes the attributes of the Registry model:
 - OPTIONAL.
 - This map can be used to conditionally include additional
   attribute definitions based on the runtime value of the current attribute.
-  If the string serialization of the runtime value of this attribute matches
-  the `ifvalues` key (case-insensitive), then the `siblingattributes` MUST be
-  included in the model as siblings to this attribute.
+  If the string serialization of the runtime value matches an `ifvalues`
+  key under the following rules, its `siblingattributes` MUST be included
+  in the model as siblings to this attribute:
+  - If both strings contain only ASCII characters, fold `A` through `Z`
+    to `a` through `z` and compare the results. An ASCII string never
+    matches a non-ASCII string. For example, `KAFKA` matches `kafka`, not
+    `\u212AAFKA` (with U+212A KELVIN SIGN as its first character).
+  - Otherwise, compare corresponding Unicode code points using Default
+    Case Folding (the `C` and `F` mappings in the
+    [Unicode 17.0.0 case-folding data](https://www.unicode.org/Public/17.0.0/ucd/CaseFolding.txt)).
+    Both inputs MUST have the same number of code points, and each
+    corresponding pair MUST have equal folded forms. Do not normalize
+    either string or concatenate the results of folding different code
+    points.
 
-  While maps will automatically prevent two entries
-  with the same key, they will not prevent two entries that only differ
-  in case. Therefore, during a model update, servers MUST ensure that no
-  two entries are the same irrespective of case, otherwise an
-  error ([model_error](./spec.md#model_error)) MUST be generated.
+  During a model update, the server MUST reject two keys in the same
+  `ifvalues` map that match under these rules, even if they are spelled
+  differently, with a [`model_error`](./spec.md#model_error).
 
   If attribute's `enum` aspect is not empty and its `strict` aspect is `true`
   then this map MUST NOT contain any value that is not specified in the `enum`
@@ -629,14 +639,14 @@ such is the case for the `equals` constraint defined below.
 
 When a Resource is included in a Group instance via
 [`meta.xref`](./spec.md#cross-referencing-resources), the following rules
-apply to the Group's constraints on that alias:
+apply to the constraints of the source Resource's Group:
 
-- When a request creates an alias or changes its target, the server MUST
-  check each applicable `enum` and `equals` constraint on each target Version
-  for which the target data needed for that check is accessible to the
-  requesting client. A missing or inaccessible target does not cause the
-  request to fail. The server MUST NOT follow a chain of `xref` references to
-  perform the checks.
+- When a request sets `meta.xref` to a target that the source Resource did
+  not previously reference, the server MUST check each applicable `enum`
+  and `equals` constraint on each target Version for which the target data
+  needed for that check is accessible to the requesting client. A missing
+  or inaccessible target does not cause the request to fail. The server
+  MUST NOT follow a chain of `xref` references to perform the checks.
 - When a request writes directly to the target Resource or one of its
   Versions, the server MAY check `enum` and `equals` constraints of Groups
   that reference the target. Implementations SHOULD document whether they
@@ -645,12 +655,13 @@ apply to the Group's constraints on that alias:
   reject that write with a
   [`constraint_failure`](./spec.md#constraint_failure) error.
 - The server MUST NOT apply Group `default` values to the target through
-  the alias. Writes to the target MUST be made at its original location.
+  the source Resource. Writes to the target MUST be made at its original
+  location.
 
-For example, if a Group permits only `red`, creating an alias in that Group
-to an accessible target with a `blue` Version fails. A direct write changing
-an aliased target's Version from `red` to `blue` can succeed if the server
-does not check the alias's Group constraints.
+For example, if a Group permits only `red`, setting `meta.xref` on a Resource
+in that Group to reference an accessible target with a `blue` Version fails.
+A direct write changing a target Version from `red` to `blue` can succeed
+if the server does not check the constraints of the source Resource's Group.
 
 ### `groups.<STRING>.constraints.<RESOURCES>.<PATH>`
 
