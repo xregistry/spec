@@ -3384,9 +3384,9 @@ Receivers MUST decode these field names in this order:
 
 ### HTTP Header Values
 
-When data appears in HTTP headers care needs to be taken to ensure that
-only printable characters from the US-ASCII character (U+0021-U+007E range)
-set are used.
+Literal value data MUST use characters in the US-ASCII range U+0020 through
+U+007E. A horizontal tab MAY appear as whitespace around a value but MUST be
+percent encoded as `%09` if it is part of the value.
 
 The following rules MUST be followed when encoding values as HTTP headers:
 
@@ -3394,6 +3394,8 @@ The following rules MUST be followed when encoding values as HTTP headers:
   "group". Whitespace within groups are excluded from whitespace trimming
   and commas (`,`), normally interpreted as header value separators, are
   treated as normal characters.
+- Outside quoted groups, commas in a value MUST be percent encoded as `%2C`
+  and leading or trailing spaces in a value MUST be encoded as `%20`.
 - Any non-US-ASCII characters, percent (`%`) and double-quotes within values,
   MUST be percent encoded.
 - Header values that support lists MAY be expressed as separate HTTP headers
@@ -3402,11 +3404,10 @@ The following rules MUST be followed when encoding values as HTTP headers:
 
 The following rules MUST be followed when decoding HTTP header values:
 
-- Commas that appear outside of groups (non-escaped double-quoted ranges of
-  characters) MUST be treated as separators between a list of values.
-- Leading and trailing (non-percent encoded) whitespace around individual
-  values MUST be removed. All non-leading/trailing whitespace MUST remain
-  as-is.
+- Before percent decoding, commas outside quoted groups MUST be treated as
+  separators between values.
+- Leading and trailing spaces and tabs outside groups MUST be removed from
+  each value before percent decoding. Other whitespace MUST remain as-is.
 - Group's double-quotes MUST be removed prior to passing the values on to the
   receiving application.
 - Percent decoding MUST be performed on all character ranges, both in and out
@@ -3428,9 +3429,9 @@ Example 2:
   - `a-word`
   - `% is cool`
 - Resulting Single Header - option 1:
-  - `MyHeader: "  A   spacey,  %22string%22  ", a-word, %25 is cool`
+  - `MyHeader: "   A   spacey,  %22string%22   ", a-word, %25 is cool`
 - Resulting Multiple Headers - option 2:
-  - `MyHeader: "  A   spacey,  %22string%22  "`
+  - `MyHeader: "   A   spacey,  %22string%22   "`
   - `MyHeader: a-word`
   - `MyHeader: %25 is cool`
 
