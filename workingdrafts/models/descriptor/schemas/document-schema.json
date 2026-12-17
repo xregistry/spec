@@ -1,0 +1,521 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://xregistry.io/workingdrafts/models/descriptor/schemas/document-schema.json",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Name of the object"
+    },
+    "epoch": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Optimistic concurrency update counter"
+    },
+    "self": {
+      "type": "string",
+      "format": "uri-reference",
+      "description": "URL of the object"
+    },
+    "xid": {
+      "type": "string",
+      "format": "xid",
+      "description": "Relative URL of the object"
+    },
+    "description": {
+      "type": "string",
+      "description": "Description of the object"
+    },
+    "documentation": {
+      "type": "string",
+      "format": "uri-reference",
+      "description": "URI of the documentation of the object"
+    },
+    "labels": {
+      "type": "object",
+      "description": "Labels for the object"
+    },
+    "createdat": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Time of the object creation"
+    },
+    "modifiedat": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Time of the object modification"
+    },
+    "shortself": {},
+    "icon": {
+      "type": "string",
+      "format": "uri"
+    },
+    "$schema": {
+      "type": "string",
+      "format": "uri-reference"
+    },
+    "registryid": {
+      "type": "string"
+    },
+    "specversion": {
+      "type": "string"
+    },
+    "capabilities": {},
+    "model": {},
+    "modelsource": {},
+    "descriptorgroups": {
+      "type": "object",
+      "additionalProperties": {
+        "allOf": [
+          {
+            "$ref": "#/definitions/descriptorgroup-schema/descriptorgroup"
+          },
+          {
+            "not": {
+              "required": [
+                "$schema"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "descriptorgroupsurl": {
+      "type": "string"
+    },
+    "descriptorgroupscount": {
+      "type": "integer"
+    }
+  },
+  "definitions": {
+    "descriptorgroup-schema": {
+      "descriptorVersion": {
+        "type": "object",
+        "properties": {
+          "versionid": {
+            "type": "string"
+          },
+          "descriptorid": {
+            "type": "string",
+            "description": "ID of the descriptor object"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the object"
+          },
+          "epoch": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Optimistic concurrency update counter"
+          },
+          "self": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URL of the object"
+          },
+          "xid": {
+            "type": "string",
+            "format": "xid",
+            "description": "Relative URL of the object"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description of the object"
+          },
+          "documentation": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URI of the documentation of the object"
+          },
+          "labels": {
+            "type": "object",
+            "description": "Labels for the object"
+          },
+          "createdat": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the object creation"
+          },
+          "modifiedat": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the object modification"
+          },
+          "shortself": {},
+          "icon": {
+            "type": "string",
+            "format": "uri"
+          },
+          "$schema": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "ancestorid": {
+            "type": "string"
+          },
+          "isdefault": {
+            "type": "boolean"
+          },
+          "contenttype": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string"
+          },
+          "formatvalidated": {
+            "type": "boolean"
+          },
+          "formatvalidatedreason": {
+            "type": "string"
+          },
+          "compatibilityvalidated": {
+            "type": "boolean"
+          },
+          "compatibilityvalidatedreason": {
+            "type": "string"
+          },
+          "entityid": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "Absolute fragment-free identity URI of the described entity; stable across retained Versions"
+          },
+          "entitytype": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "Type URI with a scheme; ontology fragments permitted; requires entityid"
+          }
+        },
+        "allOf": [
+          {
+            "properties": {
+              "entityid": {
+                "format": "uri",
+                "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:(?:[A-Za-z0-9._~:/?\\[\\]@!$&'()*+,;=-]|%[A-Fa-f0-9]{2})*(?![\\s\\S])"
+              },
+              "entitytype": {
+                "format": "uri",
+                "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:(?:[A-Za-z0-9._~:/?\\[\\]@!$&'()*+,;=-]|%[A-Fa-f0-9]{2})*(?:#(?:[A-Za-z0-9._~:/?@!$&'()*+,;=-]|%[A-Fa-f0-9]{2})*)?(?![\\s\\S])"
+              }
+            },
+            "dependencies": {
+              "entitytype": [
+                "entityid"
+              ]
+            }
+          }
+        ]
+      },
+      "descriptor": {
+        "type": "object",
+        "properties": {
+          "descriptorid": {
+            "type": "string",
+            "description": "ID of the descriptor object"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the object"
+          },
+          "epoch": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Optimistic concurrency update counter"
+          },
+          "self": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URL of the object"
+          },
+          "xid": {
+            "type": "string",
+            "format": "xid",
+            "description": "Relative URL of the object"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description of the object"
+          },
+          "documentation": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URI of the documentation of the object"
+          },
+          "labels": {
+            "type": "object",
+            "description": "Labels for the object"
+          },
+          "createdat": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the object creation"
+          },
+          "modifiedat": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the object modification"
+          },
+          "shortself": {},
+          "icon": {
+            "type": "string",
+            "format": "uri"
+          },
+          "$schema": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "versionid": {
+            "type": "string"
+          },
+          "ancestorid": {
+            "type": "string"
+          },
+          "isdefault": {
+            "type": "boolean"
+          },
+          "contenttype": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string"
+          },
+          "formatvalidated": {
+            "type": "boolean"
+          },
+          "formatvalidatedreason": {
+            "type": "string"
+          },
+          "compatibilityvalidated": {
+            "type": "boolean"
+          },
+          "compatibilityvalidatedreason": {
+            "type": "string"
+          },
+          "versionsurl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "versionscount": {
+            "type": "integer"
+          },
+          "versions": {
+            "type": "object",
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/definitions/descriptorgroup-schema/descriptorVersion"
+                },
+                {
+                  "not": {
+                    "required": [
+                      "$schema"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "meta": {
+            "allOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "self": {
+                    "type": "string",
+                    "format": "uri-reference",
+                    "description": "URL of the object"
+                  },
+                  "xid": {
+                    "type": "string",
+                    "format": "xid",
+                    "description": "Relative URL of the object"
+                  },
+                  "epoch": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Optimistic concurrency update counter"
+                  },
+                  "labels": {
+                    "type": "object",
+                    "description": "Labels for the object"
+                  },
+                  "createdat": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "Time of the object creation"
+                  },
+                  "modifiedat": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "Time of the object modification"
+                  },
+                  "descriptorid": {},
+                  "shortself": {},
+                  "xref": {},
+                  "readonly": {},
+                  "compatibility": {},
+                  "deprecated": {},
+                  "defaultversionid": {},
+                  "defaultversionurl": {},
+                  "defaultversionsticky": {},
+                  "$schema": {
+                    "type": "string",
+                    "format": "uri-reference"
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "not": {
+                  "required": [
+                    "$schema"
+                  ]
+                }
+              }
+            ]
+          },
+          "metaurl": {
+            "type": "string"
+          },
+          "entityid": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "Absolute fragment-free identity URI of the described entity; stable across retained Versions"
+          },
+          "entitytype": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "Type URI with a scheme; ontology fragments permitted; requires entityid"
+          }
+        },
+        "allOf": [
+          {
+            "properties": {
+              "entityid": {
+                "format": "uri",
+                "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:(?:[A-Za-z0-9._~:/?\\[\\]@!$&'()*+,;=-]|%[A-Fa-f0-9]{2})*(?![\\s\\S])"
+              },
+              "entitytype": {
+                "format": "uri",
+                "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:(?:[A-Za-z0-9._~:/?\\[\\]@!$&'()*+,;=-]|%[A-Fa-f0-9]{2})*(?:#(?:[A-Za-z0-9._~:/?@!$&'()*+,;=-]|%[A-Fa-f0-9]{2})*)?(?![\\s\\S])"
+              }
+            },
+            "dependencies": {
+              "entitytype": [
+                "entityid"
+              ]
+            }
+          }
+        ]
+      },
+      "descriptorgroup": {
+        "type": "object",
+        "properties": {
+          "descriptorgroupid": {
+            "type": "string",
+            "description": "ID of the descriptorgroup object"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the object"
+          },
+          "epoch": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Optimistic concurrency update counter"
+          },
+          "self": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URL of the object"
+          },
+          "xid": {
+            "type": "string",
+            "format": "xid",
+            "description": "Relative URL of the object"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description of the object"
+          },
+          "documentation": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URI of the documentation of the object"
+          },
+          "labels": {
+            "type": "object",
+            "description": "Labels for the object"
+          },
+          "createdat": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the object creation"
+          },
+          "modifiedat": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the object modification"
+          },
+          "shortself": {},
+          "icon": {
+            "type": "string",
+            "format": "uri"
+          },
+          "$schema": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "deprecated": {
+            "type": "object",
+            "properties": {
+              "effective": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "removal": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "alternative": {
+                "type": "string",
+                "format": "uri-reference"
+              },
+              "documentation": {
+                "type": "string",
+                "format": "uri-reference"
+              }
+            },
+            "additionalProperties": false
+          },
+          "constraints": {
+            "type": "object"
+          },
+          "descriptors": {
+            "type": "object",
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/definitions/descriptorgroup-schema/descriptor"
+                },
+                {
+                  "not": {
+                    "required": [
+                      "$schema"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "descriptorsurl": {
+            "type": "string"
+          },
+          "descriptorscount": {
+            "type": "integer"
+          }
+        }
+      }
+    }
+  },
+  "type": "object",
+  "additionalProperties": false
+}
