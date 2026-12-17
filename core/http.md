@@ -365,6 +365,8 @@ A successful response MUST return the same response as a `GET` to the entity
 (or entities) processed, showing their current representation in the same
 format (`$details` variant or not) as the request, with the
 following exceptions:
+- For a write to a single domain-specific document, the response MUST follow
+  the [document write rules](#serializing-resource-domain-specific-documents).
 - In the `POST` case, or a `PATCH` directed to an xRegistry collection, the
   result MUST contain only the entities processed, not the entire Registry
   collection.
@@ -1622,10 +1624,21 @@ type is defined to support domain-specific documents (i.e.
 [`hasdocument`](./model.md#groupsstringresourcesstringhasdocument)
 is set to `true`).
 
-When a Resource is serialized as its underlying domain-specific document,
-in other words `$details` is not appended to its URL path, the HTTP body of
-requests and responses MUST be the exact bytes of that document. If the
-document is empty, then the HTTP body MUST be empty (zero length).
+When an HTTP request or response carries the raw domain-specific document of
+a Resource or Version (without `$details`), the HTTP body MUST contain the
+exact bytes of that document. If the document is empty, the body MUST be empty
+(zero length).
+
+For a successful write to the document URL (`PUT` of a Resource or Version,
+or `POST` to a Resource to write a Version):
+
+- On creation, the server MUST return `201 Created` with the created entity's
+  `xRegistry-self` URL in `Location`.
+- On update, the server MUST return `200 OK` without `Location`.
+- If the document is stored locally, the body MUST contain its bytes. If it
+  is stored externally, the body MUST be empty and both
+  `xRegistry-<RESOURCE>url` and `xRegistry-documenturl` MUST contain the
+  external document URI.
 
 In this serialization mode, it might be useful for clients to also interact
 with some of the Resource's xRegistry metadata. To support this, some of the
@@ -1738,8 +1751,6 @@ Where:
 - The `xid` URI references the Resource, not the default Version.
 - The `versionsurl` and `versionscount` Collection attributes are included,
   but not the `versions` collection itself.
-- The `Location` header only appears in response to a create operation and
-  MUST be the same as the `self` URL.
 - The `Content-Location` header MAY appear, and if present, MUST reference
   the "default" Version.
 - `Content-Disposition` SHOULD be present and, if present, MUST carry the
@@ -2189,8 +2200,6 @@ A successful response MUST be of the form:
 HTTP/1.1 200 OK
 or
 HTTP/1.1 201 Created
-or
-HTTP/1.1 303 See Other
 Content-Type: <STRING> ?
 xRegistry-<RESOURCE>id: <STRING>
 xRegistry-versionid: <STRING>
@@ -2217,7 +2226,7 @@ xRegistry-detailsurl: <URL>
 xRegistry-metaurl: <URL>
 xRegistry-versionsurl: <URL>
 xRegistry-versionscount: <UINTEGER>
-Location: <URI> ?                      # If 201 or 303 is returned
+Location: <URL> ?                      # If 201 is returned
 Content-Location: <URL> ?
 Content-Disposition: <DISPOSITION-TYPE>; filename="<RID>" ?
 
@@ -2377,8 +2386,6 @@ A successful response MUST be of the form:
 HTTP/1.1 200 OK
 or
 HTTP/1.1 201 Created
-or
-HTTP/1.1 303 See Other
 Content-Type: <STRING> ?
 xRegistry-<RESOURCE>id: <STRING>
 xRegistry-versionid: <STRING>
@@ -2402,7 +2409,7 @@ xRegistry-compatibilityvalidatedreason: <STRING> ?
 xRegistry-<RESOURCE>url: <URI> ?       # If Resource is not in body
 xRegistry-documenturl: <URI>
 xRegistry-detailsurl: <URL>
-Location: <URI> ?                      # If 201 or 303 is returned
+Location: <URL> ?                      # If 201 is returned
 Content-Location: <URL> ?
 Content-Disposition: <DISPOSITION-TYPE>; filename="<RID>" ?
 
@@ -2444,6 +2451,21 @@ Content-Location: https://example.com/schemagroups/blobservice/schemas/blobcreat
 Content-Disposition: attachment; filename="blobcreated"
 
 { ... "Blob Created" schema document excluded for brevity ... }
+```
+
+Create an externally stored Version (other response headers omitted):
+
+```yaml
+POST /schemagroups/blobservice/schemas/blobcreated
+xRegistry-schemaurl: https://example.net/schemas/blobcreated-3.json
+```
+
+```yaml
+HTTP/1.1 201 Created
+Location: https://example.com/schemagroups/blobservice/schemas/blobcreated/versions/3
+xRegistry-self: https://example.com/schemagroups/blobservice/schemas/blobcreated/versions/3
+xRegistry-schemaurl: https://example.net/schemas/blobcreated-3.json
+xRegistry-documenturl: https://example.net/schemas/blobcreated-3.json
 ```
 
 Update a Version of a Resource as xRegistry metadata:
@@ -3053,8 +3075,6 @@ A successful response MUST be of the form:
 HTTP/1.1 200 OK
 or
 HTTP/1.1 201 Created
-or
-HTTP/1.1 303 See Other
 Content-Type: <STRING> ?
 xRegistry-<RESOURCE>id: <STRING>
 xRegistry-versionid: <STRING>
@@ -3078,7 +3098,7 @@ xRegistry-compatibilityvalidatedreason: <STRING> ?
 xRegistry-<RESOURCE>url: <URI> ?       # If Resource is not in body
 xRegistry-documenturl: <URI>
 xRegistry-detailsurl: <URL>
-Location: <URI> ?                      # If 201 or 303 is returned
+Location: <URL> ?                      # If 201 is returned
 Content-Location: <URL> ?
 Content-Disposition: <DISPOSITION-TYPE>; filename="<RID>" ?
 
