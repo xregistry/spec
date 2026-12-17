@@ -1159,13 +1159,19 @@ as defined below:
 
 As in AMQP, all sections and properties are OPTIONAL.
 
-Values of `string`, `stringtemplate`, `uri`, and `uritemplate` properties
-MAY contain placeholders as described under [`value`](#value).
+Template values MAY contain placeholders as described under [`value`](#value).
 
 The custom `application-properties`, `message-annotations`,
 `delivery-annotations`, and `footer` maps support `stringtemplate` for
 text templates and `uritemplate` for URI templates. Both produce AMQP
 string values; the declaration type controls template expansion.
+
+These maps also support `uri` and `url` for literal values. When present,
+the `value` MUST conform to its declared [Core type](../core/spec.md#data-types).
+For example, `urn:example:asset:pump` can be declared as `uri` but not `url`,
+while `https://example.com/assets/pump` can be declared as either. Neither type
+expands placeholders or changes the AMQP string encoding. A generated schema
+can validate the `type` name but does not check the `value` against it.
 
 Example for an AMQP 1.0 message type that declares a fixed `subject` (analogous
 to CloudEvents' `type`), a custom property, and a `content-type` of
