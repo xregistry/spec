@@ -248,6 +248,33 @@ class TestSchemaGenerator:
         assert not validator.is_valid(123)
         assert protocol_options('HTTP')['path']['format'] == 'uri-template'
 
+    @pytest.mark.parametrize('schema_type', ['json-schema', 'openapi'])
+    def test_amqp_custom_maps_accept_uri_and_url_declarations(
+        self, message_model, tools_dir, schema_type
+    ):
+        schema = self.generate_schema(message_model, schema_type, tools_dir)
+        if schema_type == 'openapi':
+            version = schema['components']['schemas']['messageVersionWriteInput']
+            validator = OAS30WriteValidator(version)
+        else:
+            version = schema['definitions']['messagegroup-schema']['messageVersion']
+            validator = jsonschema.Draft7Validator(version)
+
+        fields = ('application-properties', 'message-annotations', 'delivery-annotations', 'footer')
+        for field in fields:
+            for kind, value in (
+                ('uri', 'urn:example:asset:pump'),
+                ('url', 'https://example.com/assets/pump'),
+            ):
+                validator.validate({
+                    'protocol': 'AMQP/1.0',
+                    'protocoloptions': {field: {'reference': {'type': kind, 'value': value}}},
+                })
+            assert not validator.is_valid({
+                'protocol': 'AMQP/1.0',
+                'protocoloptions': {field: {'reference': {'type': 'xid', 'value': '/groups/g1'}}},
+            })
+
     def test_avro_preserves_distinct_value_sets_for_same_named_array_items(self, tools_dir, tmp_path):
         model_path = tmp_path / 'model.json'
         value_sets = {
@@ -1049,6 +1076,11 @@ class TestSchemaGenerator:
             'singular': 'catalog',
             'attributes': {'protocol': {'type': 'string', 'ifvalues': {
                 'HTTP': {'siblingattributes': {'options': {'type': 'uinteger'}}},
+                'KAFKA': {'siblingattributes': {'topic': {'type': 'string'}}},
+                '\u212aAFKA': {'siblingattributes': {'label': {'type': 'string'}}},
+                '\u00c9t\u00c9': {'siblingattributes': {'season': {'type': 'string'}}},
+                '\ua7cf': {'siblingattributes': {'region': {'type': 'string'}}},
+                '\u00dfI': {'siblingattributes': {'locale': {'type': 'string'}}},
             }}},
         }}}), encoding='utf-8')
         document = self.generate_schema(model_path, dialect, tools_dir)
@@ -1063,6 +1095,31 @@ class TestSchemaGenerator:
         validator.validate({'protocol': 'HTTP/1.1'})
         assert not validator.is_valid({'protocol': 'hTtP', 'options': -1})
         assert not validator.is_valid({'protocol': 'HTTP/1.1', 'options': 1})
+        validator.validate({'protocol': 'kAfKa', 'topic': 'orders'})
+        validator.validate({'protocol': '\u212aafka', 'label': 'custom'})
+        assert not validator.is_valid({'protocol': '\u212aafka', 'topic': 'orders'})
+        assert not validator.is_valid({'protocol': 'kafka', 'label': 'custom'})
+        validator.validate({'protocol': '\u00e9t\u00e9', 'season': 'summer'})
+        validator.validate({'protocol': '\ua7ce', 'region': 'custom'})
+        validator.validate({'protocol': '\u1e9ei', 'locale': 'custom'})
+        assert not validator.is_valid({'protocol': 'SSI', 'locale': 'custom'})
+        assert not validator.is_valid({'protocol': '\u00df\u0131', 'locale': 'custom'})
+
+    def test_ifvalues_reject_unicode_17_duplicate_selectors(self, tools_dir, tmp_path):
+        model_path = tmp_path / 'model.json'
+        model_path.write_text(json.dumps({'groups': {'catalogs': {
+            'singular': 'catalog',
+            'attributes': {'protocol': {'type': 'string', 'ifvalues': {
+                '\ua7ce': {'siblingattributes': {'region': {'type': 'string'}}},
+                '\ua7cf': {'siblingattributes': {'locale': {'type': 'string'}}},
+            }}},
+        }}}), encoding='utf-8')
+        result = subprocess.run(
+            ['python', 'schema-generator.py', '--type', 'json-schema', str(model_path)],
+            cwd=tools_dir, capture_output=True, text=True, timeout=30,
+        )
+        assert result.returncode != 0
+        assert 'Duplicate case-insensitive ifvalues key' in result.stderr
 
     @pytest.mark.parametrize('dialect', ['json-schema', 'openapi'])
     def test_decimal_ifvalues_select_numeric_values(self, tools_dir, tmp_path, dialect):
