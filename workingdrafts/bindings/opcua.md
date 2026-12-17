@@ -988,7 +988,7 @@ needs deterministic order.
 
 ### 6.5. Document and metadata modes
 
-The `doc` flag selects xRegistry document serialization and normally causes
+The `$doc` view selects xRegistry document serialization and normally causes
 derived URL/count attributes to be omitted where the xRegistry document shape
 omits them. In OPC UA this is a serialization mode, not a different node.
 

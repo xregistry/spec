@@ -5,7 +5,7 @@ all: docker models
 	@echo "All good!"
 
 verify: spellcheck ticks badhrefs tabcheck errorcheck hrefs \
-	testpython links website makeschema
+	testpython links website makeschema testpublished
 
 spellcheck:
 	@echo "Checking for spelling mistakes:"
@@ -46,7 +46,11 @@ loadpython:
 
 testpython: loadpython
 	@echo "Testing our python tools:"
-	@pytest tools/
+	@pytest tools/ -m "not published"
+
+testpublished: loadpython
+	@echo "Verifying the generated files are current:"
+	@pytest tools/ -m published
 
 links: loadpython
 	@echo "Verifying links in our docs:"

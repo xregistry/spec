@@ -4,7 +4,7 @@
 <!-- words: compat formatvalidated compatibilityvalidated -->
 <!-- words: compat formatvalidatedreason compatibilityvalidatedreason -->
 <!-- words: matchversions excludeall subnamespaces -->
-<!-- words: myarray myobject txid -->
+<!-- words: myarray myobject txid myfield -->
 <!-- words: href schemaregistry missingschema webpage -->
 <!-- words: bnvsba documenturl -->
 <!-- words: stringtemplate -->
@@ -28,7 +28,8 @@ or automation and tooling usage.
   - [Registry Entity](#design-registry-entity)
   - [Group Entity](#design-group-entity)
   - [Resource and Version Entities](#design-resource-and-version-entities)
-  - [Registry Views](#design-registry-views)
+  - [Entity Views](#design-entity-views)
+  - [Registry Usage Patterns](#design-registry-usage-patterns)
   - [No-Code Servers](#design-no-code-servers)
   - [Protocol Bindings](#design-protocol-bindings)
   - [JSON Serialization](#design-json-serialization)
@@ -50,7 +51,6 @@ or automation and tooling usage.
 - [Request Flags](#request-flags)
   - [Binary Flag](#binary-flag)
   - [Collections Flag](#collections-flag)
-  - [Doc Flag](#doc-flag)
   - [Epoch Flag](#epoch-flag)
   - [Filter Flag](#filter-flag)
   - [Ignore Flag](#ignore-flag)
@@ -153,6 +153,7 @@ Additionally, the following acronyms are defined:
 - `<GID>` is the `<SINGULAR>id` of a Group.
 - `<RID>` is the `<SINGULAR>id` of a Resource.
 - `<VID>` is the `versionid` of a Version of a Resource.
+- `<VIEW>` is a ["view indicator"](#design-entity-views) value.
 
 The following are used to denote an instance of one of the associated data
 types (see [Attributes and Extensions](#attributes-and-extensions) for more
@@ -311,65 +312,343 @@ specified via the
 [`hasdocument` aspect](./model.md#groupsstringresourcesstringhasdocument)
 of the Resource type's model definition.
 
+This specification does not define any requirements for the contents of this
+separate document. When the document is stored within the Registry, it
+can be managed as an opaque array of bytes and is available via the Version
+[`<RESOURCE>`](#resource-attribute) or
+[`<RESOURCE>base64`](#resourcebase64-attribute) attributes.
+
 Typically, the domain-specific document will be used when a pre-existing
 document definition already exists and an xRegistry is used as the
 mechanism to expose those documents in a consistent and interoperable way.
-For example, the [Schema Registry](../schema/spec.md) only has a few
-xRegistry Resource extension attributes defined because most of the data of
+For example, the [Schema Registry](../schema/spec.md) doesn't define any
+xRegistry Resource extension attributes because most of the data of
 interest will be in the Schema documents associated with the Resources.
 
-See [Resource Metadata vs Resource
-Document](#resource-metadata-vs-resource-document) for more information.
+### Design: Entity Views
 
-### Design: Registry Views
+All entities in xRegistry have metadata. Some are defined by this
+specification, e.g. [`xid`](#xid-attribute) and [`epoch`](#epoch-attribute),
+and some are defined as extensions via model definitions. And, as discussed
+[above](#document-resources-vs-metadata-only-resources),
+Resources/Versions MAY have a domain-specific document associated with them.
 
-This specification is designed such that clients can choose how they want the
-data from a server to be returned. There are three main "views" that clients
-can choose from:
+By default, when an operation is directed to an entity, in most cases it acts
+upon the metadata of the entity, and therefore the request and response
+messages will be the full JSON serialization of that entity's metadata.
+In the case of Resources/Versions that have a domain-specific document, the
+operation will act upon that document instead. This is done because it is
+assumed that clients are interested in that document more often than they are
+about the xRegistry metadata.
 
-#### Single Document View
+Clients MAY choose to change this default behavior by choosing a different
+"view" of the entity. The following sections define the views defined by this
+specification. See each protocol binding for how these "view indicators" are
+specified. See the [HTTP Entity Views](http.md#entity-views) as an example.
 
-  In this view, clients retrieving all (or part) of the Registry hierarchy
-  as a single document. In this case, nested (or child) entities MAY be
-  "inlined" into the retrieved document such that the need for secondary
-  interactions with the server is reduced.
+Use of more than one view indicator in a request MUST generate an error
+([bad_request](#bad_request)).
+
+Use of an unsupported view indicator MUST generate an error
+([bad_view](#bad_view)).
+
+It is worth noting that aside from the case a view indicator selecting a
+Resource/Version's xRegistry metadata instead of its domain-specific document,
+including a view indicator on a request message has no impact on how it is
+processed. The view indicator is mainly a mechanism for clients to control
+how the responses are serialized.
+
+#### API View
+
+  This is the default view when no view indicator is specified for a request,
+  as described above:
+  - Operations not directed to Resources/Versions with domain-specific
+    documents MUST operate on the xRegistry metadata of the entities in
+    question. This means that the request and response message contents MUST
+    be JSON serializations of xRegistry metadata.
+  - Operations directed to Resources/Versions with domain-specific documents
+    MUST operate on the domain-specific document of the entity. Request and
+    response message content MUST be the domain-specific document and not the
+    JSON serialization of the xRegistry metadata. Protocols MAY choose to
+    define how xRegistry metadata can appear in secondary locations within the
+    messages (e.g. as HTTP headers).
+
+#### Details View
+
+  This view is the same as "API View" except that Resources/Versions with
+  domain-specific documents MUST operate on the full JSON representation of the
+  entity's xRegistry metadata rather than the domain-specific document. The
+  [`inline` flag](#inline-flag) MAY be used to have that document serialized
+  within the JSON response if desired.
+
+  Note that unless otherwise stated, explicitly choosing this view for any
+  other type of entity (e.g. the Registry root, Groups or Resources that do
+  not have domain-specific documents), MUST yield the same semantic results as
+  the default API View. And in those cases, any references to that entity in
+  responses (e.g. `self`) MUST NOT include a view indicator.
+
+  This view is best suited for "export" type of situations where the output
+  will be used to populate another Registry, or when all of the data for an
+  entity needs to be processed at once. It's also useful to use this view when
+  a client needs to interact with all entities in a Registry without the need
+  to check the `hasdocument` aspect for each Resource/Version and change how
+  it interacts with the entity. This provides a consistent interaction pattern
+  across the entire Registry.
+
+  The "view indicator" value MUST be `details`.
+
+#### Document View
+
+  This view is the same as "Details View" except that the serialized entities
+  in the response MUST be modified per the following rules:
+  - MUST remove the default Version attributes from a Resource's serialization.
+  - MUST remove the following attributes from the serializations:
+    - `compatibilityvalidated`
+    - `compatibilityvalidatedreason`
+    - `documenturl`
+    - `formatvalidated`
+    - `formatvalidatedreason`
+    - `shortself`
+  - When a Resource (source) uses the `xref` feature, the target Resource's
+    attributes and Versions MUST be excluded from the source's serialization.
+  - MUST convert the following attributes into relative URLs if, and only if,
+    the entities that they reference are included in the response output:
+    - `<COLLECTION>url`
+    - `defaultversionurl`
+    - `metaurl`
+    - `self`
+
+  All of the relative URLs mentioned in the last bullet above MUST begin with
+  `#` and be followed by a
+  [JSON Pointer](https://datatracker.ietf.org/doc/html/rfc6901) reference to
+  the entity within the response, e.g. `#/endpoints/e1`. This means that they
+  are relative to the root of the response document generated, and not
+  necessarily relative to the root of the Registry. Additionally, these
+  relative URLs MUST NOT include any protocol-specific "view indicators".
+  The definition of each of those URLs will note these requirements.
+
+  When a relative URL references the root of the response, it MUST be `#`,
+  which represents an empty JSON Pointer selecting the whole document, not
+  `#/`, which selects an object member with an empty name.
+
+  The "view indicator" value MUST be `doc`.
+
+  Looking at an example, if a Registry has a Schema Resource at
+  `/schemagroups/g1/schemas/s1`, then this entity's `self` URL would change
+  based on the path specified on the `GET` request:
+
+  | GET Path | `self` URL |
+  | --- | --- |
+  | `https://example.com/myreg/$doc` | `#/schemagroups/g1/schemas/s1` |
+  | `https://example.com/myreg/schemagroups$doc` | `#/g1/schemas/s1` |
+  | `https://example.com/myreg/schemagroups/g1$doc` | `#/schemas/s1` |
+  | `https://example.com/myreg/schemagroups/g1/schemas$doc` | `#/s1` |
+  | `https://example.com/myreg/schemagroups/g1/schemas/s1$doc` | `#` |
+
+  This feature is useful when a client wants to minimize the amount of data
+  returned by a server because the duplication of that data (typically used for
+  human readability purposes) isn't necessary. For example, if tooling would
+  ignore the duplication, or if the data will be used to populate a new
+  Registry, then this feature might be used. It also makes the output more of a
+  "stand-alone" document that minimizes external references and is ideal for
+  "import" type of operations.
+
+  For clarity, the serialization of a Resource (when using `?inline=meta`) in
+  document view would look like the following:
+
+```yaml
+{
+  "<RESOURCE>id": "<STRING>",
+  "self": "<URL>",
+  "xid": "<XID>",
+
+  "metaurl": "<URL>",
+  "meta": {
+    "<RESOURCE>id": "<STRING>",
+    "self": "<URL>",
+    "xid": "<XID>",
+    "xref": "<XID>" ?
+    # The following attributes are absent if 'xref' is set
+    "epoch": <UINTEGER>,
+    "labels": { "<STRING>": "<STRING>" * }, ?
+    "createdat": "<TIMESTAMP>",
+    "modifiedat": "<TIMESTAMP>",
+    "readonly": <BOOLEAN>,
+    "compatibility": "<STRING>",
+    "deprecated": { ... }, ?
+
+    "defaultversionid": "<STRING>",
+    "defaultversionurl": "<URL>",
+    "defaultversionsticky": <BOOLEAN>
+  }
+}
+```
+
+  Note that the `meta` entity's attributes `epoch` through
+  `defaultversionsticky` MUST be excluded if `xref` is set because those
+  are inherited from the target Resource's `meta` entity. Also notice
+  the default Version's attributes do not appear on the Resource.
+
+  If this view is used on a request directed to a Resource's `versions`
+  collection, or to one of its Versions, but the Resource is defined as an
+  `xref` to another Resource, then the server MUST generate an error
+  ([cannot_doc_xref](#cannot_doc_xref)) and SHOULD indicate that using this
+  view on this part of the hierarchy is not valid - due to those entities not
+  technically existing in document view.
+
+  The definition of each attribute that is impacted by these changes will
+  be explicitly called out in its definition.
+
+#### Bare View
+
+  This view is the same as "Details View" except that the serialized entities
+  in the response MUST remove the xRegistry specification-defined, server
+  managed, attributes.
+
+  This view is meant to be used when the client would like to not have the
+  xRegistry metadata that, while useful when working with the xRegistry
+  concepts, might not be meaningful when only the domain-specific (or extension
+  attributes) are of interest.
+
+  The "view indicator" value MUST be `bare`.
+
+  For example, in an HTTP scenario, `GET /` might return:
+
+  ```yaml
+  {
+    "specversion": "1.0-rc4",
+    "registryid": "MySchemas",
+    "self": "https://example.com",
+    "xid": "/",
+    "epoch": 1,
+    "name": "A Schema Registry",
+    "description": "An impl of the CloudEvents xReg spec",
+    "documentation": "https://example.com/docs",
+    "createdat": "2026-12-03T21:48:20.938193295Z",
+    "modifiedat": "2026-12-03T21:48:20.938193295Z",
+    "myfield": "cool stuff",
+
+    "schemagroupsurl": "http://example.com/schemagroups",
+    "schemagroupscount": 9
+  }
+  ```
+
+  but, `GET /$bare` would return:
+
+  ```yaml
+  {
+    "name": "A Schema Registry",
+    "description": "An impl of the CloudEvents xReg spec",
+    "documentation": "https://example.com/docs",
+    "myfield": "cool stuff"
+  }
+  ```
+
+  Notice that the only metadata returned are attributes that a client
+  previously provided; that includes specification-defined (but non-mandatory)
+  fields, and extensions. All server-managed fields are removed.
+
+  The following rules define which attributes are pruned or retained:
+
+  - Mandatory, or read-only, specification-defined attributes MUST be removed -
+    e.g. `epoch`.
+  - Attributes that are specifically related to xRegistry entity management,
+    MUST be removed - e.g. `deprecated`, `constraints`, `createdat`.
+  - Specification-defined attributes that are non-mandatory and typically
+    managed by clients MUST be retained - e.g. `name`, `contenttype`.
+  - Inlineable attributes (e.g. xRegistry collections, `model`) are still
+    controlled by the `inline` flag. So, absent by default but can appear upon
+    request.
+  - `<COLLECTION>url` and `<COLLECTION>count` attributes MUST be removed.
+  - All extensions (either explicitly defined in the model or present due to
+    the `*` extension) MUST be retained.
+
+  To be explicit:
+
+  - The following specification-defined attributes MUST NOT be pruned (assuming
+    they have a value):
+    - `compatibility`
+    - `contenttype`
+    - `description`
+    - `documentation`
+    - `format`
+    - `icon`
+    - `labels`
+    - `name`
+  - The following remain `inline` flag controlled:
+    - `<COLLECTION>`
+    - `<RESOURCE>`
+    - `<RESOURCE>base64`
+    - `capabilities`
+    - `meta`
+    - `model`
+    - `modelsource`
+  - All other specification-defined attributes MUST be pruned.
+
+  In this view, when the [`inline` flag](#inline-flag) is used if any xRegistry
+  collections are included in the response then those too MUST have
+  the pruning logic applied to those nested entities as well. However, while
+  the `<COLLECTION>` attribute MUST appear in the JSON, the `<COLLECTION>url`
+  and `<COLLECTION>count` attributes MUST still be pruned.
+
+  Protocol binding specifications MAY define rules to include the pruned data
+  in the response messages as long as they do not add them back into the
+  serialization of the xRegistry entities. For example, the [HTTP binding
+  specification](http.md#entity-views) allows for them to appear as HTTP
+  headers - which doesn't violate the goal of keeping the HTTP body free
+  of xRegistry server-managed metadata.
+
+### Design: Registry Usage Patterns
+
+xRegistry supports multiple interaction and usage patterns, allowing clients
+to choose the best one for their needs. This section describes some of the
+more common ones and when they might be used.
+
+#### Entity Traversal
+
+  Using a traditional iterative discovery pattern, a client uses the xRegistry
+  API to "walk" the hierarchy of entities within the Registry, following the
+  references (links) provided within the serialization of each entity to find
+  the data of interest. As such, each entity is, by default, retrieved from
+  the server via independent "read" operations.
+
+  This is the default "mode of operation" for an xRegistry server when no
+  additional configuration/flags are used.
+
+#### Single Document
+
+  Clients can retrieve all (or part) of the Registry hierarchy as a single
+  document. In this case, nested (or child) entities MAY be "inlined" into the
+  retrieved document such that the need for secondary interactions with the
+  server is reduced.
 
   This is often used for cases where the documents are stored in some
   document storage system (e.g. Github), or as input into local tooling that
   expects all of the relevant data to be stored locally on disk.
 
-  See the [HTTP `GET /export` operation](./http.md#get-export) for one way to
-  generate this view.
+  See the [HTTP `GET /export` operation](./http.md#get-export), or the
+  [`inline` flag](#inline-flag) for more information.
 
-#### API View
+#### Optimized Documents
 
-  In this view, it is assumed that the client is interested in an interactive
-  discovery and retrieval of the Registry data. Most often clients will "walk"
-  the hierarchy of entities by following the references (links) provided
-  within the serialization of each entity to find the data of interest. As
-  such, in this view, each entity is, by default, retrieved from the server
-  via independent "read" operations.
+  A less "human friendly" pattern is often desired when the data retrieved
+  is intended to be used for subsequent data management operations rather than
+  a data usage perspective. For example, the previous patterns are focused
+  on providing the data in the most convenient way for a "consumer" of the
+  information, which might mean that the data is not always serialized in the
+  most optimal/minimal format. For example, some data might be duplicated
+  to make consumption more user-friendly.
 
-#### Multiple Document View
+  However, when the data is intended to be programmatically used, or edited
+  by humans, a less verbose (and non-duplicative) format is often better.
 
-  This is a variant of the "API view". In situations where the Registry data
-  is to be stored as independent files either on disk, or in some other object
-  storage system, the client might want to avoid the duplication of
-  information that, by default, a server might generate. For example, they
-  might not want the default Version's metadata to be visible in the owning
-  Resource's serialization.
+  Data generated in this optimized way is often stored locally such that
+  they can be managed independently for use in tooling or stored in some
+  source-code control system (e.g. Github) to minimize the number of
+  conflicting edits between users in a very fluid environment.
 
-  Documents generated in this view are often stored locally such that they can
-  be managed independently for use in tooling or stored in some source-code
-  control system (e.g. Github) to minimize the number of conflicting edits
-  between users in a very fluid environment.
-
-  A query with the use of the [Doc flag](#doc-flag), is an example of how to
-  generate this view.
-
-This specification provides the mechanisms to allow for users to choose the
-best "view" for their needs. Regardless of the view, the design allows for
-the retrieved data to then be used as input into an xRegistry server.
+  A query with the use of the [Document View](#document-view) indicator, is an
+  example of how to generate this optimized view of the data.
 
 ### Design: No-Code Servers
 
@@ -446,9 +725,8 @@ For easy reference, the JSON serialization of a Registry adheres to this form:
     }, ?
     "events": {},
     "flags": [                          # e.g. Query parameters
-      "binary",? "collections",? "doc",? "epoch",? "filter",?  "ignore",?
-      "inline",? "setdefaultversionid",?  "sort",?  "specversion",?
-      "<STRING>" *
+      "binary",? "collections",? "epoch",? "filter",?  "ignore",?  "inline",?
+      "setdefaultversionid",?  "sort",?  "specversion",?  "<STRING>" *
     ],
     "formats": [ "<STRING" * ], ?
     "ignores": [ "capabilities",? "defaultversionid",? "defaultversionsticky",?
@@ -777,32 +1055,6 @@ Therefore, the hierarchical structure of the
 [Registry Model](./model.md#registry-model) is defined in such a way that it
 can be represented in one or more files, including but not limited to JSON, or
 via the entity graph of an API.
-
-In the remainder of this specification, in particular when defining the
-attributes of the Registry entities, the terms "document view" or "API view"
-will be used to indicate whether the serialization of the entity in a response
-is meant for use as a stand-alone document or as part of an API message
-exchange. The most notable differences are that in document view:
-
-- References (e.g. URLs) between entities within responses will use relative
-  references rather than absolute ones. This is an indication to tooling that
-  the entity in question can be found locally and does not need an additional
-  API call to retrieve it.
-- Duplicate data will be removed. In particular, Resources will not include
-  attributes from the "default" Version as part of their serialization. This is
-  done with the assumption the inlined/nested `versions` collection will most
-  likely include the "default" Version, so duplicating that information is
-  redundant.
-
-Most of these differences are to make it easier for tooling to use the
-"stand-alone" document view of the Registry. For a complete list of the
-differences in "document view" see the [Doc Flag](#doc-flag) flag.
-
-Note that "document view" only refers to response messages when the
-[Doc Flag](#doc-flag) is used. There is no "document view" concept for
-requests. However, "document view" responses are designed such that they can
-be used in request messages as they still convey the same information as an
-"API view" response.
 
 Unless otherwise stated in a protocol binding specification, if the processing
 of a request fails (even during the generation of the response) then an error
@@ -1139,54 +1391,55 @@ of the existing entity. Then the existing entity would be deleted.
 
 - Type: URL
 - Description: A server-generated URL referencing the current entity.
-  - In API view, each entity in the Registry MUST have a unique `self` URL
+  - Each entity in the Registry MUST have a unique `self` URL
     value that locates the entity in the Registry hierarchy and from where the
     entity can be retrieved.
   - When specified as an absolute URL, it MUST be based on the URL of the
     Registry root appended with the hierarchy path of the Registry
     entities/collections leading to the entity (its `xid` value).
-  - When specified as a relative URL other than a document-view fragment
+  - When specified as a relative URL, other than a document-view fragment
     pointer, it MUST end with the entity's `xid` value. Document-view fragment
     pointers are response-local and are not subject to this suffix requirement.
 
-- API View Constraints:
+- Constraints:
   - REQUIRED.
   - MUST be immutable.
   - MUST be a non-empty absolute URL based on the URL of the Registry.
-  - When serializing Resources or Versions, whose Resource type's
-    [`hasdocument` aspect](./model.md#groupsstringresourcesstringhasdocument)
-    is set to `true`, then (based on the protocol binding being used) this
-    attribute might need to include some indicator that the xRegistry metadata
-    is to be returned rather than the domain-specific document. See the
-    [Resource Metadata vs Resource
-    Document](./http.md#resource-metadata-vs-resource-document) section for how
-    this might manifest itself for HTTP.
+  - MUST include any view indicator as needed to reference the current view of
+    the entity. Typically, the same as what the request used. However, if the
+    view indicator would yield the same results as no view indicator then it
+    MUST NOT be present. For example, including `$details` in a Group's
+    `self` attribute is not necessary and therefore would not be included.
+
+    When the entity is a Resource/Version that has its `hasdocument` aspect
+    set to `true`, and it is serialized as metadata, `self` MUST include
+    a view indicator that selects its metadata (e.g. Details View) even if the
+    request didn't use one (except in Document View as noted below).
   - MUST be a read-only attribute.
 
-- Document View Constraints:
-  - REQUIRED.
+- Additional Document View Constraints:
+  - Instead of being an absolute URL, it MUST be a relative URL of the form
+    `#JSON-POINTER` where the `JSON-POINTER` locates this entity within the
+    current document.
   - Its value MAY differ between responses with different document roots;
     however, its effective value MUST be immutable.
-  - MUST be a relative URL of the form `#JSON-POINTER` where the `JSON-POINTER`
-    locates this entity within the current document. See [Doc Flag](#doc-flag)
-    for more information.
-  - This URL MUST NOT include any indicator signifying the entity's xRegistry
-    metadata rather than its domain-specific document (e.g. `$details` in the
-    [HTTP binding](./http.md) case).
+  - This URL MUST NOT include any view indicator.
+  - See [Document View](#document-view) for more information.
 
 - Examples:
-  - `https://example.com/registry/schemagroups/g1/schemas/s1$details` (API View)
   - `https://example.com/registry/endpoints/ep1` (API View)
+  - `https://example.com/registry/schemagroups/g1/schemas/s1$details`
+    (Details View)
   - `#/endpoints/ep1` (Document View)
 
 ##### `shortself` Attribute
 
 - Type: URL
 - Description: A server-generated unique absolute URL for an entity. This
-  attribute MUST be an alternative URL for the entity's `self`
-  (non-`$details` suffixed) URL. When a client constructs a request based on
-  the `shortself` URL, it MAY append `$details`, or any flags (e.g. query
-  parameters), that are valid for use on the `self` URL.
+  attribute MUST be an alternative URL for the entity's `self` URL without a
+  view indicator. When a client constructs a request based on the `shortself`
+  URL, it MAY add a view indicator, or any flags (e.g. query parameters), that
+  are valid for use on the `self` URL.
 
   The intention is that `shortself` SHOULD be shorter in length
   than `self` such that it MAY be used when the length of the URL referencing
@@ -1220,8 +1473,7 @@ of the existing entity. Then the existing entity would be deleted.
   - MUST be a non-empty absolute URL referencing the same entity as the `self`
     URL, either directly or indirectly via a protocol-specific redirect.
   - MUST be a read-only attribute.
-  - MUST NOT contain the `$` character as that is reserved for specification
-    defined suffixes (such as `$details`).
+  - MUST NOT contain a view indicator.
 
 - Examples:
   - `https://tinyurl.com/xreg123` redirects to
@@ -1235,10 +1487,9 @@ of the existing entity. Then the existing entity would be deleted.
   MUST be unique across the entire Registry, and as such is defined to be a
   relative URL from the root of the Registry. This value MUST be the same as
   the `<PATH>` portion of its `self` URL, after the Registry's base URL,
-  without any protocol-specific xRegistry suffix (e.g. `$details` in the HTTP
-  case). Unlike some other relative URIs, `xid` values MUST NOT be shortened
-  based on the incoming request's URL; `xid`s are always relative to the root
-  path of the Registry.
+  without any view indicator. Unlike some other relative URIs, `xid` values
+  MUST NOT be shortened based on the incoming request's URL; `xid`s are always
+  relative to the root path of the Registry.
 
   This attribute is provided as a convenience for users who need a reference
   to the entity without running the risk of incorrectly extracting it from
@@ -1623,7 +1874,7 @@ Sample `schemagroups` collection attributes, with `schemagroups` inlined.
 ```
 
 The requirements on the presence of the 3 `<COLLECTION>*` attributes varies
-between document and API views, and is defined below:
+between Document view and the other views, and is defined below:
 
 #### Collections in Document View
 
@@ -1635,9 +1886,9 @@ In document view:
   (e.g. `{}`). If the collection is not part of the flag value then
   `<COLLECTION>` MUST NOT be included in the response.
 
-#### Collections in API View
+#### Collections in Non-Document Views
 
-In API view:
+For views other than Document View:
 - `<COLLECTION>url` is REQUIRED for responses even if there are no entities
   in the collection.
 - `<COLLECTION>count` is STRONGLY RECOMMENDED for responses even if
@@ -1780,24 +2031,25 @@ defined semantics.
 
 The Registry entity includes the following
 [common attributes](#common-attributes):
-- [`registryid`](#singularid-id-attribute) - REQUIRED in API and document
+- [`registryid`](#singularid-id-attribute) - REQUIRED in API and Document
   views. OPTIONAL in requests.
-- [`self`](#self-attribute) - REQUIRED in API and document views.
+- [`self`](#self-attribute) - REQUIRED in API and Document views.
   OPTIONAL/ignored in requests.
-- [`shortself`](#shortself-attribute) - OPTIONAL in API and document views,
+- [`shortself`](#shortself-attribute) - OPTIONAL in API and Document views,
   based on the `shortself` capability. OPTIONAL/ignored in requests.
-- [`xid`](#xid-attribute) - REQUIRED in API and document views.
+- [`xid`](#xid-attribute) - REQUIRED in API and Document views.
   OPTIONAL/ignored in requests.
-- [`epoch`](#epoch-attribute) - REQUIRED in API and document views. OPTIONAL
+- [`epoch`](#epoch-attribute) - REQUIRED in API and Document views. OPTIONAL
   in requests.
 - [`name`](#name-attribute) - OPTIONAL.
 - [`description`](#description-attribute) - OPTIONAL.
 - [`documentation`](#documentation-attribute) - OPTIONAL.
 - [`icon`](#icon-attribute) - OPTIONAL.
 - [`labels`](#labels-attribute) - OPTIONAL.
-- [`createdat`](#createdat-attribute) - REQUIRED in API and document views.
+- [`createdat`](#createdat-attribute) - REQUIRED in API and Document views.
   OPTIONAL in requests.
-- [`modifiedat`](#modifiedat-attribute) - REQUIRED in API and document views.
+- [`modifiedat`](#modifiedat-attribute) - REQUIRED in API and Document
+  views.
   OPTIONAL in requests.
 
 and the following Registry-level attributes:
@@ -1839,9 +2091,9 @@ and the following Registry-level attributes:
       prior to completing the request.
 
 - Constraints:
-  - MUST NOT be included in API and document views unless requested via the
+  - MUST NOT be included in API and Document views unless requested via the
     [Inline Flag](#inline-flag).
-  - MUST be included in API and document views if requested via the
+  - MUST be included in API and Document views if requested via the
     [Inline Flag](#inline-flag).
   - MAY be mutable based on the capabilities of the implementation.
 
@@ -1856,9 +2108,9 @@ and the following Registry-level attributes:
   what will be part of any message exchange with the server.
 
 - Constraints:
-  - MUST NOT be included in API and document views unless requested via the
+  - MUST NOT be included in API and Document views unless requested via the
     [Inline Flag](#inline-flag).
-  - MUST be included in API and document views if requested via the
+  - MUST be included in API and Document views if requested via the
     [Inline Flag](#inline-flag).
   - MUST be a [read-only](#read-only-changed) attribute.
 
@@ -1889,9 +2141,9 @@ and the following Registry-level attributes:
   specification or server implementation.
 
 - Constraints:
-  - MUST NOT be included in API and document views unless requested, via the
+  - MUST NOT be included in API and Document views unless requested, via the
     [Inline Flag](#inline-flag).
-  - MUST be included in API and document views if requested, via the
+  - MUST be included in API and Document views if requested, via the
     [Inline Flag](#inline-flag).
   - MAY be mutable based on the capabilities of the implementation.
 
@@ -2001,7 +2253,7 @@ The following defines the specification-defined capabilities:
   - [`capabilitiesoffered`](#offered-capabilities)
   - `entities` (xRegistry root entity, Groups, Resource and Versions. MUST
     always be present in the list.)
-  - [`export`](#single-document-view) (Document view of entire registry.)
+  - [`export`](#document-view) (Document view of entire registry.)
   - [`model`](#model-attribute) (MUST have a `mutable` value of `false`. MUST
     always be present in the list.)
   - [`modelsource`](#modelsource-attribute)
@@ -2075,7 +2327,7 @@ The following defines the specification-defined capabilities:
 - Description: The list of supported [Request Flags](#request-flags). Absence
   in the map indicates no support for that flag.
 - Defined values (case-insensitive):
-    `binary`, `collections`, `doc`, `epoch`, `filter`, `ignore`, `inline`,
+    `binary`, `collections`, `epoch`, `filter`, `ignore`, `inline`,
     `setdefaultversionid`, `sort`, `specversion`.
 - When not specified, the default value MUST be an empty list and no flags
   are supported.
@@ -2312,8 +2564,8 @@ in the serialization of its capabilities offering map.
     "item": {
       "type": "string"
     },
-    "enum": [ "binary", "collections", "doc", "epoch", "filter", "ignore",
-      "inline", "setdefaultversionid", "sort", "specversion" ]
+    "enum": [ "binary", "collections", "epoch", "filter", "ignore", "inline",
+      "setdefaultversionid", "sort", "specversion" ]
   },
   "formats": {
     "type": "array",
@@ -2405,25 +2657,25 @@ attributes.
 
 Groups include the following
 [common attributes](#common-attributes):
-- [`<GROUP>id`](#singularid-id-attribute) - REQUIRED in API and document views.
-  OPTIONAL in requests.
-- [`self`](#self-attribute) - REQUIRED in API and document views.
+- [`<GROUP>id`](#singularid-id-attribute) - REQUIRED in API and Document
+  views. OPTIONAL in requests.
+- [`self`](#self-attribute) - REQUIRED in API and Document views.
   OPTIONAL/ignored in requests.
-- [`shortself`](#shortself-attribute) - OPTIONAL in API and document views,
+- [`shortself`](#shortself-attribute) - OPTIONAL in API and Document views,
   based on the `shortself` capability. OPTIONAL/ignored in requests.
-- [`xid`](#xid-attribute) - REQUIRED in API and document views.
+- [`xid`](#xid-attribute) - REQUIRED in API and Document views.
   OPTIONAL/ignored in requests.
-- [`epoch`](#epoch-attribute) - REQUIRED in API and document views. OPTIONAL in
-  requests.
+- [`epoch`](#epoch-attribute) - REQUIRED in API and Document views.
+  OPTIONAL in requests.
 - [`name`](#name-attribute) - OPTIONAL.
 - [`description`](#description-attribute) - OPTIONAL.
 - [`documentation`](#documentation-attribute) - OPTIONAL.
 - [`icon`](#icon-attribute) - OPTIONAL.
 - [`labels`](#labels-attribute) - OPTIONAL.
-- [`createdat`](#createdat-attribute) - REQUIRED in API and document views.
+- [`createdat`](#createdat-attribute) - REQUIRED in API and Document views.
   OPTIONAL in requests.
-- [`modifiedat`](#modifiedat-attribute) - REQUIRED in API and document views.
-  OPTIONAL in requests.
+- [`modifiedat`](#modifiedat-attribute) - REQUIRED in API and Document
+  views. OPTIONAL in requests.
 - [`deprecated`](#deprecated-attribute) - OPTIONAL.
 
 and the following Group-level attributes:
@@ -2478,8 +2730,8 @@ The Resource entity serves three purposes:
     these attributes do not appear on the Versions.
 
 When a Resource is serialized as xRegistry metadata without the inherited
-default Version attributes, such as when the [`doc` flag](#doc-flag) is used,
-it MUST adhere to the following:
+default Version attributes, such as when
+[Document View](#document-view) is used, it MUST adhere to the following:
 
 ```yaml
 {
@@ -2498,8 +2750,8 @@ it MUST adhere to the following:
 ```
 
 When the default Version attributes do appear in the xRegistry metadata
-serialization of the Resource (e.g. the [`doc` flag](#doc-flag) is not used)
-it MUST adhere to the following:
+serialization of the Resource (e.g. [Document View](#document-view) is not
+used) it MUST adhere to the following:
 
 ```yaml
 {
@@ -2543,15 +2795,15 @@ Version's.
 
 The Resource entity includes the following
 [common attributes](#common-attributes):
-- [`<RESOURCE>id`](#singularid-id-attribute) - REQUIRED in API and document
+- [`<RESOURCE>id`](#singularid-id-attribute) - REQUIRED in API and Document
   views. OPTIONAL in requests.
-- [`self`](#self-attribute) - REQUIRED in API and document views.
+- [`self`](#self-attribute) - REQUIRED in API and Document views.
   OPTIONAL/ignored in requests. References the Resource, not the default
   Version.
-- [`shortself`](#shortself-attribute) - OPTIONAL in API and document views,
+- [`shortself`](#shortself-attribute) - OPTIONAL in API and Document views,
   based on the `shortself` capability. OPTIONAL/ignored in requests.
   References the Resource, not the default Version.
-- [`xid`](#xid-attribute) - REQUIRED in API and document views.
+- [`xid`](#xid-attribute) - REQUIRED in API and Document views.
   OPTIONAL/ignored in requests. References the Resource, not the default
   Version.
 
@@ -2562,23 +2814,21 @@ and the following Resource-level attributes:
 - Description: A server-generated URL referencing the Resource's
   [`meta` entity](#meta-entity).
 
-- API View Constraints:
+- Constraints:
   - REQUIRED.
   - MUST be immutable.
   - MUST be an absolute URL to the Resource's `meta` entity.
   - MUST be a read-only attribute.
 
-- Document View Constraints:
-  - REQUIRED.
-  - If the `meta` entity is inlined in the document, then this attribute
-    MUST be a relative URL of the form `#JSON-POINTER` where the `JSON-POINTER`
-    locates the `meta` entity within the current document. See
-    [Doc Flag](#doc-flag) for more information.
-  - If the `meta` entity is not inlined in the document, then this attribute
-    MUST be an absolute URL per the API view constraints listed above.
+- Additional Document View Constraints:
+  - If the `meta` entity is inlined in the document, then instead of being an
+    absolute URL, this attribute MUST be a relative URL of the form
+    `#JSON-POINTER` where the `JSON-POINTER` locates the `meta` entity within
+    the current document.
+  - See [Document View](#document-view) for more information.
 
 - Examples:
-  - `https://example.com/endpoints/ep1/messages/msg1/meta` (API view)
+  - `https://example.com/endpoints/ep1/messages/msg1/meta`
   - `#/endpoints/ep1/messages/msg1/meta` (Document view)
 
 ##### `meta` Attribute
@@ -2591,9 +2841,9 @@ and the following Resource-level attributes:
   indicates that no changes are to be made to the `meta` entity.
 
 - Constraints:
-  - MUST NOT be included in API and document views unless requested via the
+  - MUST NOT be included in API and Document views unless requested via the
     [Inline Flag](#inline-flag).
-  - MUST be included in API and document views if requested via the
+  - MUST be included in API and Document views if requested via the
     [Inline Flag](#inline-flag).
 
 ##### `versions` Collection
@@ -2604,36 +2854,6 @@ and the following Resource-level attributes:
 
 - Constraints:
   - REQUIRED.
-
-#### Resource Metadata vs Resource Document
-
-Unlike Groups, which consist entirely of xRegistry managed metadata, Resource
-Versions often have their own domain-specific data and document format that
-needs to be kept distinct from the xRegistry Version metadata. As discussed
-previously, the model definition for Resource types has a
-[`hasdocument` aspect](./model.md#groupsstringresourcesstringhasdocument)
-indicating whether a Resource type defines its own separate document or not.
-
-This specification does not define any requirements for the contents of this
-separate document, and it doesn't even need to be stored within the Registry.
-The Version MAY choose to simply store a URL reference to the externally
-managed document instead. When the document is stored within the Registry, it
-can be managed as an opaque array of bytes and is available via the Version
-[`<RESOURCE>`](#resource-attribute) or
-[`<RESOURCE>base64`](#resourcebase64-attribute) attributes.
-
-When a Resource is configured to possibly have a separate document, clients
-can choose whether they want to interact with that document or with the
-xRegistry metadata. In this sense, there are two "views" of the
-Resource/Version that client can choose from.
-
-Each xRegistry binding specification will define the mechanism by which clients
-can indicate which view of the Resource/Version they want to interact with.
-For HTTP, see the
-[Resource Metadata vs Resource Document](./http.md#resource-metadata-vs-resource-document)
-section for more information, in particular about the use of the `$details`
-URL suffix. Those specifications will also define any protocol-specific
-serialization rules when the Resource domain-specific document view is used.
 
 #### Creating or Updating Resources and Versions
 
@@ -3055,26 +3275,26 @@ attributes.
 
 The Meta entity includes the following
 [common attributes](#common-attributes):
-- [`<RESOURCE>id`](#singularid-id-attribute) - REQUIRED in API and document
+- [`<RESOURCE>id`](#singularid-id-attribute) - REQUIRED in API and Document
    views. OPTIONAL in requests.
-- [`self`](#self-attribute) - REQUIRED in API and document views.
+- [`self`](#self-attribute) - REQUIRED in API and Document views.
   OPTIONAL/ignored in requests. References the Meta entity, not the Resource.
-- [`shortself`](#shortself-attribute) - OPTIONAL in API and document views,
+- [`shortself`](#shortself-attribute) - OPTIONAL in API and Document views,
   based on the `shortself` capability. OPTIONAL/ignored in requests.
   References the Meta entity, not the Resource.
-- [`xid`](#xid-attribute) - REQUIRED in API and document views.
+- [`xid`](#xid-attribute) - REQUIRED in API and Document views.
   OPTIONAL/ignored in requests. References the Meta entity, not the Resource.
-- [`epoch`](#epoch-attribute) - REQUIRED in API and document views. OPTIONAL
+- [`epoch`](#epoch-attribute) - REQUIRED in API and Document views. OPTIONAL
   in requests. This represents the `epoch` value of the entire Resource,
   not of one particular Version. And, it adheres to the normal `epoch`
   processing rules - its value is only updated when the Meta attributes
   are updated, and also when a Version is added/removed.
-- [`labels`](#labels-attribute) - OPTIONAL in API and document views.
-- [`createdat`](#createdat-attribute) - REQUIRED in API and document views.
+- [`labels`](#labels-attribute) - OPTIONAL in API and Document views.
+- [`createdat`](#createdat-attribute) - REQUIRED in API and Document views.
   OPTIONAL in requests. Creation date of the Resource/Meta entity.
-- [`modifiedat`](#modifiedat-attribute) - REQUIRED in API and document views.
-  OPTIONAL in requests. Modification date of the Meta entity. This will change
-  at the same time that `epoch` changes.
+- [`modifiedat`](#modifiedat-attribute) - REQUIRED in API and Document
+  views. OPTIONAL in requests. Modification date of the Meta entity. This will
+  change at the same time that `epoch` changes.
 - [`deprecated`](#deprecated-attribute) - OPTIONAL. Deprecated state of the
   entire Resource.
 
@@ -3230,28 +3450,21 @@ information about the management of default Versions.
 - Type: URL
 - Description: A URL to the default Version of the Resource.
 
-- API View Constraints:
+- Constraints:
   - REQUIRED.
   - MUST be an absolute URL to the default Version of the Resource, and MUST
-    be the same as that Version's `self` attribute.
+    be the same as that Version's (Details View) `self` attribute.
   - MUST be a read-only attribute.
-  - If the Resource type's
-    [`hasdocument` aspect](./model.md#groupsstringresourcesstringhasdocument)
-    is set to `true`, then this URL MUST reference the xRegistry metadata view
-    of the Version, not the domain-specific document view. In the HTTP
-    protocol case, this means using the `$details` suffix.
 
-- Document View Constraints:
-  - REQUIRED.
-  - If the default Version is inlined in the document, then this attribute
-    MUST be a relative URL of the form `#JSON-POINTER` where the `JSON-POINTER`
-    locates the default Version within the current document. See
-    [Doc Flag](#doc-flag) for more information.
-  - If the default Version is not inlined in the document, then this attribute
-    MUST be an absolute URL per the API view constraints listed above.
+- Additional Document View Constraints:
+  - If the default Version is inlined in the response, then instead of being
+    an absolute URL, this attribute MUST be a relative URL of the form
+    `#JSON-POINTER` where the `JSON-POINTER` locates the default Version
+    within the current document.
+  - See [Document View](#document-view) for more information.
 
 - Examples:
-  - `https://example.com/endpoints/ep1/messages/msg1/versions/1.0` (API View)
+  - `https://example.com/endpoints/ep1/messages/msg1/versions/1.0`
   - `#/endpoints/ep1/messages/msg1/versions/1.0` (Document View)
 
 #### `defaultversionsticky` Attribute
@@ -3360,20 +3573,20 @@ Version extension attributes would also appear as additional top-level JSON
 attributes.
 
 Versions include the following [common attributes](#common-attributes):
-- [`<RESOURCE>id`](#singularid-id-attribute) - REQUIRED in API and document
+- [`<RESOURCE>id`](#singularid-id-attribute) - REQUIRED in API and Document
   views. OPTIONAL in requests. MUST be the `<RESOURCE>id` of the owning
   Resource.
-- [`versionid`](#versionid-attribute) - REQUIRED in API and document views.
+- [`versionid`](#versionid-attribute) - REQUIRED in API and Document views.
   OPTIONAL in requests.
-- [`self`](#self-attribute) - REQUIRED in API and document views.
+- [`self`](#self-attribute) - REQUIRED in API and Document views.
   OPTIONAL/ignored in requests. MUST be a URL to this Version, not the owning
   Resource.
-- [`shortself`](#shortself-attribute) - OPTIONAL in API and document view,
+- [`shortself`](#shortself-attribute) - OPTIONAL in API and Document view,
   based on the `shortself` capability. OPTIONAL/ignored in requests.
-- [`xid`](#xid-attribute) - REQUIRED in API and document views.
+- [`xid`](#xid-attribute) - REQUIRED in API and Document views.
   OPTIONAL/ignored in requests. MUST be the `xid` of this Version, not the
   owning Resource.
-- [`epoch`](#epoch-attribute) - REQUIRED in API and document views. OPTIONAL
+- [`epoch`](#epoch-attribute) - REQUIRED in API and Document views. OPTIONAL
   in requests. MUST be the `epoch` value of this Version, not the owning
   Resource.
 - [`name`](#name-attribute) - OPTIONAL.
@@ -3381,9 +3594,9 @@ Versions include the following [common attributes](#common-attributes):
 - [`documentation`](#documentation-attribute) - OPTIONAL.
 - [`icon`](#icon-attribute) - OPTIONAL.
 - [`labels`](#labels-attribute) - OPTIONAL.
-- [`createdat`](#createdat-attribute) - REQUIRED in API and document views.
+- [`createdat`](#createdat-attribute) - REQUIRED in API and Document views.
   OPTIONAL in requests.
-- [`modifiedat`](#modifiedat-attribute) - REQUIRED in API and document views.
+- [`modifiedat`](#modifiedat-attribute) - REQUIRED in API and Document views.
   OPTIONAL in requests.
 
 and the following Version-level attributes:
@@ -3396,7 +3609,7 @@ and the following Version-level attributes:
 - Constraints:
   - See [<SINGULAR>id](#singularid-id-attribute).
   - MUST be `<SINGULAR>id` of the Version.
-  - REQUIRED in API and document views.
+  - REQUIRED in API and Document views.
   - MUST NOT use a value of `null` or `request` due to these being reserved
     for use by the [SetDefaultVersionID Flag](#setdefaultversionid-flag).
   - If present in a request operation's serialization of a Resource's default
@@ -3768,13 +3981,13 @@ A JSON string whose contents are `null` has the JSON value `"null"`, not
   consumers such that they can use this value to retrieve the domain-specific
   document regardless of whether it is stored locally in the server, or in some
   external datastore; as well as not needing to manually construct a URL
-  without the `$details` if it is stored locally.
+  without the Details View indicator if it is stored locally.
 
 - Constraints:
   - MUST be a URI referencing the domain-specific document for the Version.
   - If the document is stored locally, then it MUST be the same value as the
     absolute URL to the metadata view of the entity being serialized, but
-    without the `$details` suffix.
+    without any view indicator.
   - If the document is stored externally, then it MUST be the same value as
     the `<RESOURCE>url` attribute.
   - MUST NOT be present if the Resource type's
@@ -3971,7 +4184,6 @@ specifications will indicate how they are to be serialized on each request:
 
 - [`binary`](#binary-flag)
 - [`collections`](#collections-flag)
-- [`doc`](#doc-flag)
 - [`epoch`](#epoch-flag)
 - [`filter`](#filter-flag)
 - [`ignore`](#ignore-flag)
@@ -4034,102 +4246,6 @@ and using it as input into:
 ```yaml
 POST http://targetRegistry.com/
 ```
-
-### Doc Flag
-
-The `doc` flag MAY be used to indicate that the response MUST use "document
-view" when serializing entities and MUST be modified to do the following:
-- MUST remove the default Version attributes from a Resource's serialization.
-- MUST remove `formatvalidated`, `formatvalidatedreason`,
-  `compatibilityvalidated` and `compatibilityvalidatedreason` from Version
-  serializations.
-- MUST remove the `shortself` attribute from all entity serializations.
-- When a Resource (source) uses the `xref` feature, the target Resource's
-  attributes MUST be excluded from the source's serialization.
-- Resources and Versions MUST be serialized in their
-  [xRegistry metadata view](#resource-metadata-vs-resource-document) and not
-  as any potential domain-specific document.
-- MUST convert the following attributes into relative URLs if, and only if,
-  the entities that they reference are included in the response output:
-  `self`, `<COLLECTION>url`, `metaurl`, `defaultversionurl`.
-- MUST remove the `documenturl` attribute from all entity serializations.
-
-All of the relative URLs mentioned in the last bullet above MUST begin with `#`
-and be followed by a
-[JSON Pointer](https://datatracker.ietf.org/doc/html/rfc6901) reference to the
-entity within the response, e.g. `#/endpoints/e1`. This means that they are
-relative to the root of the document (response) generated, and not necessarily
-relative to the root of the Registry. Additionally, when those URLs are
-relative and reference a Resource or Version, any protocol-specific
-modifications to the URLs (e.g. the HTTP `$details` suffix) MUST NOT be
-present despite the semantics of the suffix being applied (as noted below).
-
-When a relative URL references the root of the response, it MUST be `#`,
-which represents an empty JSON Pointer selecting the whole document, not
-`#/`, which selects an object member with an empty name.
-
-For clarity, if a Registry has a Schema Resource at
-`/schemagroups/g1/schemas/s1`, then this entity's `self` URL (when serialized
-in document view) would change based on the path specified on the `GET`
-request:
-
-| GET Path | `self` URL |
-| --- | --- |
-| `https://example.com/myreg` | `#/schemagroups/g1/schemas/s1` |
-| `https://example.com/myreg/schemagroups` | `#/g1/schemas/s1` |
-| `https://example.com/myreg/schemagroups/g1/ ` | `#/schemas/s1` |
-| `https://example.com/myreg/schemagroups/g1/schemas ` | `#/s1` |
-| `https://example.com/myreg/schemagroups/g1/schemas/s1` | `#` |
-
-This feature is useful when a client wants to minimize the amount of data
-returned by a server because the duplication of that data (typically used for
-human readability purposes) isn't necessary. For example, if tooling would
-ignore the duplication, or if the data will be used to populate a new
-Registry, then this feature might be used. It also makes the output more of a
-"stand-alone" document that minimizes external references.
-
-For clarity, the serialization of a Resource (when using `?inline=meta`) in
-document view MUST adhere to the following:
-
-```yaml
-{
-  "<RESOURCE>id": "<STRING>",
-  "self": "<URL>",
-  "xid": "<XID>",
-
-  "metaurl": "<URL>",
-  "meta": {
-    "<RESOURCE>id": "<STRING>",
-    "self": "<URL>",
-    "xid": "<XID>",
-    "xref": "<XID>" ?
-    # The following attributes are absent if 'xref' is set
-    "epoch": <UINTEGER>,
-    "labels": { "<STRING>": "<STRING>" * }, ?
-    "createdat": "<TIMESTAMP>",
-    "modifiedat": "<TIMESTAMP>",
-    "readonly": <BOOLEAN>,
-    "compatibility": "<STRING>",
-    "deprecated": { ... }, ?
-
-    "defaultversionid": "<STRING>",
-    "defaultversionurl": "<URL>",
-    "defaultversionsticky": <BOOLEAN>
-  }
-}
-```
-
-Note that the `meta` entity's attributes `epoch` through
-`defaultversionsticky` MUST be excluded if `xref` is set because those would
-appear as part of the target Resource's `meta` entity. Also notice
-the default Version's attributes do not appear.
-
-If this flag is used on a request directed to a Resource's `versions`
-collection, or to one of its Versions, but the Resource is defined as an
-`xref` to another Resource, then the server MUST generate an error
-([cannot_doc_xref](#cannot_doc_xref)) and SHOULD indicate that using this
-flag on this part of the hierarchy is not valid - due to those entities not
-technically existing in document view.
 
 ### Epoch Flag
 
@@ -5154,13 +5270,6 @@ the API supports, if any.
   - `value`: The `defaultversionid` value specified.
   - `error_detail`: Specific details about the error.
 
-### bad_details
-
-* Type: `https://github.com/xregistry/spec/blob/main/core/spec.md#bad_details`
-* Code: `400 Bad Request`
-* Title: `Use of "$details" in this context is not allowed: <subject>.`
-* Subject: `<request_path>`
-
 ### bad_filter
 
 * Type: `https://github.com/xregistry/spec/blob/main/core/spec.md#bad_filter`
@@ -5223,6 +5332,15 @@ field is just a substitution value and MUST NOT be empty.
 * Args:
   - `value`: Offending "sort" value.
   - `error_detail`: Specific details about the error.
+
+### bad_view
+
+* Type: `https://github.com/xregistry/spec/blob/main/core/spec.md#bad_view`
+* Code: `400 Bad Request`
+* Title: `Unknown view (<view>) was specified for "<subject>".`
+* Subject: `<request_path>`
+* Args:
+  - `view`: The view indicator value specified.
 
 ### cannot_doc_xref
 

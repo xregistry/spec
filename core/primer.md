@@ -1214,7 +1214,7 @@ operation all required fields have valid values. Whether it is provided by
 the client or calculated/inferred by the server is an implementation detail.
 
 This accommodation only applies to incoming messages. All server generated
-messages (aside from when special flags, like the `?doc` flag, is enabled)
+messages (aside from when certain views, like `$doc` and `$bare`, are enabled)
 must include all required attributes, even if they are duplicated elsewhere
 in the message.
 
