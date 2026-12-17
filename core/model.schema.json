@@ -421,6 +421,17 @@
         "description": {
           "type": "string"
         },
+        "enum": {
+          "type": "array",
+          "description": "Allowed values for scalar wildcard attributes"
+        },
+        "strict": {
+          "type": "boolean",
+          "default": true
+        },
+        "item": {
+          "$ref": "#/definitions/ItemDefinition"
+        },
         "readonly": {
           "enum": [false, null],
           "description": "Wildcard: not modifiable"
@@ -440,7 +451,9 @@
         {
           "if": { "$ref": "#/definitions/NoIncludeDirective" },
           "then": { "required": ["type"] }
-        }
+        },
+        { "$ref": "#/definitions/AttributeValueSetAndItem" },
+        { "$ref": "#/definitions/ObjectAttributeNameScope" }
       ]
     },
     "AttributeDefinition": {
@@ -541,6 +554,25 @@
       "additionalProperties": false,
       "allOf": [
         { "$ref": "#/definitions/IncludeExclusivity" },
+        { "$ref": "#/definitions/AttributeValueSetAndItem" },
+        {
+          "if": {
+            "properties": {
+              "default": { "not": { "type": "null" } }
+            },
+            "required": ["default"]
+          },
+          "then": {
+            "properties": {
+              "required": { "const": true }
+            }
+          }
+        },
+        { "$ref": "#/definitions/ObjectAttributeNameScope" }
+      ]
+    },
+    "AttributeValueSetAndItem": {
+      "allOf": [
         {
           "if": {
             "properties": {
@@ -568,21 +600,7 @@
           "then": {
             "required": ["item"]
           }
-        },
-        {
-          "if": {
-            "properties": {
-              "default": { "not": { "type": "null" } }
-            },
-            "required": ["default"]
-          },
-          "then": {
-            "properties": {
-              "required": { "const": true }
-            }
-          }
-        },
-        { "$ref": "#/definitions/ObjectAttributeNameScope" }
+        }
       ]
     },
     "ObjectAttributeNameScope": {
