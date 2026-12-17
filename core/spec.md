@@ -8,6 +8,7 @@
 <!-- words: href schemaregistry missingschema webpage -->
 <!-- words: bnvsba documenturl -->
 <!-- words: stringtemplate -->
+<!-- words: casefolding ucd -->
 
 ## Abstract
 
@@ -1949,7 +1950,9 @@ values of a feature in the map MAY vary based on the authorization level of
 the client making the request.
 
 The list of values for the arrays MUST be case-insensitive and MAY include
-extension values.
+extension values. When matching an ASCII token defined by this specification
+or a domain specification, fold ASCII `A` through `Z` to `a` through `z`.
+A string containing a non-ASCII character does not match that token.
 
 For clarity, servers MUST include all supported capabilities in the
 serialization, even if they are set to their default values or have empty
@@ -4231,8 +4234,17 @@ impacts how the comparisons are done:
 - For numeric attributes, standard numeric comparisons rules apply. Note that
   numerics MUST NOT be treated as strings for comparison.
 - For string attributes, the following rules apply:
-  - The strings MUST be compared in a case-insensitive manner.
-  - It is STRONGLY RECOMMENDED to use Unicode collation based on en-US.
+  - For equality, compare the strings after Unicode Default Case Folding
+    (the `C` and `F` mappings in the
+    [Unicode 17.0.0 case-folding data](https://www.unicode.org/Public/17.0.0/ucd/CaseFolding.txt)).
+    Apply the fold to the whole string. The folded strings MUST match
+    exactly, without normalization or locale-specific rules. For a wildcard
+    comparison, identify the wildcards and escapes before folding the
+    literal text.
+  - Equal folded strings MUST compare equal for ordering. For other values,
+    Unicode collation based on en-US is STRONGLY RECOMMENDED. Servers MAY
+    order unequal folded strings differently, but this MUST NOT change
+    filter equality.
   - See the next paragraph for information about use of wildcards.
 - For timestamp attributes, after the values have been normalized to UTC,
   these follow the same rules as "strings" above.
@@ -4305,7 +4317,7 @@ Using the [HTTP protocol binding](./http.md) syntax:
 | / | `?filter=endpoints.description=*cool*` | Only endpoints with the word `cool` in the description |
 | /endpoints | `?filter=description=*CooL*` | Similar results as previous, with a different request URL |
 | / | `?filter=endpoints.messages.versions.versionid=1.0` | Only versions (and their owning parents) that have a `versionid` of `1.0` |
-| / | `?filter=endpoints.name=myendpoint,endpoints.description=*cool*&filter=schemagroups.labels.stage=dev` | Only endpoints whose name is `myendpoint` and whose description contains the word `cool`, as well as any schemagroups with a `label` name/value pair of `stage/dev` |
+| / | `?filter=endpoints.name=myendpoint,endpoints.description=*cool*& filter=schemagroups.labels.stage=dev` | Only endpoints whose name is `myendpoint` and whose description contains the word `cool`, as well as any schemagroups with a `label` name/value pair of `stage/dev` |
 | / | `?filter=description=no-match` | Returns a 404 if the Registry's `description` doesn't equal `no-match` |
 | / | `?filter=endpoints.messages.meta.readonly=true` | Only messages that are `readonly` |
 
