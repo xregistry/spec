@@ -3258,12 +3258,18 @@ This query parameter MUST be serialized as:
 ```
 
 Where:
+- Within a `filter` parameter, clients MUST percent encode commas that are
+  part of an expression as `%2C`. Servers MUST split the raw parameter value
+  at literal commas before percent decoding each expression.
 - All `<EXPRESSION>` values within the scope of one `?filter` query parameter
   MUST be evaluated as a logical `AND` per the
   [core specification](./spec.md#filter-flag).
 - The `?filter` query parameter MAY appear multiple times and if so MUST
   be evaluated as a logical `OR` with the other `?filter` query parameters that
   appear - per the [core specification](./spec.md#filter-flag).
+
+For example, `?filter=name=a%2Cb,description=x%26y` matches entities with
+the name `a,b` and the description `x&y`.
 
 The abstract processing logic would be:
 - For each `?filter` query parameter, find all entities that satisfy all
