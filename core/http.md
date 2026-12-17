@@ -365,9 +365,8 @@ A successful response MUST return the same response as a `GET` to the entity
 (or entities) processed, showing their current representation in the same
 format (`$details` variant or not) as the request, with the
 following exceptions:
-- For a write to a single Resource or Version's domain-specific document,
-  the status, `Location` header and body MUST follow the rules in
-  [document serialization](#serializing-resource-domain-specific-documents).
+- For a write to a single domain-specific document, the response MUST follow
+  the [document write rules](#serializing-resource-domain-specific-documents).
 - In the `POST` case, or a `PATCH` directed to an xRegistry collection, the
   result MUST contain only the entities processed, not the entire Registry
   collection.
@@ -1625,32 +1624,21 @@ type is defined to support domain-specific documents (i.e.
 [`hasdocument`](./model.md#groupsstringresourcesstringhasdocument)
 is set to `true`).
 
-When an HTTP request or response carries a Resource or Version's
-domain-specific document in the document view (without `$details`), the HTTP
-body MUST contain the exact bytes of that document. If the document is empty,
-the body MUST be empty (zero length).
+When an HTTP request or response carries the raw domain-specific document of
+a Resource or Version (without `$details`), the HTTP body MUST contain the
+exact bytes of that document. If the document is empty, the body MUST be empty
+(zero length).
 
-This rule does not apply when the document is carried in xRegistry metadata
-using [`<RESOURCE>`](./spec.md#resource-attribute) or
-[`<RESOURCE>base64`](./spec.md#resourcebase64-attribute). For example, an
-empty document carried as `<RESOURCE>base64` is represented by an empty string
-in the JSON metadata body, not by an empty HTTP body.
-
-For a successful write in the document view (`PUT` of a Resource or Version,
+For a successful write to the document URL (`PUT` of a Resource or Version,
 or `POST` to a Resource to write a Version):
 
-- If the Resource or Version being written is created, the server MUST
-  return `201 Created` with that entity's `xRegistry-self` URL in `Location`.
-- If the Resource or Version being written is updated, the server MUST
-  return `200 OK` without `Location`.
-- If the resulting document is stored locally, the server MUST return its
-  bytes in the body. If the document is external, the server MUST return
-  `xRegistry-<RESOURCE>url` and `xRegistry-documenturl` with the external
-  document URI and an empty body.
-
-The server MUST NOT redirect these writes to external documents. A
-`303 See Other` with an external document URI in `Location` and an empty
-body applies only to a document read.
+- On creation, the server MUST return `201 Created` with the created entity's
+  `xRegistry-self` URL in `Location`.
+- On update, the server MUST return `200 OK` without `Location`.
+- If the document is stored locally, the body MUST contain its bytes. If it
+  is stored externally, the body MUST be empty and both
+  `xRegistry-<RESOURCE>url` and `xRegistry-documenturl` MUST contain the
+  external document URI.
 
 In this serialization mode, it might be useful for clients to also interact
 with some of the Resource's xRegistry metadata. To support this, some of the
@@ -1763,9 +1751,6 @@ Where:
 - The `xid` URI references the Resource, not the default Version.
 - The `versionsurl` and `versionscount` Collection attributes are included,
   but not the `versions` collection itself.
-- On a write response, `Location` appears only on creation and identifies
-  the created entity. On a read response with `303 See Other`, it identifies
-  the external document.
 - The `Content-Location` header MAY appear, and if present, MUST reference
   the "default" Version.
 - `Content-Disposition` SHOULD be present and, if present, MUST carry the
@@ -2395,9 +2380,6 @@ xRegistry-detailsurl: <URL>
 ... Version document excluded for brevity ... ?
 ```
 
-For a document request, a `POST` that creates a Version MUST return
-`201 Created` rather than the general `200 OK` response for `POST`.
-
 A successful response MUST be of the form:
 
 ```yaml
@@ -2921,12 +2903,12 @@ Content-Type: application/json; charset=utf-8
 ```
 
 When `$details` is not used and the Resource is configured to have a
-domain-specific document, then a successful response MUST return `200 OK`
-with that document in the body if it is stored locally. If `<RESOURCE>url`
-is set, the response MUST return `303 See Other` with that URI in `Location`
-and an empty body.
+domain-specific document, then a successful response MUST either return the
+Version's domain-specific document, or an HTTP redirect to
+the `<RESOURCE>url` value if set.
 
-A successful response MUST be of the form:
+In the case of returning the Version's domain-specific document, the response
+MUST be of the form:
 
 ```yaml
 HTTP/1.1 200 OK
