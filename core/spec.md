@@ -152,6 +152,7 @@ Additionally, the following acronyms are defined:
 - `<GID>` is the `<SINGULAR>id` of a Group.
 - `<RID>` is the `<SINGULAR>id` of a Resource.
 - `<VID>` is the `versionid` of a Version of a Resource.
+- `<VIEW>` is a ["view indicator"](#design-entity-views) value.
 
 The following are used to denote an instance of one of the associated data
 types (see [Attributes and Extensions](#attributes-and-extensions) for more
@@ -350,6 +351,12 @@ Use of more than one view indicator in a request MUST generate an error
 Use of an unsupported view indicator MUST generate an error
 ([bad_view](#bad_view)).
 
+It is worth noting that aside from the case a view indicator selecting a
+Resource/Version's xRegistry metadata instead of its domain-specific document,
+including a view indicator on a request message has no impact on how it is
+processed. The view indicator is mainly a mechanism for clients to control
+how the responses are serialized.
+
 #### API View
 
   This is the default view when no view indicator is specified for a request,
@@ -387,6 +394,8 @@ Use of an unsupported view indicator MUST generate an error
   it interacts with the entity. This provides a consistent interaction pattern
   across the entire Registry.
 
+  The "view indicator" value MUST be `details`.
+
 #### Document View
 
   This view is the same as "Details View" except that the serialized entities
@@ -420,6 +429,8 @@ Use of an unsupported view indicator MUST generate an error
   When a relative URL references the root of the response, it MUST be `#`,
   which represents an empty JSON Pointer selecting the whole document, not
   `#/`, which selects an object member with an empty name.
+
+  The "view indicator" value MUST be `doc`.
 
   Looking at an example, if a Registry has a Schema Resource at
   `/schemagroups/g1/schemas/s1`, then this entity's `self` URL would change
@@ -497,6 +508,8 @@ Use of an unsupported view indicator MUST generate an error
   xRegistry metadata that, while useful when working with the xRegistry
   concepts, might not be meaningful when only the domain-specific (or extension
   attributes) are of interest.
+
+  The "view indicator" value MUST be `bare`.
 
   For example, in an HTTP scenario, `GET /` might return:
 
@@ -1391,8 +1404,16 @@ of the existing entity. Then the existing entity would be deleted.
   - REQUIRED.
   - MUST be immutable.
   - MUST be a non-empty absolute URL based on the URL of the Registry.
-  - MUST include any view-specific indicator as needed to reference the
-    current view of the entity. Typically, the same as what the request used.
+  - MUST include any view indicator as needed to reference the current view of
+    the entity. Typically, the same as what the request used. However, if the
+    view indicator would yield the same results as no view indicator then it
+    MUST NOT be present. For example, including `$details` in a Group's
+    `self` attribute is not necessary and therefore would not be included.
+
+    When the entity is a Resource/Version that has its `hasdocument` aspect
+    set to `true`, and it is serialized as metadata, `self` MUST include
+    a view indicator that selects its metadata (e.g. Details View) even if the
+    request didn't use one (except in Document View as noted below).
   - MUST be a read-only attribute.
 
 - Additional Document View Constraints:
@@ -1401,24 +1422,23 @@ of the existing entity. Then the existing entity would be deleted.
     current document.
   - Its value MAY differ between responses with different document roots;
     however, its effective value MUST be immutable.
-  - This URL MUST NOT include view-specific indicator (e.g. `$details` in the
-    [HTTP binding](./http.md) case).
+  - This URL MUST NOT include any view indicator.
   - See [Document View](#document-view) for more information.
 
 - Examples:
+  - `https://example.com/registry/endpoints/ep1` (API View)
   - `https://example.com/registry/schemagroups/g1/schemas/s1$details`
     (Details View)
-  - `https://example.com/registry/endpoints/ep1`
   - `#/endpoints/ep1` (Document View)
 
 ##### `shortself` Attribute
 
 - Type: URL
 - Description: A server-generated unique absolute URL for an entity. This
-  attribute MUST be an alternative URL for the entity's `self`
-  (non-`$details` suffixed) URL. When a client constructs a request based on
-  the `shortself` URL, it MAY append `$details`, or any flags (e.g. query
-  parameters), that are valid for use on the `self` URL.
+  attribute MUST be an alternative URL for the entity's `self` URL without a
+  view indicator. When a client constructs a request based on the `shortself`
+  URL, it MAY add a view indicator, or any flags (e.g. query parameters), that
+  are valid for use on the `self` URL.
 
   The intention is that `shortself` SHOULD be shorter in length
   than `self` such that it MAY be used when the length of the URL referencing
@@ -1452,8 +1472,7 @@ of the existing entity. Then the existing entity would be deleted.
   - MUST be a non-empty absolute URL referencing the same entity as the `self`
     URL, either directly or indirectly via a protocol-specific redirect.
   - MUST be a read-only attribute.
-  - MUST NOT contain the `$` character as that is reserved for specification
-    defined suffixes (such as `$details`).
+  - MUST NOT contain a view indicator.
 
 - Examples:
   - `https://tinyurl.com/xreg123` redirects to
@@ -1467,10 +1486,9 @@ of the existing entity. Then the existing entity would be deleted.
   MUST be unique across the entire Registry, and as such is defined to be a
   relative URL from the root of the Registry. This value MUST be the same as
   the `<PATH>` portion of its `self` URL, after the Registry's base URL,
-  without any protocol-specific xRegistry suffix (e.g. `$details` in the HTTP
-  case). Unlike some other relative URIs, `xid` values MUST NOT be shortened
-  based on the incoming request's URL; `xid`s are always relative to the root
-  path of the Registry.
+  without any view indicator. Unlike some other relative URIs, `xid` values
+  MUST NOT be shortened based on the incoming request's URL; `xid`s are always
+  relative to the root path of the Registry.
 
   This attribute is provided as a convenience for users who need a reference
   to the entity without running the risk of incorrectly extracting it from
@@ -3432,16 +3450,11 @@ information about the management of default Versions.
 - Constraints:
   - REQUIRED.
   - MUST be an absolute URL to the default Version of the Resource, and MUST
-    be the same as that Version's `self` attribute.
+    be the same as that Version's (Details View) `self` attribute.
   - MUST be a read-only attribute.
-  - If the Resource type's
-    [`hasdocument` aspect](./model.md#groupsstringresourcesstringhasdocument)
-    is set to `true`, then this URL MUST reference the xRegistry metadata view
-    of the Version, not the domain-specific document view. In the HTTP
-    protocol case, this means using the `$details` suffix.
 
 - Additional Document View Constraints:
-  - If the default Version is inlined in the document, then instead of being
+  - If the default Version is inlined in the response, then instead of being
     an absolute URL, this attribute MUST be a relative URL of the form
     `#JSON-POINTER` where the `JSON-POINTER` locates the default Version
     within the current document.
@@ -3965,13 +3978,13 @@ A JSON string whose contents are `null` has the JSON value `"null"`, not
   consumers such that they can use this value to retrieve the domain-specific
   document regardless of whether it is stored locally in the server, or in some
   external datastore; as well as not needing to manually construct a URL
-  without the `$details` if it is stored locally.
+  without the Details View indicator if it is stored locally.
 
 - Constraints:
   - MUST be a URI referencing the domain-specific document for the Version.
   - If the document is stored locally, then it MUST be the same value as the
     absolute URL to the metadata view of the entity being serialized, but
-    without the `$details` suffix.
+    without any view indicator.
   - If the document is stored externally, then it MUST be the same value as
     the `<RESOURCE>url` attribute.
   - MUST NOT be present if the Resource type's

@@ -203,20 +203,21 @@ For example, a schema Resource might result in the following files:
 
 For the HTTP protocol, the mechanism by which a client selects a specific
 [entity view](spec.md#design-entity-views) MUST be done by including a "view
-indicator" (a `$` suffix) on the `PATH` portion of the URL of the request.
+indicator" (a `$` suffix value) on the `PATH` portion of the URL of the
+request.
 
-The `$` suffixes MUST be of the form:
+The `$` suffix values MUST be:
 
 | View | `$` suffix |
 | --- | --- |
 | API (default) View | no suffix |
 | Details View | `$details` |
 | Document View | `$doc` |
-| Bare View | `$bare` (See [Bare View](#bare-view) below for more information) |
+| Bare View | `$bare` (See [Bare View](#bare-view) for HTTP-specific information) |
 
 Note that for all entities other than Resources that have their `hasdocument`
-aspect set to `true`, use of the `$details` suffix on requests is OPTIONAL and
-MUST return the same result as no suffix (view indicator) at all.
+aspect set to `true`, use of the Details View `$details` suffix on requests is
+OPTIONAL and MUST return the same result as no suffix (view indicator) at all.
 
 Examples:
 
@@ -306,10 +307,14 @@ semantics defined above with the following exceptions:
     a request to delete the attribute.
   - When processing a Resource or Version, whose Resource type has its
     [`hasdocument`](./model.md#groupsstringresourcesstringhasdocument) model
-    aspect set to `true`, the URL accessing the entity MUST include the
-    `$details` suffix, and MUST generate an error
-    ([details_required](#details_required)) in the absence of the
-    `$details` suffix. This is because when it is absent, the processing of
+    aspect set to `true`, the URL accessing the entity MUST include a
+    one of the [view indicators](#entity-views) to force the HTTP response
+    body to be the Resource's xRegistry metadata instead of the domain-specific
+    document.
+
+    An error
+    ([view_required](#view_required)) MUST be generated in the absence of
+    such a view indicator. This is because when it is absent, the processing of
     the HTTP `xRegistry-` headers are already defined with "PATCH" semantics
     so a normal `PUT` or `POST` can be used instead. Using `PATCH` in this
     case would mean that the request is trying to "patch" the Resource's
@@ -419,9 +424,8 @@ Resources and Versions have the following additional rules:
   an error ([extra_xregistry_header](#extra_xregistry_header)).
 
 A successful response MUST return the same response as a `GET` to the entity
-(or entities) processed, showing their current representation in the same
-format (`$details` variant or not) as the request, with the
-following exceptions:
+(or entities) processed, showing their current representation with the same
+view indicator (or not) as the request, with the following exceptions:
 - In the `POST` case, or a `PATCH` directed to an xRegistry collection, the
   result MUST contain only the entities processed, not the entire Registry
   collection.
@@ -489,18 +493,6 @@ xRegistry-txid: A234-B432-C2424
 ```
 
 #### HTTP-Specific Attribute Processing Rules
-
-##### `self` Attribute
-
-In addition to the core specification's definition of
-[`self`](./spec.md#self-attribute), the following HTTP-specific rules apply:
-
-- When serializing Resources and Versions, whose Resource type's
-  [`hasdocument`](./model.md#groupsstringresourcesstringhasdocument) aspect
-  is set to `true`, then this URL MUST include the `$details` suffix appended
-  to its `<SINGULAR>id` if it is serialized in the the HTTP body response. If
-  the aspect is set to `false` then it MUST NOT include it. This rule applies
-  even if the URL used in a request message did include the suffix.
 
 ##### `labels` Attribute
 
@@ -617,7 +609,7 @@ See [Registry Entity](./spec.md#registry-entity) for more information.
 The request MUST be of the form:
 
 ```yaml
-GET /
+GET /[$<VIEW>]
 ```
 
 A successful response MUST be of the form:
@@ -673,10 +665,10 @@ Entities](#creating-or-updating-entities) section.
 The request MUST be of the form:
 
 ```yaml
-PUT /
+PUT /[$<VIEW>]
 Content-Type: application/json; charset=utf-8
 or
-PATCH /
+PATCH /[$<VIEW>]
 Content-Type: application/json; charset=utf-8
 
 {
@@ -765,7 +757,7 @@ MUST be a map of Group types as shown below:
 The request MUST be of the form:
 
 ```yaml
-POST /
+POST /[$<VIEW>]
 Content-Type: application/json; charset=utf-8
 
 {
@@ -1208,7 +1200,7 @@ Registry's `<GROUPS>` collection URL.
 The request MUST be of the form:
 
 ```yaml
-GET /<GROUPS>
+GET /<GROUPS>[$<VIEW>]
 ```
 
 A successful response MUST be of the form:
@@ -1282,10 +1274,10 @@ Entities](#creating-or-updating-entities) section.
 The request MUST be of the form:
 
 ```yaml
-PATCH /<GROUPS>
+PATCH /<GROUPS>[$<VIEW>]
 Content-Type: application/json; charset=utf-8
 or
-POST /<GROUPS>
+POST /<GROUPS>[$<VIEW>]
 Content-Type: application/json; charset=utf-8
 
 {
@@ -1402,7 +1394,7 @@ A server MAY support clients retrieving a
 The request MUST be of the form:
 
 ```yaml
-GET /<GROUPS>/<GID>
+GET /<GROUPS>/<GID>[$<VIEW>]
 ```
 
 A successful response MUST be of the form:
@@ -1454,10 +1446,10 @@ Entities](#creating-or-updating-entities) section.
 The request MUST be of the form:
 
 ```yaml
-PATCH /<GROUPS>/<GID>
+PATCH /<GROUPS>/<GID>[$<VIEW>]
 Content-Type: application/json; charset=utf-8
 or
-PUT /<GROUPS>/<GID>
+PUT /<GROUPS>/<GID>[$<VIEW>]
 Content-Type: application/json; charset=utf-8
 
 { ... Group entity excluded for brevity ... }
@@ -1515,7 +1507,7 @@ level attributes) MUST generate an error
 The request MUST be of the form:
 
 ```yaml
-POST /<GROUPS>/<GID>
+POST /<GROUPS>/<GID>[$<VIEW>]
 Content-Type: application/json; charset=utf-8
 
 {
@@ -1663,7 +1655,7 @@ type is defined to support domain-specific documents (i.e.
 is set to `true`).
 
 When a Resource is serialized as its underlying domain-specific document,
-in other words `$details` is not appended to its URL path, the HTTP body of
+in other words no view indicator is appended to its URL path, the HTTP body of
 requests and responses MUST be the exact bytes of that document. If the
 document is empty, then the HTTP body MUST be empty (zero length).
 
@@ -1690,9 +1682,9 @@ HTTP headers, even if their values can be considered "scalar", because their
 values will appear in the HTTP body.
 
 When the Resource's `hasdocument` aspect is set to `true`, there MUST be
-an additional HTTP header `xRegistry-detailsurl` that references the `$details`
-view of the Resource/Version being serialized. This URL is a convenience value
-to allow for clients to traverse to the Resource/Version's metadata without
+an additional HTTP header `xRegistry-detailsurl` that references the Details
+View of the Resource/Version being serialized. This URL is a convenience value
+to allow for clients to traverse to the Details View of the entity without
 the need to construct the URL themselves. The value of this header MUST be
 the same as the `xRegistry-self` header but with a `$details` suffix. Note that
 the `xRegistry-documenturl` will still be present.
@@ -1731,8 +1723,8 @@ in their entirety and any missing keys MUST be interpreted as a request to
 delete those keys from the map.
 
 Since only some types of attributes can appear as HTTP headers, in order
-to manage the full set of attributes, the xRegistry metadata view (via use
-of the `$details` URL suffix) MUST be used instead.
+to manage the full set of attributes, the xRegistry Details View MUST be used
+instead.
 
 When a Resource (not a Version) is serialized with the Resource document
 in the HTTP body, it MUST adhere to this form:
@@ -1847,7 +1839,7 @@ directed to the owning Group's `<RESOURCE>` collection URL.
 The request MUST be of the form:
 
 ```yaml
-GET /<GROUPS>/<GID>/<RESOURCES>
+GET /<GROUPS>/<GID>/<RESOURCES>[$<VIEW>]
 ```
 
 A successful response MUST be of the form:
@@ -1912,10 +1904,10 @@ Entities](#creating-or-updating-entities) section - see the discussion of the
 The request MUST be of the form:
 
 ```yaml
-PATCH /<GROUPS>/<GID>/<RESOURCES>
+PATCH /<GROUPS>/<GID>/<RESOURCES>[$<VIEW>]
 Content-Type: application/json; charset=utf-8
 or
-POST /<GROUPS>/<GID>/<RESOURCES>
+POST /<GROUPS>/<GID>/<RESOURCES>[$<VIEW>]
 Content-Type: application/json; charset=utf-8
 
 {
@@ -2037,15 +2029,14 @@ entity.
 The request MUST be of the form:
 
 ```yaml
-GET /<GROUPS>/<GID>/<RESOURCES>/<RID>[$details]
+GET /<GROUPS>/<GID>/<RESOURCES>/<RID>[$<VIEW>]
 ```
 
-Where the `$details` suffix controls whether the request is directed to the
-Resource metadata or to the Resource domain-specific document. See
-[Resource Metadata vs Resource Document](#resource-metadata-vs-resource-document)
-for more information.
+See [Resource Metadata vs Resource
+Document](#resource-metadata-vs-resource-document) for more information about
+view indicators.
 
-When `$details` is used, or the Resource type is not configured to have a
+When a view indicator is used, or the Resource type is not configured to have a
 domain-specific document, then a successful response MUST be:
 
 ```yaml
@@ -2062,7 +2053,7 @@ Where:
 - If `Content-Location` is present then it MUST be a URL to the Version of the
   Resource in the `versions` collection - same as `meta.defaultversionurl`.
 
-When `$details` is not used and the Resource type is configured to have a
+When a view indicator is not used and the Resource type is configured to have a
 domain-specific document, then a successful response MUST be either:
 - `200 OK` with the Resource document in the HTTP body.
 - `303 See Other` with the location of the Resource's document being
@@ -2164,18 +2155,18 @@ Resource entity.
 The processing of these APIs is defined in the [Creating or Updating
 Entities](#creating-or-updating-entities) section.
 
-The `$details` suffix controls whether the request is directed to the
+The use of a view indicator controls whether the request is directed to the
 Resource metadata or to the Resource domain-specific document. See
-[Resource Metadata vs Resource Document](#resource-metadata-vs-resource-document)
-for more information.
+[Resource Metadata vs Resource
+Document](#resource-metadata-vs-resource-document) for more information.
 
 When directed to the Resource metadata, the request MUST be of the form:
 
 ```yaml
-PATCH /<GROUPS>/<GID>/<RESOURCES>/<RID>[$details]
+PATCH /<GROUPS>/<GID>/<RESOURCES>/<RID>[$<VIEW>]
 Content-Type: application/json; charset=utf-8
 or
-PUT /<GROUPS>/<GID>/<RESOURCES>/<RID>[$details]
+PUT /<GROUPS>/<GID>/<RESOURCES>/<RID>[$<VIEW>]
 Content-Type: application/json; charset=utf-8
 
 { ... Resource entity excluded for brevity ... }
@@ -2353,10 +2344,10 @@ Resource entity.
 The processing of this API is defined in the [Creating or Updating
 Entities](#creating-or-updating-entities) section.
 
-The `$details` suffix controls whether the request is directed to the
+The use of a view indicator controls whether the request is directed to the
 Version metadata or to the Version domain-specific document. See
-[Resource Metadata vs Resource Document](#resource-metadata-vs-resource-document)
-for more information.
+[Resource Metadata vs Resource
+Document](#resource-metadata-vs-resource-document) for more information.
 
 When the `versionid` attribute is absent in the request then a new Version
 MUST be created. When present, then the server MUST update the specified
@@ -2366,7 +2357,7 @@ already exist then a new Version MUST be created.
 When directed to the metadata of the Resource, the request MUST be of the form:
 
 ```yaml
-POST /<GROUPS>/<GID>/<RESOURCES>/<RID>[$details]
+POST /<GROUPS>/<GID>/<RESOURCES>/<RID>[$<VIEW>]
 Content-Type: application/json; charset=utf-8
 
 { ... Version entity excluded for brevity ... }
@@ -2579,7 +2570,7 @@ to the Resource's Meta entity.
 The request MUST be of the form:
 
 ```yaml
-GET /<GROUPS>/<GID>/<RESOURCES>/<RID>/meta
+GET /<GROUPS>/<GID>/<RESOURCES>/<RID>/meta[$<VIEW>]
 ```
 
 A successful response MUST be of the form:
@@ -2630,10 +2621,10 @@ Entities](#creating-or-updating-entities) section.
 The request MUST be of the form:
 
 ```yaml
-PATCH /<GROUPS>/<GID>/<RESOURCES>/<RID>/meta
+PATCH /<GROUPS>/<GID>/<RESOURCES>/<RID>/meta[$<VIEW>]
 Content-Type: application/json; charset=utf-8
 or
-PUT /<GROUPS>/<GID>/<RESOURCES>/<RID>/meta
+PUT /<GROUPS>/<GID>/<RESOURCES>/<RID>/meta[$<VIEW>]
 Content-Type: application/json; charset=utf-8
 
 { ... Meta entity excluded for brevity ... }
@@ -2697,7 +2688,7 @@ owning Resource's `versions` collection URL.
 The request MUST be of the form:
 
 ```yaml
-GET /<GROUPS>/<GID>/<RESOURCES>/<RID>/versions
+GET /<GROUPS>/<GID>/<RESOURCES>/<RID>/versions[$<VIEW>]
 ```
 
 A successful response MUST be of the form:
@@ -2760,10 +2751,10 @@ Entities](#creating-or-updating-entities) section - see the discussion of the
 The request MUST be of the form:
 
 ```yaml
-PATCH /<GROUPS>/<GID>/<RESOURCES>/<RID>/versions
+PATCH /<GROUPS>/<GID>/<RESOURCES>/<RID>/versions[$<VIEW>]
 Content-Type: application/json; charset=utf-8
 or
-POST /<GROUPS>/<GID>/<RESOURCES>/<RID>/versions
+POST /<GROUPS>/<GID>/<RESOURCES>/<RID>/versions[$<VIEW>]
 Content-Type: application/json; charset=utf-8
 
 {
@@ -2900,15 +2891,15 @@ Version entity.
 The request MUST be of the form:
 
 ```yaml
-GET /<GROUPS>/<GID>/<RESOURCES>/<RID>/versions/<VID>[$details]
+GET /<GROUPS>/<GID>/<RESOURCES>/<RID>/versions/<VID>[$<VIEW>]
 ```
 
-Where the `$details` suffix controls whether the request is directed to the
+Use of a view indicator controls whether the request is directed to the
 Version metadata or to the Version domain-specific document. See
-[Resource Metadata vs Resource Document](#resource-metadata-vs-resource-document)
-for more information.
+[Resource Metadata vs Resource
+Document](#resource-metadata-vs-resource-document) for more information.
 
-When `$details` is used, or the Resource is not configured to have a
+When a view indicator is used, or the Resource is not configured to have a
 domain-specific document, then a successful response MUST be of the form:
 
 ```yaml
@@ -2920,7 +2911,7 @@ Content-Type: application/json; charset=utf-8
 }
 ```
 
-When `$details` is not used and the Resource is configured to have a
+When a view indicator is not used and the Resource is configured to have a
 domain-specific document, then a successful response MUST either return the
 Version's domain-specific document, or an HTTP redirect to
 the `<RESOURCE>url` value if set.
@@ -3027,18 +3018,18 @@ to the Version.
 The processing of these APIs is defined in the [Creating or Updating
 Entities](#creating-or-updating-entities) section.
 
-The `$details` suffix controls whether the request is directed to the
+Use of a view indicator controls whether the request is directed to the
 Resource metadata or to the Resource domain-specific document. See
-[Resource Metadata vs Resource Document](#resource-metadata-vs-resource-document)
-for more information.
+[Resource Metadata vs Resource
+Document](#resource-metadata-vs-resource-document) for more information.
 
 When directed to the Version metadata, the request MUST be of the form:
 
 ```yaml
-PATCH /<GROUPS>/<GID>/<RESOURCES>/<RID>/versions/<VID>[$details]
+PATCH /<GROUPS>/<GID>/<RESOURCES>/<RID>/versions/<VID>[$<VIEW>]
 Content-Type: application/json; charset=utf-8
 or
-PUT /<GROUPS>/<GID>/<RESOURCES>/<RID>/versions/<VID>[$details]
+PUT /<GROUPS>/<GID>/<RESOURCES>/<RID>/versions/<VID>[$<VIEW>]
 Content-Type: application/json; charset=utf-8
 
 { ... Version entity excluded for brevity ... }
@@ -3516,13 +3507,6 @@ The following list of HTTP protocol-specific errors are defined:
 `request_path` MUST be the "Path" portion of the incoming request URL,
 starting with `/`. E.g. `/export` if the "export" feature is not supported.
 
-#### details_required
-
-* Type: `https://github.com/xregistry/spec/blob/main/core/http.md#details_required`
-* Code: `405 Method Not Allowed`
-* Title: `$details suffix is needed when using PATCH for the entity: <subject>.`
-* Subject: `<resource_xid>`
-
 #### extra_xregistry_header
 
 * Type: `https://github.com/xregistry/spec/blob/main/core/http.md#extra_xregistry_header`
@@ -3556,6 +3540,13 @@ starting with `/`. E.g. `/export` if the "export" feature is not supported.
 * Code: `400 Bad Request`
 * Title: `For "<subject>", at least one Version needs to be included in the request.`
 * Subject: `<request_path>`
+
+#### view_required
+
+* Type: `https://github.com/xregistry/spec/blob/main/core/http.md#view_required`
+* Code: `405 Method Not Allowed`
+* Title: `A $ view indicator suffix is needed when using PATCH for the entity: <subject>.`
+* Subject: `<resource_xid>`
 
 <!-- end-err-def -->
 
