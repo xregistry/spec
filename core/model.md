@@ -645,6 +645,9 @@ a constraint are applied to such xref'd Resources:
   Resource. Note that this includes changes to the Resource in its original
   location that would then violate any of the Groups' constraints that xref
   that Resource.
+- When a request sets `meta.xref` or changes its target, the server MUST
+  check the `enum` and `equals` constraints against the accessible target
+  Versions. The rules for dangling references still apply.
 - The `default` values specified MUST NOT be applied to the Resource since
   its presence in the Group is just a "reference" (or "read-only"). Write
   operations on the Resource need to be done in its original location.
