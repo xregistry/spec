@@ -1518,7 +1518,7 @@ of the existing entity. Then the existing entity would be deleted.
 
   An entry in this map further constrains a Resource attribute defined in the
   Group type's `constraints` map when the keys identify the same constraint,
-  even if spelled differently. Compare keys using the
+  even if formatted differently. Compare keys using the
   [constraint path rules](model.md#groupsstringconstraintsresourcespath).
 
   The two layers of definitions of the constraints are merged such that any
@@ -1593,15 +1593,15 @@ of the existing entity. Then the existing entity would be deleted.
   }
   ```
 
-  With that model, the following Group write body for `PUT /catalogs/main`
-  narrows the allowed values to `red`. The two keys refer to the same
-  attribute despite using different quotes.
+  With that model, the following Group create request narrows the allowed
+  values to `red`. The two keys refer to the same attribute despite using
+  different dot-notation formats.
 
   ```json
   {
     "catalogid": "main",
     "constraints": {
-      "entries.settings[\"color\"]": { "enum": ["red"] }
+      "entries.settings.color": { "enum": ["red"] }
     },
     "entries": {
       "sample": {
@@ -1614,8 +1614,8 @@ of the existing entity. Then the existing entity would be deleted.
   }
   ```
 
-  A Version in this Group cannot use `blue`. If the Group write included
-  both `entries.settings['color']` and `entries.settings["color"]` as
+  A Version in this Group cannot use `blue`. If the Group create request
+  included both `entries.settings['color']` and `entries.settings.color` as
   `constraints` keys, the server would reject it as a duplicate even if both
   entries had the same `enum`.
 
