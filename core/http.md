@@ -2074,8 +2074,9 @@ Content-Disposition: <DISPOSITION-TYPE>; filename="<RID>" ?
 
 Where:
 - If `<RESOURCE>url` is present then it MUST have the same value as `Location`.
-- If `Content-Location` is present then it MUST be a URL to the Version of the
-  Resource in the `versions` collection - same as `meta.defaultversionurl`.
+- If `Content-Location` is present, it MUST be the default Version's
+  `documenturl` for a `200 OK` response or `meta.defaultversionurl` for a
+  `303 See Other` response.
 - `Content-Disposition` SHOULD be present and, if present, MUST carry the
   `<RESOURCE>id` in its `filename` parameter as specified in
   [RFC6266, section 4](https://www.rfc-editor.org/rfc/rfc6266#section-4).
