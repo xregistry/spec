@@ -265,7 +265,7 @@
                   "envelope": {
                     "type": "string",
                     "description": "Message envelope format identifier. This attribute MUST be the same as the 'envelope' attribute of the definition group, but is not automatically inherited because definitions may be cross-referenced across groups. The predefined envelope format is 'CloudEvents/1.0'",
-                    "pattern": "^(?:C|c)(?:L|l)(?:O|o)(?:U|u)(?:D|d)(?:E|e)(?:V|v)(?:E|e)(?:N|n)(?:T|t)(?:S|s|\u017f)/1\\.0(?![\\s\\S])"
+                    "pattern": "^(?:C|c)(?:L|l)(?:O|o)(?:U|u)(?:D|d)(?:E|e)(?:V|v)(?:E|e)(?:N|n)(?:T|t)(?:S|s)/1\\.0(?![\\s\\S])"
                   },
                   "envelopemetadata": {
                     "type": "object",
@@ -527,7 +527,7 @@
                       "anyOf": [
                         {
                           "type": "string",
-                          "pattern": "^(?:C|c)(?:L|l)(?:O|o)(?:U|u)(?:D|d)(?:E|e)(?:V|v)(?:E|e)(?:N|n)(?:T|t)(?:S|s|\u017f)/1\\.0(?![\\s\\S])"
+                          "pattern": "^(?:C|c)(?:L|l)(?:O|o)(?:U|u)(?:D|d)(?:E|e)(?:V|v)(?:E|e)(?:N|n)(?:T|t)(?:S|s)/1\\.0(?![\\s\\S])"
                         }
                       ]
                     }
@@ -912,6 +912,8 @@
                                 "string",
                                 "stringtemplate",
                                 "uritemplate",
+                                "uri",
+                                "url",
                                 "integer",
                                 "decimal",
                                 "number",
@@ -945,6 +947,8 @@
                                 "string",
                                 "stringtemplate",
                                 "uritemplate",
+                                "uri",
+                                "url",
                                 "integer",
                                 "decimal",
                                 "number",
@@ -978,6 +982,8 @@
                                 "string",
                                 "stringtemplate",
                                 "uritemplate",
+                                "uri",
+                                "url",
                                 "integer",
                                 "decimal",
                                 "number",
@@ -1038,6 +1044,8 @@
                                 "string",
                                 "stringtemplate",
                                 "uritemplate",
+                                "uri",
+                                "url",
                                 "integer",
                                 "decimal",
                                 "number",
@@ -1184,7 +1192,7 @@
                   "protocol": {
                     "type": "string",
                     "description": "Protocol identifier. This attribute MUST be the same as the 'protocol' attribute of the definition group, but is not automatically inherited because definitions may be cross-referenced across groups",
-                    "pattern": "^(?:K|k|\u212a)(?:A|a)(?:F|f)(?:K|k|\u212a)(?:A|a)(?![\\s\\S])"
+                    "pattern": "^(?:K|k)(?:A|a)(?:F|f)(?:K|k)(?:A|a)(?![\\s\\S])"
                   },
                   "protocoloptions": {
                     "type": "object",
@@ -1336,7 +1344,7 @@
                   "protocol": {
                     "type": "string",
                     "description": "Protocol identifier. This attribute MUST be the same as the 'protocol' attribute of the definition group, but is not automatically inherited because definitions may be cross-referenced across groups",
-                    "pattern": "^(?:N|n)(?:A|a)(?:T|t)(?:S|s|\u017f)(?![\\s\\S])"
+                    "pattern": "^(?:N|n)(?:A|a)(?:T|t)(?:S|s)(?![\\s\\S])"
                   },
                   "protocoloptions": {
                     "type": "object",
@@ -1402,7 +1410,7 @@
                         },
                         {
                           "type": "string",
-                          "pattern": "^(?:K|k|\u212a)(?:A|a)(?:F|f)(?:K|k|\u212a)(?:A|a)(?![\\s\\S])"
+                          "pattern": "^(?:K|k)(?:A|a)(?:F|f)(?:K|k)(?:A|a)(?![\\s\\S])"
                         },
                         {
                           "type": "string",
@@ -1410,7 +1418,7 @@
                         },
                         {
                           "type": "string",
-                          "pattern": "^(?:N|n)(?:A|a)(?:T|t)(?:S|s|\u017f)(?![\\s\\S])"
+                          "pattern": "^(?:N|n)(?:A|a)(?:T|t)(?:S|s)(?![\\s\\S])"
                         }
                       ]
                     }
@@ -1435,7 +1443,7 @@
                 "properties": {
                   "envelope": {
                     "type": "string",
-                    "pattern": "^(?:C|c)(?:L|l)(?:O|o)(?:U|u)(?:D|d)(?:E|e)(?:V|v)(?:E|e)(?:N|n)(?:T|t)(?:S|s|\u017f)/1\\.0(?![\\s\\S])"
+                    "pattern": "^(?:C|c)(?:L|l)(?:O|o)(?:U|u)(?:D|d)(?:E|e)(?:V|v)(?:E|e)(?:N|n)(?:T|t)(?:S|s)/1\\.0(?![\\s\\S])"
                   }
                 },
                 "required": [
@@ -1457,7 +1465,7 @@
                 "properties": {
                   "envelope": {
                     "type": "string",
-                    "pattern": "^(?:C|c)(?:L|l)(?:O|o)(?:U|u)(?:D|d)(?:E|e)(?:V|v)(?:E|e)(?:N|n)(?:T|t)(?:S|s|\u017f)/1\\.0(?![\\s\\S])"
+                    "pattern": "^(?:C|c)(?:L|l)(?:O|o)(?:U|u)(?:D|d)(?:E|e)(?:V|v)(?:E|e)(?:N|n)(?:T|t)(?:S|s)/1\\.0(?![\\s\\S])"
                   }
                 },
                 "required": [
@@ -1512,7 +1520,7 @@
                 "properties": {
                   "protocol": {
                     "type": "string",
-                    "pattern": "^(?:K|k|\u212a)(?:A|a)(?:F|f)(?:K|k|\u212a)(?:A|a)(?![\\s\\S])"
+                    "pattern": "^(?:K|k)(?:A|a)(?:F|f)(?:K|k)(?:A|a)(?![\\s\\S])"
                   }
                 },
                 "required": [
@@ -1534,7 +1542,7 @@
                 "properties": {
                   "protocol": {
                     "type": "string",
-                    "pattern": "^(?:N|n)(?:A|a)(?:T|t)(?:S|s|\u017f)(?![\\s\\S])"
+                    "pattern": "^(?:N|n)(?:A|a)(?:T|t)(?:S|s)(?![\\s\\S])"
                   }
                 },
                 "required": [
@@ -1763,7 +1771,7 @@
                   "envelope": {
                     "type": "string",
                     "description": "Message envelope format identifier. This attribute MUST be the same as the 'envelope' attribute of the definition group, but is not automatically inherited because definitions may be cross-referenced across groups. The predefined envelope format is 'CloudEvents/1.0'",
-                    "pattern": "^(?:C|c)(?:L|l)(?:O|o)(?:U|u)(?:D|d)(?:E|e)(?:V|v)(?:E|e)(?:N|n)(?:T|t)(?:S|s|\u017f)/1\\.0(?![\\s\\S])"
+                    "pattern": "^(?:C|c)(?:L|l)(?:O|o)(?:U|u)(?:D|d)(?:E|e)(?:V|v)(?:E|e)(?:N|n)(?:T|t)(?:S|s)/1\\.0(?![\\s\\S])"
                   },
                   "envelopemetadata": {
                     "type": "object",
@@ -2025,7 +2033,7 @@
                       "anyOf": [
                         {
                           "type": "string",
-                          "pattern": "^(?:C|c)(?:L|l)(?:O|o)(?:U|u)(?:D|d)(?:E|e)(?:V|v)(?:E|e)(?:N|n)(?:T|t)(?:S|s|\u017f)/1\\.0(?![\\s\\S])"
+                          "pattern": "^(?:C|c)(?:L|l)(?:O|o)(?:U|u)(?:D|d)(?:E|e)(?:V|v)(?:E|e)(?:N|n)(?:T|t)(?:S|s)/1\\.0(?![\\s\\S])"
                         }
                       ]
                     }
@@ -2410,6 +2418,8 @@
                                 "string",
                                 "stringtemplate",
                                 "uritemplate",
+                                "uri",
+                                "url",
                                 "integer",
                                 "decimal",
                                 "number",
@@ -2443,6 +2453,8 @@
                                 "string",
                                 "stringtemplate",
                                 "uritemplate",
+                                "uri",
+                                "url",
                                 "integer",
                                 "decimal",
                                 "number",
@@ -2476,6 +2488,8 @@
                                 "string",
                                 "stringtemplate",
                                 "uritemplate",
+                                "uri",
+                                "url",
                                 "integer",
                                 "decimal",
                                 "number",
@@ -2536,6 +2550,8 @@
                                 "string",
                                 "stringtemplate",
                                 "uritemplate",
+                                "uri",
+                                "url",
                                 "integer",
                                 "decimal",
                                 "number",
@@ -2682,7 +2698,7 @@
                   "protocol": {
                     "type": "string",
                     "description": "Protocol identifier. This attribute MUST be the same as the 'protocol' attribute of the definition group, but is not automatically inherited because definitions may be cross-referenced across groups",
-                    "pattern": "^(?:K|k|\u212a)(?:A|a)(?:F|f)(?:K|k|\u212a)(?:A|a)(?![\\s\\S])"
+                    "pattern": "^(?:K|k)(?:A|a)(?:F|f)(?:K|k)(?:A|a)(?![\\s\\S])"
                   },
                   "protocoloptions": {
                     "type": "object",
@@ -2834,7 +2850,7 @@
                   "protocol": {
                     "type": "string",
                     "description": "Protocol identifier. This attribute MUST be the same as the 'protocol' attribute of the definition group, but is not automatically inherited because definitions may be cross-referenced across groups",
-                    "pattern": "^(?:N|n)(?:A|a)(?:T|t)(?:S|s|\u017f)(?![\\s\\S])"
+                    "pattern": "^(?:N|n)(?:A|a)(?:T|t)(?:S|s)(?![\\s\\S])"
                   },
                   "protocoloptions": {
                     "type": "object",
@@ -2900,7 +2916,7 @@
                         },
                         {
                           "type": "string",
-                          "pattern": "^(?:K|k|\u212a)(?:A|a)(?:F|f)(?:K|k|\u212a)(?:A|a)(?![\\s\\S])"
+                          "pattern": "^(?:K|k)(?:A|a)(?:F|f)(?:K|k)(?:A|a)(?![\\s\\S])"
                         },
                         {
                           "type": "string",
@@ -2908,7 +2924,7 @@
                         },
                         {
                           "type": "string",
-                          "pattern": "^(?:N|n)(?:A|a)(?:T|t)(?:S|s|\u017f)(?![\\s\\S])"
+                          "pattern": "^(?:N|n)(?:A|a)(?:T|t)(?:S|s)(?![\\s\\S])"
                         }
                       ]
                     }
@@ -2933,7 +2949,7 @@
                 "properties": {
                   "envelope": {
                     "type": "string",
-                    "pattern": "^(?:C|c)(?:L|l)(?:O|o)(?:U|u)(?:D|d)(?:E|e)(?:V|v)(?:E|e)(?:N|n)(?:T|t)(?:S|s|\u017f)/1\\.0(?![\\s\\S])"
+                    "pattern": "^(?:C|c)(?:L|l)(?:O|o)(?:U|u)(?:D|d)(?:E|e)(?:V|v)(?:E|e)(?:N|n)(?:T|t)(?:S|s)/1\\.0(?![\\s\\S])"
                   }
                 },
                 "required": [
@@ -2955,7 +2971,7 @@
                 "properties": {
                   "envelope": {
                     "type": "string",
-                    "pattern": "^(?:C|c)(?:L|l)(?:O|o)(?:U|u)(?:D|d)(?:E|e)(?:V|v)(?:E|e)(?:N|n)(?:T|t)(?:S|s|\u017f)/1\\.0(?![\\s\\S])"
+                    "pattern": "^(?:C|c)(?:L|l)(?:O|o)(?:U|u)(?:D|d)(?:E|e)(?:V|v)(?:E|e)(?:N|n)(?:T|t)(?:S|s)/1\\.0(?![\\s\\S])"
                   }
                 },
                 "required": [
@@ -3010,7 +3026,7 @@
                 "properties": {
                   "protocol": {
                     "type": "string",
-                    "pattern": "^(?:K|k|\u212a)(?:A|a)(?:F|f)(?:K|k|\u212a)(?:A|a)(?![\\s\\S])"
+                    "pattern": "^(?:K|k)(?:A|a)(?:F|f)(?:K|k)(?:A|a)(?![\\s\\S])"
                   }
                 },
                 "required": [
@@ -3032,7 +3048,7 @@
                 "properties": {
                   "protocol": {
                     "type": "string",
-                    "pattern": "^(?:N|n)(?:A|a)(?:T|t)(?:S|s|\u017f)(?![\\s\\S])"
+                    "pattern": "^(?:N|n)(?:A|a)(?:T|t)(?:S|s)(?![\\s\\S])"
                   }
                 },
                 "required": [
@@ -3321,7 +3337,7 @@
                   "envelope": {
                     "type": "string",
                     "description": "Envelope metadata format identifier. If set, all definitions MUST use this format value",
-                    "pattern": "^(?:C|c)(?:L|l)(?:O|o)(?:U|u)(?:D|d)(?:E|e)(?:V|v)(?:E|e)(?:N|n)(?:T|t)(?:S|s|\u017f)/1\\.0(?![\\s\\S])"
+                    "pattern": "^(?:C|c)(?:L|l)(?:O|o)(?:U|u)(?:D|d)(?:E|e)(?:V|v)(?:E|e)(?:N|n)(?:T|t)(?:S|s)/1\\.0(?![\\s\\S])"
                   },
                   "envelopeoptions": {
                     "type": "object",
@@ -3351,7 +3367,7 @@
                       "anyOf": [
                         {
                           "type": "string",
-                          "pattern": "^(?:C|c)(?:L|l)(?:O|o)(?:U|u)(?:D|d)(?:E|e)(?:V|v)(?:E|e)(?:N|n)(?:T|t)(?:S|s|\u017f)/1\\.0(?![\\s\\S])"
+                          "pattern": "^(?:C|c)(?:L|l)(?:O|o)(?:U|u)(?:D|d)(?:E|e)(?:V|v)(?:E|e)(?:N|n)(?:T|t)(?:S|s)/1\\.0(?![\\s\\S])"
                         }
                       ]
                     }
@@ -3865,7 +3881,7 @@
                   "protocol": {
                     "type": "string",
                     "description": "Endpoint protocol identifier. If set, all definitions MUST use this protocol value",
-                    "pattern": "^(?:K|k|\u212a)(?:A|a)(?:F|f)(?:K|k|\u212a)(?:A|a)(?![\\s\\S])"
+                    "pattern": "^(?:K|k)(?:A|a)(?:F|f)(?:K|k)(?:A|a)(?![\\s\\S])"
                   },
                   "protocoloptions": {
                     "type": "object",
@@ -3986,7 +4002,7 @@
                   "protocol": {
                     "type": "string",
                     "description": "Endpoint protocol identifier. If set, all definitions MUST use this protocol value",
-                    "pattern": "^(?:N|n)(?:A|a)(?:T|t)(?:S|s|\u017f)(?![\\s\\S])"
+                    "pattern": "^(?:N|n)(?:A|a)(?:T|t)(?:S|s)(?![\\s\\S])"
                   },
                   "protocoloptions": {
                     "type": "object",
@@ -4079,11 +4095,11 @@
                         },
                         {
                           "type": "string",
-                          "pattern": "^(?:K|k|\u212a)(?:A|a)(?:F|f)(?:K|k|\u212a)(?:A|a)(?![\\s\\S])"
+                          "pattern": "^(?:K|k)(?:A|a)(?:F|f)(?:K|k)(?:A|a)(?![\\s\\S])"
                         },
                         {
                           "type": "string",
-                          "pattern": "^(?:N|n)(?:A|a)(?:T|t)(?:S|s|\u017f)(?![\\s\\S])"
+                          "pattern": "^(?:N|n)(?:A|a)(?:T|t)(?:S|s)(?![\\s\\S])"
                         }
                       ]
                     }

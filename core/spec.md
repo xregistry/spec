@@ -8,6 +8,7 @@
 <!-- words: href schemaregistry missingschema webpage -->
 <!-- words: bnvsba documenturl -->
 <!-- words: stringtemplate -->
+<!-- words: casefolding ucd -->
 
 ## Abstract
 
@@ -1949,7 +1950,9 @@ values of a feature in the map MAY vary based on the authorization level of
 the client making the request.
 
 The list of values for the arrays MUST be case-insensitive and MAY include
-extension values.
+extension values. When matching an ASCII token defined by this specification
+or a domain specification, fold ASCII `A` through `Z` to `a` through `z`.
+A string containing a non-ASCII character does not match that token.
 
 For clarity, servers MUST include all supported capabilities in the
 serialization, even if they are set to their default values or have empty
@@ -2710,9 +2713,9 @@ The overall processing of the request message is as follows:
     checks](model.md#attributesstringmatchversions).
 9.  Enforce the [Version compatibility checks](#compatibility-attribute).
 10. Enforce the [Resource `maxversions`
-    constraints](./model.md#groupsstringresourcesstringmaxversions). Note that
-    this might require updating the [`ancestorid` values](#ancestorid-attribute)
-    again after some Versions have been deleted.
+    constraints](./model.md#groupsstringresourcesstringmaxversions).
+    After pruning, update the [`ancestorid` values](#ancestorid-attribute)
+    and [`meta.defaultversionid`](#defaultversionid-attribute) as needed.
 
 The following provides additional details:
 
@@ -3209,6 +3212,12 @@ For clarity, when processing a request that results in
 `defaultversionsticky` being `false`, then any existing `defaultversionid`
 value, or value specified in the request, MUST be ignored for the purpose of
 setting its final value.
+
+When `maxversions` is `1`, pruning the Version selected automatically as
+the default during request processing MUST NOT cause the request to fail.
+The server MUST set `defaultversionid` to the remaining Version's
+`versionid`. The restrictions on explicitly setting a sticky default
+still apply.
 
 Any attempt to set `defaultversionid` to a non-existing Version, after all
 Version processing for the current operation is completed, MUST generate an
@@ -4231,8 +4240,17 @@ impacts how the comparisons are done:
 - For numeric attributes, standard numeric comparisons rules apply. Note that
   numerics MUST NOT be treated as strings for comparison.
 - For string attributes, the following rules apply:
-  - The strings MUST be compared in a case-insensitive manner.
-  - It is STRONGLY RECOMMENDED to use Unicode collation based on en-US.
+  - For equality, compare the strings after Unicode Default Case Folding
+    (the `C` and `F` mappings in the
+    [Unicode 17.0.0 case-folding data](https://www.unicode.org/Public/17.0.0/ucd/CaseFolding.txt)).
+    Apply the fold to the whole string. The folded strings MUST match
+    exactly, without normalization or locale-specific rules. For a wildcard
+    comparison, identify the wildcards and escapes before folding the
+    literal text.
+  - Equal folded strings MUST compare equal for ordering. For other values,
+    Unicode collation based on en-US is STRONGLY RECOMMENDED. Servers MAY
+    order unequal folded strings differently, but this MUST NOT change
+    filter equality.
   - See the next paragraph for information about use of wildcards.
 - For timestamp attributes, after the values have been normalized to UTC,
   these follow the same rules as "strings" above.

@@ -1435,11 +1435,12 @@ First, a reminder of a few key rules in the specification:
   may indicate, if `v1`'s `ancestorid` points to `v2` then `v2` is "older"
   than `v1` even if `v1`'s `createdat` timestamp is older, and even if
   alphabetically the ID `v1` is smaller than `v2`.
-- When choosing the next Version to delete, the server must choose the
-  "oldest root" Version (across all ancestor trees), skipping the "default"
-  Version. If there is more than one Version that satisfies the criteria then
-  the choise is based, first, on the old `createdat` timestamp, and then based
-  on the lowest alphabetical ID.
+- After adding any new Versions, the server chooses the "oldest root"
+  Version (across all ancestor trees), skipping the default Version unless
+  `maxversions` is `1`. At that limit, a backdated Version can be pruned
+  in the same operation that creates it. See the [pruning
+  rules](model.md#groupsstringresourcesstringmaxversions) for how
+  `versionmode` determines which Version to delete.
 
 Now, let's examine some scenarios. The presentation of the scenarios will
 follow these rules:

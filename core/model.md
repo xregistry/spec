@@ -3,6 +3,7 @@
 <!-- words: compat validatecompatibility validateformat strictvalidation -->
 <!-- words: compatibilityvalidated formatvalidated -->
 <!-- words: validators matchversions -->
+<!-- words: casefolding ucd -->
 
 ## Abstract
 
@@ -481,15 +482,24 @@ The following describes the attributes of the Registry model:
 - OPTIONAL.
 - This map can be used to conditionally include additional
   attribute definitions based on the runtime value of the current attribute.
-  If the string serialization of the runtime value of this attribute matches
-  the `ifvalues` key (case-insensitive), then the `siblingattributes` MUST be
-  included in the model as siblings to this attribute.
+  If the string serialization of the runtime value matches an `ifvalues`
+  key under the following rules, its `siblingattributes` MUST be included
+  in the model as siblings to this attribute:
+  - If both strings contain only ASCII characters, fold `A` through `Z`
+    to `a` through `z` and compare the results. An ASCII string never
+    matches a non-ASCII string. For example, `KAFKA` matches `kafka`, not
+    `\u212AAFKA` (with U+212A KELVIN SIGN as its first character).
+  - Otherwise, compare corresponding Unicode code points using Default
+    Case Folding (the `C` and `F` mappings in the
+    [Unicode 17.0.0 case-folding data](https://www.unicode.org/Public/17.0.0/ucd/CaseFolding.txt)).
+    Both inputs MUST have the same number of code points, and each
+    corresponding pair MUST have equal folded forms. Do not normalize
+    either string or concatenate the results of folding different code
+    points.
 
-  While maps will automatically prevent two entries
-  with the same key, they will not prevent two entries that only differ
-  in case. Therefore, during a model update, servers MUST ensure that no
-  two entries are the same irrespective of case, otherwise an
-  error ([model_error](./spec.md#model_error)) MUST be generated.
+  During a model update, the server MUST reject two keys in the same
+  `ifvalues` map that match under these rules, even if they are spelled
+  differently, with a [`model_error`](./spec.md#model_error).
 
   If attribute's `enum` aspect is not empty and its `strict` aspect is `true`
   then this map MUST NOT contain any value that is not specified in the `enum`
@@ -792,25 +802,21 @@ Note that this feature has similar results to setting the Resource attribute's
   implementations MAY prune non-default Versions at any time. This means
   it is valid for an implementation to only support one (`1`) Version when
   `maxversions` is set to `0`.
-- When the limit is exceeded, implementations MUST prune Versions by
-  deleting the oldest root Version first (see the
-  [`versionmode`](#groupsstringresourcesstringversionmode) section for how
-  oldest is determined). If the chosen Version is the current default Version,
-  then for the purposes of determining which to delete, the default Version is
-  removed from the collection of Versions, the list of "root" ancestors is
-  recalculated and the "oldest root Version" algorithm is reapplied.
-- When `maxversions` is `1` and a successful write creates a Version for a
-  Resource, the server MUST retain the new Version, prune all other Versions
-  of that Resource, and make the retained Version the default. The general
-  oldest-root rule does not select the survivor in this case.
-  - If the write creates more than one Version for that Resource, the server
-    MUST order the new Versions by `versionid` in case-insensitive ascending
-    order and retain the last one in that order. This ordering is for
-    retention only.
-  - The server MUST finish retention and default selection before
-    serializing the resulting Resource or Version.
-  - A write that creates no Version does not trigger replacement. The general
-    pruning rules still apply if a model change lowers the limit.
+- The server MUST add all Versions created by the request and apply
+  [`versionmode`](#groupsstringresourcesstringversionmode) before pruning.
+  When the limit is exceeded, the server MUST prune Versions by deleting
+  the oldest root Version first, as determined by `versionmode`, until the
+  limit is met.
+  - If the chosen Version is the current default Version and `maxversions`
+    is greater than `1`, then for the purposes of determining which to
+    delete, the default Version is removed from the collection of Versions,
+    the list of "root" ancestors is recalculated and the "oldest root
+    Version" algorithm is reapplied.
+  - When `maxversions` is `1`, the server MUST NOT skip the current default
+    Version. The one remaining Version MUST be the default. Pruning a
+    Version created by the same request is not an error. See
+    [Event Definition](./events.md#event-definition) for the events
+    generated in this case.
 - An attempt to change `maxversions` to `1` when there are existing Resource
   instances that have their `defaultversionsticky` attribute set to `true` MUST
   generate an error
@@ -819,11 +825,17 @@ Note that this feature has similar results to setting the Resource attribute's
   [`defaultversionsticky` Attribute](spec.md#defaultversionsticky-attribute)
   for additional information.
 
-For example, with `maxversions` set to `1`, creating a Version with an earlier
-`createdat` than the existing Version and an `ancestorid` equal to its own
-`versionid` still makes the new Version the only retained Version. Creating a
-Version with a later `createdat` has the same result. Updating the retained
-Version without creating another Version does not replace it.
+For example, suppose `maxversions` is `1`, `versionmode` is `createdat`,
+and the only Version is `foo`, created on `2026-12-12T00:00:00Z`.
+
+- Adding `bar` with `createdat` set to `2000-01-01T00:00:00Z` makes `bar`
+  the oldest root. The server prunes `bar` and retains `foo` as the default.
+  The Version events for `bar` are `created` and `deleted`.
+- Starting from the same state, adding `bar` with `createdat` set to
+  `2026-12-13T00:00:00Z` leaves `foo` as the oldest root. The server prunes
+  `foo` and makes `bar` the default.
+- Updating `foo` without creating another Version does not exceed the limit
+  and does not cause pruning.
 
 ### `groups.<STRING>.resources.<STRING>.setversionid`
 - Type: Boolean (`true` or `false`, case-sensitive).
