@@ -130,6 +130,12 @@ an `updated` event for the newly created entity. Changing deprecation on an
 existing Group or Resource generates `updated` and `deprecated` events for
 that entity. Events for other entities in those interactions are unchanged.
 
+If a successful write creates a Version and then prunes it in the same
+interaction to enforce
+[`maxversions`](model.md#groupsstringresourcesstringmaxversions), the server
+MUST generate both a `created` and a `deleted` event for that Version, not
+an `updated` event for changes made to it before pruning.
+
 The following sections specify the payload attributes defined for xRegistry
 events. Implementations MAY define additional attributes.
 
@@ -271,10 +277,11 @@ as a JSON attribute in CloudEvents structured mode.
 ### `epoch`
 
 This attribute is the entity's `epoch` value as seen at the end of the
-interaction. This MUST be included in `created` and `updated` events for
-Registries, Groups, Resources and Versions. It MUST NOT be present in
-`deleted` events. For all other entities or events, this attribute MUST NOT
-appear.
+interaction, or just before pruning for a Version that was created and
+pruned in the same interaction. This MUST be included in `created` and
+`updated` events for Registries, Groups, Resources and Versions. It MUST NOT
+be present in `deleted` events. For all other entities or events, this
+attribute MUST NOT appear.
 
 Example:
 - `"epoch": 12`

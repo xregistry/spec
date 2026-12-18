@@ -802,16 +802,21 @@ Note that this feature has similar results to setting the Resource attribute's
   implementations MAY prune non-default Versions at any time. This means
   it is valid for an implementation to only support one (`1`) Version when
   `maxversions` is set to `0`.
-- When the limit is exceeded, implementations MUST prune Versions by
-  deleting the oldest root Version first (see the
-  [`versionmode`](#groupsstringresourcesstringversionmode) section for how
-  oldest is determined). If the chosen Version is the current default Version,
-  then for the purposes of determining which to delete, the default Version is
-  removed from the collection of Versions, the list of "root" ancestors is
-  recalculated and the "oldest root Version" algorithm is reapplied.
-- A special case for the pruning rules is that if `maxversions` is set to
-  one (1), then the "default" Version is not skipped, which means it will be
-  deleted and the new Version will become "default".
+- The server MUST add all Versions created by the request and apply
+  [`versionmode`](#groupsstringresourcesstringversionmode) before pruning.
+  When the limit is exceeded, the server MUST prune Versions by deleting
+  the oldest root Version first, as determined by `versionmode`, until the
+  limit is met.
+  - If the chosen Version is the current default Version and `maxversions`
+    is greater than `1`, then for the purposes of determining which to
+    delete, the default Version is removed from the collection of Versions,
+    the list of "root" ancestors is recalculated and the "oldest root
+    Version" algorithm is reapplied.
+  - When `maxversions` is `1`, the server MUST NOT skip the current default
+    Version. The one remaining Version MUST be the default. Pruning a
+    Version created by the same request is not an error. See
+    [Event Definition](./events.md#event-definition) for the events
+    generated in this case.
 - An attempt to change `maxversions` to `1` when there are existing Resource
   instances that have their `defaultversionsticky` attribute set to `true` MUST
   generate an error
@@ -819,6 +824,18 @@ Note that this feature has similar results to setting the Resource attribute's
   See
   [`defaultversionsticky` Attribute](spec.md#defaultversionsticky-attribute)
   for additional information.
+
+For example, suppose `maxversions` is `1`, `versionmode` is `createdat`,
+and the only Version is `foo`, created on `2026-12-12T00:00:00Z`.
+
+- Adding `bar` with `createdat` set to `2000-01-01T00:00:00Z` makes `bar`
+  the oldest root. The server prunes `bar` and retains `foo` as the default.
+  The Version events for `bar` are `created` and `deleted`.
+- Starting from the same state, adding `bar` with `createdat` set to
+  `2026-12-13T00:00:00Z` leaves `foo` as the oldest root. The server prunes
+  `foo` and makes `bar` the default.
+- Updating `foo` without creating another Version does not exceed the limit
+  and does not cause pruning.
 
 ### `groups.<STRING>.resources.<STRING>.setversionid`
 - Type: Boolean (`true` or `false`, case-sensitive).

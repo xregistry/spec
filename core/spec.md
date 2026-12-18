@@ -2713,9 +2713,9 @@ The overall processing of the request message is as follows:
     checks](model.md#attributesstringmatchversions).
 9.  Enforce the [Version compatibility checks](#compatibility-attribute).
 10. Enforce the [Resource `maxversions`
-    constraints](./model.md#groupsstringresourcesstringmaxversions). Note that
-    this might require updating the [`ancestorid` values](#ancestorid-attribute)
-    again after some Versions have been deleted.
+    constraints](./model.md#groupsstringresourcesstringmaxversions).
+    After pruning, update the [`ancestorid` values](#ancestorid-attribute)
+    and [`meta.defaultversionid`](#defaultversionid-attribute) as needed.
 
 The following provides additional details:
 
@@ -3212,6 +3212,12 @@ For clarity, when processing a request that results in
 `defaultversionsticky` being `false`, then any existing `defaultversionid`
 value, or value specified in the request, MUST be ignored for the purpose of
 setting its final value.
+
+When `maxversions` is `1`, pruning the Version selected automatically as
+the default during request processing MUST NOT cause the request to fail.
+The server MUST set `defaultversionid` to the remaining Version's
+`versionid`. The restrictions on explicitly setting a sticky default
+still apply.
 
 Any attempt to set `defaultversionid` to a non-existing Version, after all
 Version processing for the current operation is completed, MUST generate an
